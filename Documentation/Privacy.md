@@ -1,6 +1,6 @@
 # Nine. - Privacy Statement
 
-**Version:** 1.2.0  
+**Version:** 1.2.1  
 **Last Updated:** November 14, 2026
 
 ---
@@ -33,21 +33,11 @@ can include:
 
 All of this is stored in a local encrypted (see [Database Encryption](#database-encryption) below) SQLite database file. It is not sent anywhere.
 
-### Where it is stored
-
-Nine keeps its data in a folder in your user profile:
-
-- **Linux:** `~/.config/Nine/`
-- **Windows:** `%APPDATA%\Nine\`
-
-This folder contains the database (`app_vX.Y.Z.db`), the `Backups` folder, and the cookies and cache used by the
-application window. The portable Windows version may keep its data with the program instead.
-
 ### Database encryption
 
 Database encryption is optional. When you turn it on (via the Database Settings page), Nine encrypts the database with a password you
-choose, using SQLCipher. The key is kept in your operating system's credential store (the Windows credential store or the
-Linux keychain), not in a file. If you lose the password, your data cannot be recovered, so keep it somewhere safe. If you
+choose. The key is kept in your operating system's credential store (the Windows credential store or the
+Linux keychain). If you lose the password, your data cannot be recovered, so keep it somewhere safe. If you
 do not turn encryption on, the database file is not encrypted and is protected only by your computer's own security.
 
 ### Cookies
@@ -61,19 +51,17 @@ forms from forged requests. They stay on your computer and are not used for trac
 
 - It does not collect anything about how you use it, such as usage data, analytics. The only
   information it holds is what you enter.
-- It does not contain advertising or third-party tracking.
+- It does not contain advertising or usage tracking.
 - It does not send crash reports.
-- It does not send email or text messages. No email or SMS provider is configured in Nine, and it has no screens for
-  setting one up.
+- It does not send email or text messages.
 - It does not check for updates in the background or contact any server.
-- It does not sell, rent or share your information.
+- It does not sell, rent, or share your information.
 
 ---
 
 ## Network Access
 
-Nine runs a small web server that the Nine window uses on your computer. It listens on your local machine only
-(`localhost`) and is not reachable from other computers. As with any local service, other programs running on your
+Nine runs a small web server on your computer. As with any local service, other programs running on your
 computer can reach it. The Nine window is set to block its own requests to anything outside your computer.
 
 Links to external websites, such as release notes and documentation, are handed to your **default web browser**. When you
@@ -84,14 +72,14 @@ practices apply. Email links are handed to your default mail program if one is i
 
 ## Backups, Exports and Documents
 
-Backups, downloaded documents and exports are files on your computer. Nine does not upload them. If you copy them to an
+Backups, downloaded documents, and database exports are files on your computer. Nine does not upload them. If you copy them to an
 external drive or a cloud storage service, you decide where they go and you are responsible for protecting them.
 
 ---
 
 ## Your Responsibilities
 
-If you use Nine to keep information about tenants and applicants, you may have legal obligations for how you collect, store
+If you use Nine to keep information about tenants and applicants, you may have legal obligations for how you collect, store,
 and protect that information. Nine gives you the tools (local storage, optional encryption, backups, and archive or delete),
 but you decide how to use them. Good practice includes:
 
@@ -111,8 +99,7 @@ may still exist in older backups until you delete those too. For more informatio
 ## Third-Party Software
 
 Nine includes third-party components. See [Third-Party Licensing Notices](Third-Party-Licensing-Notices.md), or the
-**Third-Party Licenses** page in the application, for the list and their licenses. None of these components is used to send
-your information anywhere.
+**Third-Party Licenses** page in the application, for the list and their licenses. These parties, according to there privacy practices and usage agreements, may collect, store, or transmit usage data and/or telemetry data. Refer to the license agreements listed per each component.
 
 ---
 

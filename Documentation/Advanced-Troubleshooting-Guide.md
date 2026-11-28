@@ -1,7 +1,7 @@
 # Nine. - Advanced Troubleshooting Guide
 
-**Version:** 1.2.0  
-**Last Updated:** November 16, 2026  
+**Version:** 1.2.1  
+**Last Updated:** November 26, 2026  
 **Audience:** Administrators and Power Users
 
 ---
@@ -26,7 +26,7 @@ If you no longer have the scripts, you can read them out of the AppImage without
 
 ```bash
 # Prints the folder where the AppImage is mounted, then waits. Leave it running and copy the files from a second terminal.
-./Nine-1.2.0-x86_64.AppImage --appimage-mount
+./Nine-1.2.1-x86_64.AppImage --appimage-mount
 cp /tmp/.mount_Nine-XXXXXX/resources/bin/Utilities/* ~/
 ```
 
@@ -56,7 +56,7 @@ Options after the command name are passed straight to the script, for example `.
 ### install
 
 ```bash
-./nine-tool.sh install ../Nine-1.2.0-x86_64.AppImage
+./nine-tool.sh install ../Nine-1.2.1-x86_64.AppImage
 ```
 
 Keep the scripts together (the `Utilities` folder already does). The installer copies every script in its folder into
@@ -68,7 +68,7 @@ Keep the scripts together (the `Utilities` folder already does). The installer c
 ```bash
 ./nine-tool.sh remove --dry-run                       # preview; nothing is changed
 ./nine-tool.sh remove                                 # launcher entry, icon and AppImages; keeps your data
-./nine-tool.sh remove --only Nine-1.2.0-x86_64.AppImage   # one AppImage only; keeps everything else
+./nine-tool.sh remove --only Nine-1.2.1-x86_64.AppImage   # one AppImage only; keeps everything else
 ./nine-tool.sh remove --remove-data                   # also deletes the data folder (all versions)
 ./nine-tool.sh remove --remove-keychain               # also deletes the saved database password
 ./nine-tool.sh remove --remove-keychain-only          # deletes only the saved database password
@@ -94,8 +94,8 @@ written to `/tmp/nine-startup.log`.
 ### verify
 
 ```bash
-./nine-tool.sh verify /path/to/Nine-1.2.0-x86_64.AppImage             # normal run checks
-./nine-tool.sh verify /path/to/Nine-1.2.0-x86_64.AppImage --network   # also test in an isolated network
+./nine-tool.sh verify /path/to/Nine-1.2.1-x86_64.AppImage             # normal run checks
+./nine-tool.sh verify /path/to/Nine-1.2.1-x86_64.AppImage --network   # also test in an isolated network
 ```
 
 Use it after building or when asked to by the development team. It lists what it needs, then asks before it starts anything:
@@ -123,14 +123,14 @@ because `strace` cannot follow the normal AppImage mount.
 Nine writes its log to the terminal. Start it from a terminal to see it, and use `tee` to keep a copy:
 
 ```bash
-./Nine-1.2.0-x86_64.AppImage 2>&1 | tee ~/nine.log
+./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine.log
 ```
 
 To see more detail, set a log level in the environment for that run:
 
 ```bash
-Logging__LogLevel__Nine=Debug ./Nine-1.2.0-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
-Logging__LogLevel__Default=Debug ./Nine-1.2.0-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
+Logging__LogLevel__Nine=Debug ./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
+Logging__LogLevel__Default=Debug ./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
 ```
 
 The first shows Nine's own Debug messages, which appear when you use features that log them (for example unlocking an encrypted

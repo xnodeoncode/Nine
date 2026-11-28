@@ -10,12 +10,6 @@
 
 **Nine.** is a desktop application for property managers and landlords managing up to nine residential rental properties.
 
-**Perfect for:**
-
-- Independent property managers and landlords
-- Property owners who self-manage their rentals
-- Anyone seeking focused, no-subscription property management software
-
 ## Key Features
 
 ### Property Management
@@ -36,22 +30,22 @@
 ### Financial Management
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/receipt.svg" width="16" height="16" alt=""> Generate invoices for active leases
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/credit-card.svg" width="16" height="16" alt=""> Payment tracking by multiple methods
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/credit-card.svg" width="16" height="16" alt=""> Payment tracking
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/alarm.svg" width="16" height="16" alt=""> Automatic late fee application after grace period
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/graph-up.svg" width="16" height="16" alt=""> Financial reports and payment history
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/graph-up.svg" width="16" height="16" alt=""> Financial reports
 
 ### Maintenance & Inspections
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/wrench.svg" width="16" height="16" alt=""> Capture repair services and costs
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/clipboard-check.svg" width="16" height="16" alt=""> Comprehensive inspection checklist
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/calendar-check.svg" width="16" height="16" alt=""> Scheduled routine inspections
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/file-earmark-pdf.svg" width="16" height="16" alt=""> PDF inspection reports
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/calendar-check.svg" width="16" height="16" alt=""> Schedule routine inspections
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/file-earmark-pdf.svg" width="16" height="16" alt=""> Generate printable inspection reports
 
 ### Notifications & Automation
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/bell.svg" width="16" height="16" alt=""> In-app notifications
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/alarm.svg" width="16" height="16" alt=""> Lease expiration warnings
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/gear.svg" width="16" height="16" alt=""> Background tasks for scheduling and cleanup
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/gear.svg" width="16" height="16" alt=""> Background tasks for notification scheduling and cleanup
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/sliders.svg" width="16" height="16" alt=""> Configurable notification preferences
 
 ### Database & Security
@@ -66,12 +60,12 @@
 
 ## Download
 
-**Latest Release: v1.2.0**
+**Latest Release: v1.2.1**
 
 [![Download for Linux](https://img.shields.io/badge/Download-Linux%20AppImage-blue.svg?style=for-the-badge&logo=linux)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x86_64.AppImage)
 [![Download for Windows](https://img.shields.io/badge/Download-Windows%20Setup-blue.svg?style=for-the-badge&logo=windows)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x64-Setup.exe)
 
-**All Downloads:** [View v1.2.0 Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)
+**All Downloads:** [View v1.2.1 Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)
 
 ---
 
@@ -123,7 +117,7 @@ Nine. is intentionally constrained for an optimal user experience:
 - **Desktop:** ElectronNET.Core 0.4.1
 - **Database:** SQLite with SQLCipher AES-256 encryption
 - **PDF Generation:** QuestPDF, used under its own license (not Nine's MIT license) — see [Third-Party Licenses](#third-party-licenses)
-- **UI:** Bootstrap 5.3, Bootstrap Icons
+- **UI:** Bootstrap 5.3.9, Bootstrap Icons
 
 ---
 
@@ -133,19 +127,9 @@ Copyright © 2026 CIS Guru. Licensed under the **MIT License** — see [LICENSE]
 
 ### Third-Party Licenses
 
-Nine. includes third-party components that are licensed separately. The full list, with the license text for each
+Nine includes third-party components that are licensed separately. The full list, with the license text for each
 component, is in [Documentation/Third-Party-Licensing-Notices.md](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Third-Party-Licensing-Notices.md), and the
 license texts are also installed with the application (see the About page, "Third-Party Licenses").
-
-**QuestPDF (PDF generation).** Nine. uses [QuestPDF](https://www.questpdf.com) to generate its PDF documents (leases,
-invoices, receipts, inspections, checklists and reports). QuestPDF is not covered by Nine's MIT license and has its own
-[license terms](https://www.questpdf.com/license/community.html). In summary, QuestPDF is free for organizations and
-individuals with annual gross revenue under USD 1,000,000, for charitable and qualifying academic organizations, and for
-open-source projects. Government and public-sector organizations and publicly traded companies require a paid QuestPDF
-license.
-
-**You are responsible for confirming that you are eligible to use QuestPDF before installing or operating Nine.** If you
-are not eligible, obtain a license from QuestPDF or do not use Nine. This notice is informational and is not legal advice.
 
 ---
 

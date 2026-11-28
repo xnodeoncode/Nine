@@ -1,7 +1,7 @@
 # Nine. - Quick Start Guide
 
-**Version:** 1.2.0  
-**Last Updated:** November 12, 2026  
+**Version:** 1.2.1  
+**Last Updated:** November 27, 2026  
 **Estimated Time:** 15 minutes
 
 ---
@@ -34,16 +34,16 @@ Before you begin, ensure you have:
 - **Hardware:**
   - 8 GB RAM minimum (16 GB recommended)
   - 2 GB disk space
-- **Download:** [Nine v1.2.0](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0) for your platform
+- **Download:** [Nine v1.2.1](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1) for your platform
 
 ### AppImage Requirements
 
-**Nine as an AppImage.** The Nine AppImage has been tested on Red Hat Enterprise Linux 10 with the GNOME desktop. No installation is required: download, make executable (using `chmod +x Nine-1.2.0-x86_64.AppImage`), and run.
+**Nine as an AppImage.** The Nine AppImage has been tested on Red Hat Enterprise Linux 10 with the GNOME desktop. No installation is required: download, make executable (using `chmod +x Nine-1.2.1-x86_64.AppImage`), and run.
 
 The AppImage format is designed to run on most Linux distributions. The AppImage bundles Nine and its runtime, but it still requires the following on your system:
 
 - **A 64-bit (x86_64) Linux system with a recent C library (glibc).**
-- **FUSE,** which AppImages use to start. Some distributions do not install it by default. If the AppImage will not start, install your distribution's FUSE package, or run it with `./Nine-1.2.0-x86_64.AppImage --appimage-extract-and-run`.
+- **FUSE,** which AppImages use to start. Some distributions do not install it by default. If the AppImage will not start, install your distribution's FUSE package, or run it with `./Nine-1.2.1-x86_64.AppImage --appimage-extract-and-run`.
 - **A graphical desktop with the common GTK and graphics libraries** that Electron applications use. Most desktop distributions already include them.
 - **A Secret Service provider (for example, GNOME Keyring or KWallet)** to store the database password securely.
 
@@ -65,13 +65,13 @@ The AppImage format is designed to run on most Linux distributions. The AppImage
 
 ```bash
 # 1. Download the file
-# File: Nine-1.2.0-x86_64.AppImage
+# File: Nine-1.2.1-x86_64.AppImage
 
 # 2. Make it executable
-chmod +x Nine-1.2.0-x86_64.AppImage
+chmod +x Nine-1.2.1-x86_64.AppImage
 
 # 3. Run the application
-./Nine-1.2.0-x86_64.AppImage
+./Nine-1.2.1-x86_64.AppImage
 ```
 
 The application start-up displaying the start-up log in the terminal.
@@ -80,19 +80,19 @@ The application start-up displaying the start-up log in the terminal.
 
 Nine can be integrated into your GNOME desktop environment.
 
-1. Download the file: currently Nine-1.2.0-x86_64.AppImage
+1. Download the file: currently Nine-1.2.1-x86_64.AppImage
 2. Download the installer script, `install-desktop-integration.sh`, and put it in the same folder as the AppImage. The release also has a `Utilities` folder with the other scripts (`nine-tool.sh`, `nine-removal.sh` and more). If you keep them in the same folder as the installer, it copies them to `~/Applications/Nine/Utilities` so you can use them later to uninstall Nine.
 3. Make the files executable
 
 ```bash
-chmod +x Nine-1.2.0-x86_64.AppImage
+chmod +x Nine-1.2.1-x86_64.AppImage
 chmod +x install-desktop-integration.sh
 ```
 
 4. Execute the script
 
 ```bash
-./install-desktop-integration.sh Nine-1.2.0-x86_64.AppImage
+./install-desktop-integration.sh Nine-1.2.1-x86_64.AppImage
 ```
 
 The install script is expected to:
@@ -105,14 +105,14 @@ The install script is expected to:
 
 **Option A: Installer (recommended)**
 
-1. Download `Nine-1.2.0-x64-Setup.exe`
+1. Download `Nine-1.2.1-x64-Setup.exe`
 2. Double-click the installer
 3. Follow the wizard (accept the license, choose the installation folder, create a desktop shortcut)
 4. Launch Nine from the Start Menu or desktop shortcut
 
 **Option B: Portable executable (no installation)**
 
-1. Download `Nine-1.2.0-x64-Portable.exe`
+1. Download `Nine-1.2.1-x64-Portable.exe`
 2. Place it in the folder you want to run it from (for example `C:\Nine\`)
 3. Double-click to run
 
@@ -157,7 +157,7 @@ The dashboard shows property metrics, **Outstanding Invoices**, **Outstanding Re
    - **Monthly Rent**
    - **Status:** choose **Available** for a property that is ready to rent
    - Optional: **Bedrooms**, **Bathrooms**, **Square Feet** and **Description**
-4. Click **Create Property**.
+4. Click **Save**.
 
 **Checkpoint:** The property appears in the property list.
 
@@ -174,7 +174,7 @@ You can record expenses for a property from the panel beside the form (or later 
    - Optional: **Phone Number**, **Date of Birth**, **Identification Number**
    - Optional: **Emergency Contact Name** and **Emergency Contact Phone**
    - Optional: **Notes**
-4. Click **Create Tenant**.
+4. Click **Save**.
 
 **Checkpoint:** The tenant appears in the tenant list.
 
@@ -191,7 +191,7 @@ You can record expenses for a property from the panel beside the form (or later 
    - **Lease Type:** Term, Month-to-Month
    - **Status:** new leases default to **Pending**; choose **Active** if the lease is ready to start.
    - Optional: **Lease Terms** and **Notes** (add the terms of the lease and any additional notes. Lease term regulations can differ from region to region so enter the text relevant for your state, county, region, etc.)
-4. Click **Create Lease**.
+4. Click **Save**.
 
 You are taken to the property page. Open the lease from **Leases** to see its details.
 
@@ -269,7 +269,7 @@ The **Inspections** page is a routine inspection schedule by property: it shows 
    - **Inspected By**
 4. Work through the checklist sections: **Exterior, Interior, Kitchen, Bathroom** and **Systems**. Mark each item as good or not good and add notes for any issues.
 5. Set the **Overall Condition** (Excellent, Good, Fair or Poor) and add **General Notes** and **Action Items Required**.
-6. Click **Save Inspection**.
+6. Click **Save**.
 
 **Checkpoint:** The inspection appears on the property's inspection history.
 
@@ -298,7 +298,7 @@ You have completed the Quick Start Guide. You have:
 
 ### Explore more features
 
-- **Properties:** track expenses, upload documents, and mark properties as Under Renovation or Off Market.
+- **Properties:** track expenses and mark properties as Under Renovation or Off Market.
 - **Repairs:** record and track repair work and costs per property.
 - **Calendar:** see events in a monthly calendar or list view.
 - **Documents:** find lease PDFs, invoices and receipts in one place.

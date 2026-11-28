@@ -17,6 +17,8 @@ namespace Nine.Infrastructure.Migrations
                 nullable: false,
                 defaultValue: false);
 
+            migrationBuilder.Sql("UPDATE Leases SET IsActive = 1 WHERE Status IN ('Active', 'Pending', 'Notice Given')");
+
             migrationBuilder.CreateIndex(
                 name: "IX_Leases_IsActive",
                 table: "Leases",
