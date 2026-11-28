@@ -16,7 +16,7 @@ namespace Nine.Infrastructure.Data.Migrations
                 type: "TEXT",
                 maxLength: 50,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "Term");
         }
 
         /// <inheritdoc />

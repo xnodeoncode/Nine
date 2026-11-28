@@ -1,7 +1,7 @@
 # Nine. - Installation Guide
 
-**Version:** 1.2.0  
-**Last Updated:** November 16, 2026
+**Version:** 1.2.1  
+**Last Updated:** November 26, 2026
 
 ---
 
@@ -9,11 +9,11 @@
 
 ### Installer
 
-Download `Nine-1.2.0-x64-Setup.exe`. Click to run the installer. The application appears in Start Menu.
+Download `Nine-1.2.1-x64-Setup.exe`. Click to run the installer. The application appears in Start Menu.
 
 ### Portable
 
-Download `Nine-1.2.0-x64-Portable.exe`. Copy the file to your desired location and double-click to run.
+Download `Nine-1.2.1-x64-Portable.exe`. Copy the file to your desired location and double-click to run.
 
 > **Note:** Although the portable app can run from a USB drive, other removable media, or a network drive, the database is stored on the local hard drive. See the Database Management Guide in the `Documentation` folder for details.
 
@@ -23,27 +23,27 @@ Download `Nine-1.2.0-x64-Portable.exe`. Copy the file to your desired location a
 
 ### Install
 
-Download and extract the compressed file that contains the [AppImage for this release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0). It extracts to a folder named `Nine-1.2.0-Linux-x86_64` inside the folder you downloaded it to (for example `~/Downloads`). That folder holds `Documentation`, `Install` and this file. The `Install` folder has the AppImage and a `Utilities` folder with install, removal and diagnostic scripts.
+Download and extract the compressed file that contains the [AppImage for this release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1). It extracts to a folder named `Nine-1.2.1-Linux-x86_64` inside the folder you downloaded it to (for example `~/Downloads`). That folder holds `Documentation`, `Install` and this file. The `Install` folder has the AppImage and a `Utilities` folder with install, removal and diagnostic scripts.
 
 Open a terminal in the extracted folder and make the files executable:
 
 ```bash
-cd ~/Downloads/Nine-1.2.0-Linux-x86_64
+cd ~/Downloads/Nine-1.2.1-Linux-x86_64
 
 chmod +x Install/Utilities/*.sh
-chmod +x Install/Nine-1.2.0-x86_64.AppImage
+chmod +x Install/Nine-1.2.1-x86_64.AppImage
 ```
 
 **Run Nine without installing it:**
 
 ```bash
-./Install/Nine-1.2.0-x86_64.AppImage
+./Install/Nine-1.2.1-x86_64.AppImage
 ```
 
 **Or add Nine to your application launcher:**
 
 ```bash
-./Install/Utilities/nine-tool.sh install Install/Nine-1.2.0-x86_64.AppImage
+./Install/Utilities/nine-tool.sh install Install/Nine-1.2.1-x86_64.AppImage
 ```
 
 The installer copies the AppImage to `~/Applications/Nine/` (the file you downloaded is left in place) and adds Nine to your application launcher. It also copies the scripts from `Utilities` to `~/Applications/Nine/Utilities/`, so you can use them later to uninstall Nine or to troubleshoot the application.
@@ -67,7 +67,7 @@ Back up your database to external storage or a location outside of the applicati
 
 **Windows (Installer):** Use **Add or Remove Programs** in Windows Settings.
 
-**Windows (Portable):** Delete the `Nine-1.2.0-x64-Portable.exe` file. (The database files will still be on your hard drive)
+**Windows (Portable):** Delete the `Nine-1.2.1-x64-Portable.exe` file. (The database files will still be on your hard drive)
 
 **Linux:**
 

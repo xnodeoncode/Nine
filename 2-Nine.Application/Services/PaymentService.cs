@@ -515,6 +515,13 @@ namespace Nine.Application.Services
         /// </summary>
         private async Task ApplyLateFeeIfEligibleAsync(Invoice invoice, Guid? organizationId)
         {
+             // if the late fee has already been applied, skip
+                if (invoice.LateFeeApplied.HasValue && invoice.LateFeeApplied.Value == true)
+                {
+                    // Late fee already applied
+                    return;
+                }
+
             try
             {
                 // Get organization settings

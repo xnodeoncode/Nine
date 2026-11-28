@@ -145,7 +145,8 @@
         </div>
     </div>
 
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 text-align-end justify-content-end">
+        <button type="button" class="btn btn-secondary" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
         <button type="submit" class="btn btn-primary" disabled="@IsSubmitting">
             @if (IsSubmitting)
             {
@@ -153,7 +154,6 @@
             }
             @SubmitButtonText
         </button>
-        <button type="button" class="btn btn-secondary" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
     </div>
 </EditForm>
 @code {

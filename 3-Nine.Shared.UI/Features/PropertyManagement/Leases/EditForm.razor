@@ -121,7 +121,9 @@ else
 
                         @* NotesTimeline removed - product-specific component *@
 
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 text-align-right justify-content-end">
+                            <button type="button" class="btn btn-outline-secondary" @onclick="Cancel">Cancel</button>
+                            <button type="button" class="btn btn-secondary" @onclick="ViewLease">View Lease</button>
                             <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
                                 @if (isSubmitting)
                                 {
@@ -129,8 +131,6 @@ else
                                 }
                                 Update Lease
                             </button>
-                            <button type="button" class="btn btn-secondary" @onclick="ViewLease">View Lease</button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="Cancel">Cancel</button>
                         </div>
                     </Microsoft.AspNetCore.Components.Forms.EditForm>
                 </div>

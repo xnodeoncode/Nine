@@ -1,8 +1,8 @@
 # Nine. Compatibility Matrix
 
-**Last Updated:** November 11, 2026  
-**Current Release:** v1.2.0  
-**Next Release:** v1.2.1 (in development)
+**Last Updated:** November 26, 2026  
+**Current Release:** v1.2.1  
+**Next Release:** v1.2.2 (in development)
 
 ---
 
@@ -24,7 +24,8 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes | Status        | Download                                                               |
 | ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ---------------- | ------------- | ---------------------------------------------------------------------- |
-| 2026-11-11   | Nine    | **1.2.0**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols  | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
+| 2026-11-26   | Nine    | **1.2.1**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
+| 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols  | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
 | 2026-04-04   | Nine    | 1.1.0       | v1.1.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Auto (EF migrations) | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)     |
 | 2026-03-17   | Aquiis  | 1.1.3       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Latest Aquiis | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.3)   |
 | 2026-03-11   | Nine    | 1.0.0       | v1.0.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.0.0)     |
@@ -42,10 +43,10 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ## Professional Version History
 
-| Release Date | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required | Breaking Changes | Status             | Download |
-| ------------ | ----------- | --------------- | -------- | ----------- | --------- | --------- | ------------------ | ---------------- | ------------------ | -------- |
-| TBD          | **0.3.1**   | v0.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | Auto (location)    | Database path    | **In Development** | -        |
-| 2026-01-15   | 0.3.0       | v0.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                 | No               | **Current**        | -        |
+| Release Date | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required | Breaking Changes | Status                 | Download |
+| ------------ | ----------- | --------------- | -------- | ----------- | --------- | --------- | ------------------ | ---------------- | ---------------------- | -------- |
+| TBD          | **0.3.1**   | v0.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | Auto (location)    | Database path    | **Development Paused** | -        |
+| 2026-01-15   | 0.3.0       | v0.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                 | No               | **Current**            | -        |
 
 ## Pre-Release History (Archived)
 
@@ -86,8 +87,8 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Component                 | Current Version | Purpose       | Upgrade Notes                 |
 | ------------------------- | --------------- | ------------- | ----------------------------- |
-| **Bootstrap**             | 5.3.8           | CSS framework | Generally backward compatible |
-| **Bootstrap Icons**       | 1.13.1          | Icon font     | Additive changes only         |
+| **Bootstrap**             | 5.3.9           | CSS framework | Generally backward compatible |
+| **Bootstrap Icons**       | 1.13.2          | Icon font     | Additive changes only         |
 | **Material Design Icons** | 7.4.47          | Icon font     | Additive changes only         |
 
 ### Document Generation
@@ -167,6 +168,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | From Version | To Version | Migration Type | Breaking Changes | Notes                                                |
 | ------------ | ---------- | -------------- | ---------------- | ---------------------------------------------------- |
+| v1.2.0       | v1.2.1     | None           | Schema v1.2.0    | No schema changes                                    |
 | v1.1.0       | v1.2.0     | Automatic      | Schema v1.2.0    | New tables, new columns, dropped columns and indexes |
 | v1.0.1       | v1.1.0     | Automatic      | Schema v1.1.0    | New DatabaseSettings table, IsSampleData columns     |
 | v1.0.0       | v1.0.1     | None           | No               | Drop-in replacement                                  |
@@ -179,6 +181,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Version | Breaking Changes       | Impact                                                | Migration Strategy      |
 | ------- | ---------------------- | ----------------------------------------------------- | ----------------------- |
+| v1.2.1  | None                   | Same database file and schema as v1.2.0               | Npne                    |
 | v1.2.0  | Schema v1.2.0 required | Application version v1.1.0 cannot run on db v1.2.0 DB | Automatic EF migrations |
 | v1.1.0  | Schema v1.1.0 required | Application version v1.1.0 cannot run on db v1.0.0 DB | Automatic EF migrations |
 | v1.0.1  | None                   | Backward compatible                                   | Drop-in replacement     |
@@ -190,11 +193,11 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ## Platform Support
 
-| Platform                | v1.0.0                                                                                                                                                | v1.0.1                                                                                                                                                | v1.1.0                                                                                                                                                | v1.2.0                                                                                                                                                | Notes                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **Linux (AppImage)**    | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | Red Hat Enterprise Linux 10 (RHEL 10) tested       |
-| **Windows 10/11 (x64)** | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | Portable exe, Windows Installer, Windows 11 tested |
-| **macOS**               | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="No">  | Currently not supported                            |
+| Platform                | v1.0.0                                                                                                                                                | v1.0.1                                                                                                                                                | v1.1.0                                                                                                                                                | v1.2.0                                                                                                                                                | v1.2.1                                                                                                                                                | Notes                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Linux (AppImage)**    | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | Red Hat Enterprise Linux 10 (RHEL 10) tested       |
+| **Windows 10/11 (x64)** | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt="Yes"> | Portable exe, Windows Installer, Windows 11 tested |
+| **macOS**               | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt="No">      | Currently not distributed                          |
 
 ---
 
@@ -220,6 +223,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | App Version | Database Schema | Database File | Forward Compatible  | Backward Compatible | Notes                                                             |
 | ----------- | --------------- | ------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
+| v1.2.1      | v1.2.0          | app_v1.2.0.db | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.0      | v1.2.0          | app_v1.2.0.db | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.1.0      | v1.1.0          | app_v1.1.0.db | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.0.0      | v1.0.0          | app_v1.0.0.db | Yes (auto-migrated) | NO                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
@@ -258,6 +262,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ### Release Notes
 
+- **v1.2.1:** [Release Notes](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)
 - **v1.2.0:** [Release Notes](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)
 - **v1.1.0:** [Release Notes](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)
 - **v1.0.0:** [Release Notes](https://github.com/xnodeoncode/Nine/releases/tag/v1.0.0)
@@ -274,6 +279,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Date       | Change                            | Updated By   |
 | ---------- | --------------------------------- | ------------ |
+| 2026-11-26 | Updated added v1.2.1 information  | Release Team |
 | 2026-11-11 | Updated added v1.2.0 information  | Release Team |
 | 2026-02-01 | Refocused as Compatibility Matrix | Release Team |
 | 2026-02-01 | Added v1.1.0 compatibility info   | Release Team |
@@ -281,6 +287,3 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 | 2026-01-28 | Initial compatibility tracking    | Release Team |
 
 ---
-
-**Maintained by:** Nine Development Team  
-**Document Version:** 1.2.0 (version aligned with release version) - Compatibility Matrix

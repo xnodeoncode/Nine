@@ -1,7 +1,7 @@
 # Nine. - Database Management Guide
 
-**Version:** 1.2.0  
-**Last Updated:** November 16, 2026  
+**Version:** 1.2.1  
+**Last Updated:** November 26, 2026  
 **Audience:** Administrators and Power Users
 
 ---
@@ -93,7 +93,7 @@ The database file is a **single SQLite file** containing:
 
 ### Schema Version
 
-Nine v1.2.0 uses schema version `1.2.0`. This tracks the database structure and ensures compatibility.
+Nine v1.2.1 uses schema version `1.2.0`. This tracks the database structure and ensures compatibility.
 
 **Check your schema version:**
 
@@ -1058,7 +1058,3 @@ Need help with database management? We're here for you!
 **With good database management practices, your data is safe and your business runs smoothly!** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">
 
 ---
-
-**Document Version:** 1.2.0  
-**Last Updated:** November 16, 2026  
-**Author:** CIS Guru with GitHub Copilot

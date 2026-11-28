@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.2.1] - 2026-11-27
+
+### Changed
+
+- Upgrade Bootstrap to 5.3.9
+- Upgrade Bootstrap Icons to 1.13.2
+- Fixed broken link to manage `Leases`
+- Late fee calculation is now in sync for both th PaymentService and the ScheduledTaskService
+- Fix vulnerability related to GitHub Advisory
+- Updated documentation
 
 ---
 
@@ -142,6 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 [Unreleased]: https://github.com/xnodeoncode/Nine/compare/v1.2.0...HEAD
+[1.2.1]: https://github.com/xnodeoncode/Nine/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/xnodeoncode/Nine/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/xnodeoncode/Nine/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/xnodeoncode/Nine/releases/tag/v1.0.0
