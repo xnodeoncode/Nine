@@ -2,6 +2,7 @@ using Nine.Core.Interfaces.Services;
 using Nine.Core.Constants;
 using Nine.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Nine.Application.Services.Workflows
 {
@@ -27,16 +28,19 @@ namespace Nine.Application.Services.Workflows
     {
         private readonly NoteService _noteService;
         private readonly NotificationService _notificationService;
+        private readonly ILogger<LeaseWorkflowService> _leaseLogger;
 
         public LeaseWorkflowService(
             ApplicationDbContext context,
             IUserContextService userContext,
+            ILogger<LeaseWorkflowService> leaseLogger,
             NoteService noteService,
             NotificationService notificationService)
             : base(context, userContext)
         {
             _noteService = noteService;
             _notificationService = notificationService;
+            _leaseLogger = leaseLogger;
         }
 
         #region State Machine Implementation
@@ -518,6 +522,7 @@ namespace Nine.Application.Services.Workflows
                 lease.ActualMoveOutDate = effectiveDate;
                 lease.LastModifiedBy = userId;
                 lease.LastModifiedOn = DateTime.UtcNow;
+
 
                 // Update property status
                 if (lease.Property != null && effectiveDate <= DateTime.Today)

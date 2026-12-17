@@ -1,15 +1,97 @@
 # Nine. - Security Advisory
 
-**Version:** 1.2.1  
-**Last Updated:** November 18, 2026
+**Application Version:** v1.2.2  
+**Database Schema Version:** v1.2.0  
+**Last Updated:** 2026-12-16
 
-The following security advisories are surfaced during application builds. When patches or work-arounds are made available, they are worked into the application.
+## Contents
 
-**Click the package name to view advisory details.**
+- [Current Status](#current-status)
+- [Resolved Advisories](#resolved-advisories)
+- [User Actions](#user-actions)
+- [Reporting a Vulnerability](#reporting-a-vulnerability)
+- [Verification Process](#verification-process)
+- [Additional Resources](#additional-resources)
 
-## Security Advisories and Fixes
+## Current Status
 
-| Advisory                                                                                          | Package or Feature                          | Mitigated? | Mitigation Plan                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ['Microsoft.AspNetCore.SignalR.Common' 10.0.1](https://github.com/advisories/GHSA-334f-vvp4-7g6p) | Microsoft.AspNetCore.SignalR.Common' 10.0.1 | Yes        | Upgraded to patched version 10.0.13                                                                                                                                                                                                                                                                                                                                                                                    |
-| ['SQLitePCLRaw.lib.e_sqlite3' 2.1.11](https://github.com/advisories/GHSA-2m69-gcr7-jv3q)          | 'SQLitePCLRaw.lib.e_sqlite3' 2.1.11         | Yes        | Patch not available for this release. This is a transitive dependency of SQLitePCLRaw.bundle_e_sqlcipher. Adding the latest version of the dependent library to the affected projects overrides the bundled version with the patched version. **Added patched version SQLitePCLRaw.lib.e_sqlite3 Version="3.5.3.4.1-pre1" to affected projects.** Local packages take precedence over transient packages during build. |
+Nine v1.2.2 includes the dependency updates listed in this advisory. No action is
+required beyond updating to a current supported release.
+
+When a dependency advisory affects Nine, the project:
+
+1. Assesses whether the affected dependency is present in the resolved application
+   graph.
+2. Determines whether Nine's use of the component exposes the reported behavior.
+3. Applies and verifies an available fixed or mitigated dependency version.
+4. Confirms the resolved dependency in packaged release artifacts.
+5. Publishes the affected and fixed Nine versions here.
+
+## Resolved Advisories
+
+| Advisory | Component | Affected dependency | Fixed dependency | Affected Nine | Fixed Nine | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| [GHSA-334f-vvp4-7g6p](https://github.com/advisories/GHSA-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.2 | v1.2.2 | Resolved |
+| [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1 | Before v1.2.1 | v1.2.1 and later | Resolved |
+
+### Archive
+
+Security advisory details are retained in annual archive pages:
+
+- [Resolved Advisories — 2026](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Security/Resolved-2026.md)
+
+## User Actions
+
+- Install the latest supported Nine release.
+- Keep normal database backups before upgrading.
+- Do not share database files, encryption passwords, tenant information, or logs
+  when reporting a security issue.
+- If you cannot update, contact the maintainer for release-specific guidance.
+
+No additional configuration is required for the resolved advisories listed here.
+
+## Reporting a Vulnerability
+
+Do not report an exploitable vulnerability in a public GitHub issue, discussion,
+pull request, or review.
+
+Report it privately to:
+
+- [cisguru@outlook.com](mailto:cisguru@outlook.com?subject=Nine%20Security%20Report)
+
+Include, when available:
+
+- The affected Nine version
+- Operating system and distribution
+- Installation format
+- A minimal reproduction
+- Expected and actual behavior
+- The potential impact
+- The relevant advisory or CVE identifier
+
+Do not include passwords, database files, encryption keys, personal information,
+tenant information, payment details, or production backups.
+
+## Verification Process
+
+For each release, maintainers verify:
+
+1. The resolved NuGet graph does not contain a vulnerable package version.
+2. Packaged Windows and Linux artifacts contain the intended native components.
+3. Fixed dependency versions remain present after packaging.
+4. Application and release checksums match the files published for the release.
+5. This advisory and the release verification document identify the same affected
+   and fixed versions.
+
+Detailed dependency-resolution notes and package commands belong in release build
+and verification records rather than in the public impact summary.
+
+## Additional Resources
+
+- [Third-Party Licensing Notices](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Third-Party-Licensing-Notices.md)
+- [Nine Releases](https://github.com/xnodeoncode/Nine/releases)
+- [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
+
+---
+
+**Start with Nine.** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">

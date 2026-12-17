@@ -341,7 +341,17 @@
 
     private void Cancel()
     {
-        Navigation.NavigateTo("/propertymanagement/properties/" + leaseModel.PropertyId);
+        @* if(leaseModel.PropertyId != Guid.Empty)
+        {
+            Navigation.NavigateTo("/propertymanagement/properties/" + leaseModel.PropertyId);
+        } else if (leaseModel.TenantId != Guid.Empty)
+        {
+            Navigation.NavigateTo("/propertymanagement/tenants/" + leaseModel.TenantId);
+        } else{
+            Navigation.NavigateTo("/propertymanagement/leases");
+        } *@
+
+        Navigation.NavigateTo("/propertymanagement/leases");
     }
 
     public class LeaseModel

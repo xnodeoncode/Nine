@@ -1,159 +1,320 @@
 # Nine. - Advanced Troubleshooting Guide
 
-**Version:** 1.2.1  
-**Last Updated:** November 26, 2026  
-**Audience:** Administrators and Power Users
+**Application Version:** v1.2.2  
+**Database Schema Version:** v1.2.0  
+**Last Updated:** 2026-12-16  
+**Audience:** Administrators, support users, and maintainers
 
----
+## Contents
 
-This guide is for advanced troubleshooting and installation help, usually when you are working with the Nine development team.
-Everyday installation, backup and upgrade steps are in the [Quick Start Guide](Quick-Start-Guide.md) and the
-[Database Management Guide](Database-Management-Guide.md).
+- [Scope](#scope)
+- [Script Locations](#script-locations)
+- [Command Reference](#command-reference)
+- [Startup Troubleshooting](#startup-troubleshooting)
+- [Build and Network Verification](#build-and-network-verification)
+- [Log Capture](#log-capture)
+- [Collecting Information for Support](#collecting-information-for-support)
+- [Windows](#windows)
 
-The commands below are for **Linux (AppImage)**. Windows versions of the scripts are planned; see [Windows](#windows).
+## Scope
 
----
+This guide is for advanced troubleshooting, usually while working with the Nine
+development team. Use the following guides for normal user operations:
 
-## Where the scripts are
+- [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md)
+- [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
 
-| Where                                           | Folder                                                                       |
-| ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| In the release download                         | The `Utilities` folder, next to the AppImage                                 |
-| After running the desktop integration installer | `~/Applications/Nine/Utilities/` (the AppImage is in `~/Applications/Nine/`) |
-| Inside the application package (fallback)       | `resources/bin/Utilities/`                                                   |
+This guide covers advanced troubleshooting for supported Linux and Windows
+releases. The current command reference documents the implemented Linux
+AppImage utilities; Windows procedures are documented separately below and will
+expand as the PowerShell utilities are completed.
 
-If you no longer have the scripts, you can read them out of the AppImage without unpacking all of it:
+Examples use `<app-version>` in place of the installed release version.
 
-```bash
-# Prints the folder where the AppImage is mounted, then waits. Leave it running and copy the files from a second terminal.
-./Nine-1.2.1-x86_64.AppImage --appimage-mount
-cp /tmp/.mount_Nine-XXXXXX/resources/bin/Utilities/* ~/
-```
+Run the AppImage from its actual location.
 
-Press Ctrl+C in the first terminal to unmount. Replace `.mount_Nine-XXXXXX` with the path that was printed.
-
----
-
-## nine-tool.sh
-
-`nine-tool.sh` is one entry point for the other scripts. It finds them in its own folder, so keep the scripts together. The examples
-below are run from the `Utilities` folder; the release download has the AppImage one level up.
+Desktop-integration installation:
 
 ```bash
-chmod +x *.sh                # only needed once, if the executable bit was lost
-./nine-tool.sh help          # list the commands
+cd ~/Applications/Nine
+./Nine-<app-version>-x86_64.AppImage
 ```
 
-| Command                       | Runs                             | What it does                                                                                                                                   |
-| ----------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install <AppImage>`          | `install-desktop-integration.sh` | Copies the AppImage to `~/Applications/Nine`, adds Nine to the application launcher, and copies the scripts to `~/Applications/Nine/Utilities` |
-| `remove [options]`            | `nine-removal.sh`                | Removes the launcher entry, icon and AppImages; optionally the data and the saved encryption key                                               |
-| `diagnose [AppImage]`         | `diagnose-startup.sh`            | Starts Nine, times how long startup takes, and reports the database files                                                                      |
-| `verify [AppImage] [options]` | `verify-build.sh`                | Starts Nine and checks ports, host-header protection and every outbound connection attempt                                                     |
-
-Options after the command name are passed straight to the script, for example `./nine-tool.sh remove --dry-run`.
-
-### install
+Release download or another location:
 
 ```bash
-./nine-tool.sh install ../Nine-1.2.1-x86_64.AppImage
+cd /path/to/appimage
+./Nine-<app-version>-x86_64.AppImage
 ```
 
-Keep the scripts together (the `Utilities` folder already does). The installer copies every script in its folder into
-`~/Applications/Nine/Utilities`, so `nine-tool.sh` keeps working from there. The commands find the installed AppImage in
-`~/Applications/Nine` without being told.
+## Script Locations
 
-### remove
+| Location                         | Folder                                         |
+| -------------------------------- | ---------------------------------------------- |
+| Release download                 | `Install/Utilities/`                           |
+| Desktop integration installation | `~/Applications/Nine/Utilities/`               |
+| Packaged fallback                | `resources/bin/Utilities/` inside the AppImage |
+
+Keep the utility scripts together because `nine-tool.sh` locates them relative
+to its own folder.
+
+If the external scripts are unavailable, mount the AppImage in one terminal:
 
 ```bash
-./nine-tool.sh remove --dry-run                       # preview; nothing is changed
-./nine-tool.sh remove                                 # launcher entry, icon and AppImages; keeps your data
-./nine-tool.sh remove --only Nine-1.2.1-x86_64.AppImage   # one AppImage only; keeps everything else
-./nine-tool.sh remove --remove-data                   # also deletes the data folder (all versions)
-./nine-tool.sh remove --remove-keychain               # also deletes the saved database password
-./nine-tool.sh remove --remove-keychain-only          # deletes only the saved database password
-./nine-tool.sh remove --all                           # everything: AppImages, data and saved password
+cd /path/to/appimage
+./Nine-<app-version>-x86_64.AppImage --appimage-mount
 ```
 
-- **Back up first.** Copy your database backups to a location outside `~/.config/Nine`. Removing the data deletes them too.
-- Deleting data or the saved password asks you to type `DELETE`. The script will not run while Nine is open.
-- The data folder and the saved password are shared by every Nine version on the account.
-- `./nine-tool.sh remove --help` lists every option.
-
-### diagnose
+The command prints the exact mount path. In a second terminal, use that exact
+path to copy the scripts:
 
 ```bash
-./nine-tool.sh diagnose                       # newest AppImage in ~/Applications/Nine
-./nine-tool.sh diagnose /path/to/Nine.AppImage
+cp /path/printed/by/appimage/resources/bin/Utilities/* "$HOME/"
 ```
 
-It starts Nine, measures how long the .NET backend and the web interface take to come up, lists your database files, and stops the
-instance it started. Startup normally takes a few seconds; more than about 20 seconds is worth reporting. The startup log is
-written to `/tmp/nine-startup.log`.
+Press `Ctrl+C` in the first terminal when finished. Do not copy from an arbitrary
+`/tmp/.mount_Nine-*` path if multiple mounted AppImages exist.
 
-### verify
+## Command Reference
+
+Run examples from the release `Install/Utilities/` folder or the copied
+`~/Applications/Nine/Utilities/` folder.
 
 ```bash
-./nine-tool.sh verify /path/to/Nine-1.2.1-x86_64.AppImage             # normal run checks
-./nine-tool.sh verify /path/to/Nine-1.2.1-x86_64.AppImage --network   # also test in an isolated network
+chmod +x ./*.sh
+./nine-tool.sh help
 ```
 
-Use it after building or when asked to by the development team. It lists what it needs, then asks before it starts anything:
-`strace`, `ss`, `curl` and `python3`, plus `unshare` and `ip` for `--network`.
+| Command                       | Runs                             | Purpose                                                      |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------ |
+| `install <AppImage>`          | `install-desktop-integration.sh` | Installs desktop integration                                 |
+| `remove [options]`            | `nine-removal.sh`                | Removes integration, application, or selected data           |
+| `diagnose [AppImage]`         | `diagnose-startup.sh`            | Measures startup and reports database files                  |
+| `verify [AppImage] [options]` | `verify-build.sh`                | Verifies listeners, requests, and optional network isolation |
 
-It checks that:
+Options after the command name are passed directly to the selected script.
 
-- the web interface and the Electron socket start on loopback only;
-- requests with a foreign `Host` header are rejected (400) and loopback hosts are accepted (200);
-- a normal run logs no Debug lines;
-- every outbound connection attempt is listed;
-- with `--network`, no packets leave the machine in an isolated network, and Nine also starts with no network at all.
-
-The result is a list of PASS, FAIL and WARN lines and a summary. A warning is not a failure. Two warnings are expected today: the
-Electron socket accepts a handshake without a token, and the app makes a route check to a Google IPv6 address that sends no data.
-
-**It starts Nine against your real data folder and only reads. Do not sign in while it runs.** Options: `--network-only`,
-`--yes` (skip the prompt) and `--keep` (keep the temporary files). The AppImage is extracted to a temporary folder and run from there
-because `strace` cannot follow the normal AppImage mount.
-
----
-
-## Log files and debug logging
-
-Nine writes its log to the terminal. Start it from a terminal to see it, and use `tee` to keep a copy:
+### Install
 
 ```bash
-./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine.log
+./nine-tool.sh install ../Nine-<app-version>-x86_64.AppImage
 ```
 
-To see more detail, set a log level in the environment for that run:
+The installer copies the AppImage to `~/Applications/Nine/`, copies the utility
+scripts to `~/Applications/Nine/Utilities/`, and creates the launcher entry.
+For prerequisites and removal options, see the
+[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md).
+
+### Remove
+
+Preview before destructive removal:
 
 ```bash
-Logging__LogLevel__Nine=Debug ./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
-Logging__LogLevel__Default=Debug ./Nine-1.2.1-x86_64.AppImage 2>&1 | tee ~/nine-debug.log
+./nine-tool.sh remove --dry-run
 ```
 
-The first shows Nine's own Debug messages, which appear when you use features that log them (for example unlocking an encrypted
-database). The second also shows Debug messages from the framework and is much longer.
+Use the script's help for removal scopes:
 
-**Review a log before you send it.** Logs can include names and identifiers you entered, such as tenant names and user IDs.
+```bash
+./nine-tool.sh remove --help
+```
 
----
+The removal script can delete the database data directory and saved encryption
+key. Those options are separate from application removal and require explicit
+confirmation. Back up first and retain the database password before deleting a
+stored key.
 
-## What to send when asking for help
+### Diagnose
 
-1. The Nine version (the About page, or the AppImage file name).
-2. Your operating system and version.
-3. The output of `./nine-tool.sh diagnose`.
-4. A log captured as above, after reviewing it.
-5. The output of `./nine-tool.sh verify` if the question is about network behavior.
+```bash
+./nine-tool.sh diagnose
+./nine-tool.sh diagnose /path/to/Nine-<app-version>-x86_64.AppImage
+```
 
-Do not send your database file or backups unless you were asked to.
+With no path, the newest installed Nine AppImage is selected. The script:
 
----
+- Starts the AppImage
+- Measures .NET backend and web-interface startup
+- Reports database files
+- Stops the instance it started
+- Writes output to `/tmp/nine-startup.log`
+
+Startup normally takes a few seconds. Report startup times consistently above
+approximately 20 seconds, unless the system is under known resource pressure.
+
+### Verify
+
+```bash
+./nine-tool.sh verify /path/to/Nine-<app-version>-x86_64.AppImage
+./nine-tool.sh verify /path/to/Nine-<app-version>-x86_64.AppImage --network
+```
+
+The verification script checks:
+
+- Whether the web interface and Electron socket bind to loopback
+- Rejection of unsupported `Host` headers
+- Unexpected Debug logging
+- Outbound connection attempts
+- Isolated-network and offline startup when `--network` is requested
+
+The normal script requires `strace`, `ss`, `curl`, and `python3`.
+The `--network` path also requires `unshare` and `ip`. The script reports missing
+tools and asks before starting the checks.
+
+Available options:
+
+```text
+--network       Run normal and isolated-network checks
+--network-only  Skip the normal run and run isolated-network checks
+--yes           Skip the initial confirmation prompt
+--keep          Keep temporary verification files
+```
+
+Warnings are not automatically failures. Review warnings against the release
+verification notes for that Nine version.
+
+> **Data safety:** The normal verification flow starts Nine against the real user
+> data folder and is designed to be read-only. Close other Nine windows, do not
+> sign in during verification, and create a backup before investigating
+> database-related behavior.
+
+The script extracts the AppImage because `strace` cannot follow the normal FUSE
+mount. In an isolated network namespace, the script starts the test copy with
+`--no-sandbox` because of namespace behavior. This is a test-only implementation
+detail; do not add `--no-sandbox` to normal Nine launch instructions.
+
+## Startup Troubleshooting
+
+### Capture a First-Run Log
+
+```bash
+./Nine-<app-version>-x86_64.AppImage 2>&1 | tee "$HOME/nine.log"
+```
+
+If Nine does not start:
+
+1. Confirm the AppImage has execute permission.
+2. Confirm the Linux prerequisites in the Installation Guide.
+3. Confirm no other Nine instance is running.
+4. Capture a startup log.
+5. Run `nine-tool.sh diagnose`.
+6. Escalate with the exact error and redacted log.
+
+### Slow Startup
+
+Run:
+
+```bash
+./nine-tool.sh diagnose /path/to/Nine-<app-version>-x86_64.AppImage
+```
+
+Compare repeated runs. Startup duration can vary with initial filesystem cache,
+database migration, encrypted-database unlock, and system load. Report repeated
+slow runs rather than a single cold-start result.
+
+### FUSE, AppArmor, or Sandbox Failure
+
+Use the
+[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md#linux)
+for:
+
+- Missing FUSE2
+- `chrome-sandbox` errors
+- Ubuntu AppArmor profiles
+- Hardened-kernel namespace restrictions
+- `noexec` mounts
+
+Do not work around these by routinely disabling the Electron sandbox.
+
+## Build and Network Verification
+
+Use `verify-build.sh` after a packaging change or when investigating network
+behavior.
+
+```bash
+./nine-tool.sh verify /path/to/Nine-<app-version>-x86_64.AppImage
+```
+
+Use `--network` only when the host supports unprivileged user and network
+namespaces:
+
+```bash
+./nine-tool.sh verify /path/to/Nine-<app-version>-x86_64.AppImage --network
+```
+
+If the isolated test cannot create a network namespace, treat that as a host
+capability issue unless the normal verification checks also fail.
+
+## Log Capture
+
+Nine writes diagnostic output to the terminal. Enable additional detail for one
+run:
+
+```bash
+Logging__LogLevel__Nine=Debug \
+  ./Nine-<app-version>-x86_64.AppImage 2>&1 | tee "$HOME/nine-debug.log"
+```
+
+To enable framework Debug output as well:
+
+```bash
+Logging__LogLevel__Default=Debug \
+  ./Nine-<app-version>-x86_64.AppImage 2>&1 | tee "$HOME/nine-debug.log"
+```
+
+Framework Debug logging is substantially more verbose.
+
+### Review Logs Before Sharing
+
+Remove or redact:
+
+- User and tenant names
+- Email addresses and phone numbers
+- Property addresses
+- Payment or account identifiers
+- Local user paths
+- IP addresses
+- Tokens, passwords, encryption keys, and API keys
+- Backup file names that expose sensitive details
+
+Do not send a database, database backup, or encryption-key file unless explicitly
+requested through an approved secure channel.
+
+## Collecting Information for Support
+
+Provide:
+
+1. Nine application version and installation format
+2. Operating system, version, and desktop environment
+3. Exact error text
+4. Steps to reproduce
+5. Output from `nine-tool.sh diagnose`
+6. Redacted startup log
+7. Output from `nine-tool.sh verify` when the issue involves network behavior
+8. Whether the database is encrypted
+9. Whether the issue began after an application or operating-system update
+
+Do not include database files, backups, encryption keys, passwords, or production
+tenant data.
 
 ## Windows
 
-Windows versions (`nine-tool.ps1`, `nine-removal.ps1`, `install-desktop-integration.ps1`, `diagnose-startup.ps1`) exist only as
-placeholders and make no changes. To uninstall the installer version, use **Add or Remove Programs**. Clean-up of the data folder and
-the portable version on Windows is still being documented.
+For Windows:
+
+- Capture console output by launching Nine from `cmd.exe` or PowerShell.
+- Use **Add or Remove Programs** for the installer build.
+- Delete the executable for the portable build, then separately review the data
+  under `%APPDATA%\Nine`.
+- Follow the
+  [Windows troubleshooting section](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md#windows-troubleshooting)
+  for SmartScreen, Defender, portable extraction, and data-location guidance.
+- Use the
+  [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
+  for backup, encryption, restore, and reset issues.
+
+When requesting help, include the exact Windows version and build, along with the
+installer or portable artifact name.
+
+---
+
+**Start with Nine.** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">

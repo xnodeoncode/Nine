@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.2] - 2026-11-30
+
+### Changed
+
+- Update documentation, remove release specific links and references, except where necessary.
+- Applied standard header and footer to documents for consistency.
+- Added `<application-version>` and `<database-version>` as placeholders for consistency and reduced document management.
+- Added consistent Release Information section across all release documents.
+- See the [Release Notes](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.2) for a more comprehensive list of changes.
+
+---
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed

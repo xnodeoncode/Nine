@@ -12,10 +12,10 @@
     <MigrationsDirectory>Data/Migrations</MigrationsDirectory>
     
     <!-- Semantic Versioning -->
-    <Version>1.2.1</Version>
-    <AssemblyVersion>1.2.1.0</AssemblyVersion>
-    <FileVersion>1.2.1.0</FileVersion>
-    <InformationalVersion>1.2.1</InformationalVersion>
+    <Version>1.2.2</Version>
+    <AssemblyVersion>1.2.2.0</AssemblyVersion>
+    <FileVersion>1.2.2.0</FileVersion>
+    <InformationalVersion>1.2.2</InformationalVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="ElectronNetCommon">
@@ -150,7 +150,7 @@
 
     <!-- Locate zip in cache (Linux) — strip trailing newline with tr -->
     <Exec Command="find &quot;$(_ElectronCacheDir)&quot; -name &quot;$(_ElectronZipName)&quot; -print -quit 2>/dev/null | tr -d '\n'"
-          ConsoleToMSBuild="true"
+          ConsoleToMsBuild="true"
           EchoOff="true"
           Condition="!Exists('$(_ElectronBinaryPath)') And $([MSBuild]::IsOSPlatform('Linux'))">
       <Output TaskParameter="ConsoleOutput" PropertyName="_ElectronZipPath" />

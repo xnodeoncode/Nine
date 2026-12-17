@@ -21,10 +21,10 @@
                 <i class="bi bi-list-ul"></i>
             </button>
         </div>
-        @if (currentTab == PropertyMarketTab.Available && availableTabCount < maxProperties)
+        @if (availableTabCount < maxProperties)
         {
             <button class="btn btn-primary" @onclick="CreateProperty">
-                <i class="bi bi-plus-lg"></i> Add Property
+                <i class="bi bi-plus-lg"></i> New Property
             </button>
         }
     </div>

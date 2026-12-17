@@ -1,6 +1,6 @@
 # Nine.
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/xnodeoncode/Nine/releases)
+[![Version](https://img.shields.io/badge/version-latest-blue.svg)](https://github.com/xnodeoncode/Nine/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey.svg)](#download)
@@ -60,18 +60,14 @@
 
 ## Download
 
-**Latest Release: v1.2.1**
-
-[![Download for Linux](https://img.shields.io/badge/Download-Linux%20AppImage-blue.svg?style=for-the-badge&logo=linux)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x86_64.AppImage)
-[![Download for Windows](https://img.shields.io/badge/Download-Windows%20Setup-blue.svg?style=for-the-badge&logo=windows)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x64-Setup.exe)
-
-**All Downloads:** [View v1.2.1 Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)
+Download the latest version of Nine, and earlier versions, from the [Releases](https://github.com/xnodeoncode/Nine/releases/) page.
 
 ---
 
 ## Getting Started
 
-**New to Nine?** Follow the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** for a walkthrough on downloading, installing, and getting started with the app.
+**New to Nine?**  
+Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md)**, then continue to the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** after Nine launches.
 
 ---
 
@@ -85,7 +81,11 @@
 | **Disk**    | 2 GB                          | 4 GB            |
 | **Display** | 1280x800                      | 1920x1080       |
 
-Nine. is distributed as an **AppImage** on Linux (no installation required) and a **self-contained, portable .exe** on Windows. Nine is tested on RHEL 10 with GNOME; see [AppImage Requirements](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md#appimage-requirements) for what your Linux system needs to provide.
+Nine. is distributed as an **AppImage** on Linux and a **self-contained, portable .exe** on Windows. No installation is required for either.  
+Nine is also distributed with an **install script** to automate the install and provide system integration on Linux, and a **Windows Installer** file to do the same on Windows.
+See the [Install Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md) for instructions on how to get started with Nine.
+
+See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md) for tested platforms, package requirements, and installation prerequisites.
 
 ---
 

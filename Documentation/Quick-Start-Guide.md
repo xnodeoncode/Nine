@@ -1,7 +1,9 @@
 # Nine. - Quick Start Guide
 
-**Version:** 1.2.1  
-**Last Updated:** November 27, 2026  
+**Application Version:** v1.2.2  
+**Database Schema Version:** v1.2.0  
+**Last Updated:** 2026-11-30
+
 **Estimated Time:** 15 minutes
 
 ---
@@ -10,8 +12,8 @@
 
 This guide gets you from a fresh install to your first invoice and payment. By the end you will have:
 
-- [Installing the application](#step-1-installation-5-minutes)
-- [Create an account and organization](#step-2-create-your-account-and-organization-2-minutes)
+- [Install and launch Nine](#step-1-install-and-launch-nine-5-minutes)
+- [Create an account and organization](#step-2-create-an-account-and-organization-2-minutes)
 - [Add a property](#step-3-add-your-first-property-3-minutes)
 - [Add a tenant](#step-4-add-a-tenant-2-minutes)
 - [Create a lease](#step-5-create-a-lease-2-minutes)
@@ -24,99 +26,14 @@ Let's get started.
 
 ---
 
-## Prerequisites
+## Step 1: Install and Launch Nine (5 minutes)
 
-Before you begin, ensure you have:
+Follow the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md) for your operating system.
 
-- **Operating System:**
-  - Linux, 64-bit (x86_64). Tested on Red Hat Enterprise Linux 10 with GNOME; see [AppImage Requirements](#appimage-requirements), OR
-  - Windows 10/11 (64-bit)
-- **Hardware:**
-  - 8 GB RAM minimum (16 GB recommended)
-  - 2 GB disk space
-- **Download:** [Nine v1.2.1](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1) for your platform
+After Nine installs and launches successfully, return here and continue with
+[Step 2: Create an Account and Organization](#step-2-create-an-account-and-organization-2-minutes).
 
-### AppImage Requirements
-
-**Nine as an AppImage.** The Nine AppImage has been tested on Red Hat Enterprise Linux 10 with the GNOME desktop. No installation is required: download, make executable (using `chmod +x Nine-1.2.1-x86_64.AppImage`), and run.
-
-The AppImage format is designed to run on most Linux distributions. The AppImage bundles Nine and its runtime, but it still requires the following on your system:
-
-- **A 64-bit (x86_64) Linux system with a recent C library (glibc).**
-- **FUSE,** which AppImages use to start. Some distributions do not install it by default. If the AppImage will not start, install your distribution's FUSE package, or run it with `./Nine-1.2.1-x86_64.AppImage --appimage-extract-and-run`.
-- **A graphical desktop with the common GTK and graphics libraries** that Electron applications use. Most desktop distributions already include them.
-- **A Secret Service provider (for example, GNOME Keyring or KWallet)** to store the database password securely.
-
-**Desktop integration script.** The optional `nine-tool.sh` script has been tested on RHEL 10 with GNOME, so not guaranteed to work on all distros. It writes to the standard locations (`~/.local/share/applications` and `~/.local/share/icons`). If it does not work for you, run the AppImage directly.
-
-### Windows Portable
-
-**Nine as a portable Windows executable (.exe).** The Nine portable exe file has been tested to run on Windows 11. No installation is required. Download the portable exe file, store it in a location of choice on your Windows 11 computer, and double-click the file to run.
-
-### Windows Installer
-
-**Using Windows Installer.** Nine can be installed using the Windows installer. This adds the application to the Windows Add/Remove programs list of programs and the Windows Start Menu. Optional desktop and task bar shortcuts can be created for ease of access.
-
-## Step 1: Installation (5 minutes)
-
-### Linux Installation Steps
-
-**Option A: Manual AppImage copy**
-
-```bash
-# 1. Download the file
-# File: Nine-1.2.1-x86_64.AppImage
-
-# 2. Make it executable
-chmod +x Nine-1.2.1-x86_64.AppImage
-
-# 3. Run the application
-./Nine-1.2.1-x86_64.AppImage
-```
-
-The application start-up displaying the start-up log in the terminal.
-
-**Option B: Desktop Integration Option**
-
-Nine can be integrated into your GNOME desktop environment.
-
-1. Download the file: currently Nine-1.2.1-x86_64.AppImage
-2. Download the installer script, `install-desktop-integration.sh`, and put it in the same folder as the AppImage. The release also has a `Utilities` folder with the other scripts (`nine-tool.sh`, `nine-removal.sh` and more). If you keep them in the same folder as the installer, it copies them to `~/Applications/Nine/Utilities` so you can use them later to uninstall Nine.
-3. Make the files executable
-
-```bash
-chmod +x Nine-1.2.1-x86_64.AppImage
-chmod +x install-desktop-integration.sh
-```
-
-4. Execute the script
-
-```bash
-./install-desktop-integration.sh Nine-1.2.1-x86_64.AppImage
-```
-
-The install script is expected to:
-
-1. Copy the AppImage to the `~/Applications/Nine` directory (it creates the directory if it doesn't exist). The original file is left where it was.
-2. Copy every script it finds in its own folder (the installer itself, the removal script, `nine-tool.sh` and the others) to `~/Applications/Nine/Utilities` and make the `.sh` files executable. If the removal script or `nine-tool.sh` is not found next to the installer, it shows a warning and continues.
-3. Create a desktop entry file which adds Nine to the Launch Menu.
-
-### Windows Installation Steps
-
-**Option A: Installer (recommended)**
-
-1. Download `Nine-1.2.1-x64-Setup.exe`
-2. Double-click the installer
-3. Follow the wizard (accept the license, choose the installation folder, create a desktop shortcut)
-4. Launch Nine from the Start Menu or desktop shortcut
-
-**Option B: Portable executable (no installation)**
-
-1. Download `Nine-1.2.1-x64-Portable.exe`
-2. Place it in the folder you want to run it from (for example `C:\Nine\`)
-3. Double-click to run
-
-**Checkpoint:** The Nine window opens and shows the **Register** page.
+**Checkpoint:** The Nine window opens and shows the Sign In/Create Account page.
 
 <!-- VERIFY: first launch on a clean profile. Confirm the first screen is Register, and that no database password prompt appears before it. -->
 
@@ -294,7 +211,7 @@ You have completed the Quick Start Guide. You have:
 
 ---
 
-## What's Next
+## Additional Steps (Optional)
 
 ### Explore more features
 
@@ -305,8 +222,37 @@ You have completed the Quick Start Guide. You have:
 - **Reports:** Income Statement, Rent Roll, Property Performance and Tax Report.
 - **Notifications:** use the notification bell and set your preferences under **Notifications**.
 - **Late fees:** configure under **Application** (see Settings below).
+- **Complete a routine inspection:** The routine inspection is annual and can be reached from **Properties → Click view icon**.
 
-<!-- VERIFY: the following older claims were removed because no matching UI was found: Prospect-to-Tenant workflow, recurring rent invoices, security deposit dividends UI, vendor assignment, email/SMS configuration. Re-add any that exist. -->
+## Settings & Configuration
+
+**Organization:** click **Organization** in the left menu (administrators) to edit your organization's details.
+
+**Your account:** click your name or email in the navigation to open **Account → Manage**. From there you can update your profile and change your password.
+
+**Notifications:** open **Notifications → Preferences** to choose which in-app notifications you receive.
+
+**Application settings:** click **Application** in the left menu. This page includes the **Late Fee Settings:**
+
+- **Enable Late Fees** and **Auto-apply**
+- **Grace Period** (days): the default is 5 days. Check the requirements where your property is and change it if they differ.
+- **Late Fee Percentage** (and maximum fee)
+
+**Database settings:** open the **Manage Database** page from the **Application Settings** (see "Backups and the database" below).
+
+---
+
+## Security & Data Protection
+
+**Passwords:** use a strong, unique password (Nine requires at least 12 characters). Change it periodically and consider a password manager.
+
+**Session security:** Nine signs you out after **18 minutes of inactivity** and warns you shortly before. Always log out when leaving your computer unattended.
+
+**Database encryption:** database encryption is optional. Turn it on in **Database Settings → Database Encryption**; you create a password that is required to open the database. If encryption is off, the database file is stored unencrypted on your computer. Keep your password somewhere safe; it cannot be recovered.
+
+**Archived and deleted records:** records can be archived and restored, and some can be permanently deleted. The delete confirmation lists the related records that will be affected.
+
+**Audit trail:** Nine captures the creation and last modification of a record.
 
 ---
 
@@ -335,7 +281,7 @@ chmod +x nine-removal.sh
 ./nine-removal.sh --dry-run
 
 # Remove one version only (Option 1 below); data and encryption key are kept
-./nine-removal.sh --only Nine-1.2.0-x86_64.AppImage
+./nine-removal.sh --only Nine-<app-version>-x86_64.AppImage
 
 # Remove the launcher entry, icon and AppImages; data and encryption key are kept
 ./nine-removal.sh
@@ -413,58 +359,39 @@ secret-tool clear key-type database-encryption-Nine-Electron
 
 ### Windows
 
+Option 1: Windows Portable File
+
+If using the Portable executable file, simply navigate to where the file is stored and delete it.
+
+Option 2: Windows Installer
+
+If the application was installed using the Windows Installer for Nine,
+
+1. Go to Add/Remove Programs
+2. Search for the Nine application
+3. Select Uninstall
+
+---
+
 ## Additional Resources
 
 ### Documentation
 
-- **[CHANGELOG](https://github.com/xnodeoncode/Nine/blob/main/CHANGELOG.md)** - What's new in each release
-- **[Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)** - Backup, restore and troubleshooting
-- **[Compatibility Matrix](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Compatibility-Matrix.md)** - Version compatibility and upgrade paths
+- See the [Documentation](https://github.com/xnodeoncode/Nine/tree/main/Documentation) for more application How-To's
 
 ### Getting Help
 
 - **Email Support:** [cisguru@outlook.com](mailto:cisguru@outlook.com?subject=Nine%20Support%20-%20Quick%20Start%20Guide)
 - **Report Bugs:** [GitHub Issues](https://github.com/xnodeoncode/Nine/issues)
 - **Request Features:** [GitHub Discussions](https://github.com/xnodeoncode/Nine/discussions)
-- **Documentation:** [Documentation](https://github.com/xnodeoncode/Nine/tree/main/Documentation)
 
----
+When reaching out for support, please include:
 
-## Settings & Configuration
-
-**Organization:** click **Organization** in the left menu (administrators) to edit your organization's details.
-
-**Your account:** click your name or email in the navigation to open **Account → Manage**. From there you can update your profile and change your password.
-
-**Notifications:** open **Notifications → Preferences** to choose which in-app notifications you receive.
-
-**Application settings:** click **Application** in the left menu. This page includes the **Late Fee Settings:**
-
-- **Enable Late Fees** and **Auto-apply**
-- **Grace Period** (days): the default is 5 days. Check the requirements where your property is and change it if they differ.
-- **Late Fee Percentage** (and maximum fee)
-
-**Database settings:** open the **Database Settings** page from **Application** (see "Backups and the database" below).
-
-**Inspection scheduling:** the routine inspection interval is set per property on the property's edit page, not in a global setting.
-
-<!-- VERIFY: exact path to Database Settings from the Application page, and the Late Fee field labels (percentage / maximum). -->
-
----
-
-## Security & Data Protection
-
-**Passwords:** use a strong, unique password (Nine requires at least 12 characters). Change it periodically and consider a password manager.
-
-**Session security:** Nine signs you out after **18 minutes of inactivity** and warns you shortly before. Always log out when leaving your computer unattended.
-
-**Database encryption:** database encryption is optional. Turn it on in **Database Settings → Database Encryption**; you create a password that is required to open the database. If encryption is off, the database file is stored unencrypted on your computer. Keep your password somewhere safe; it cannot be recovered.
-
-**Archived and deleted records:** records can be archived and restored, and some can be permanently deleted. The delete confirmation lists the related records that will be affected.
-
-**Audit trail:** Nine records who created or changed a record and when.
-
-<!-- VERIFY: "audit trail" wording against what the UI actually shows; and the archive/delete behavior per record type. -->
+1. **Version number** (see the **About** page)
+2. **Operating system** (Windows or Linux)
+3. **What happened** compared with what you expected
+4. **Steps to reproduce** the problem
+5. **Screenshots**, if applicable
 
 ---
 
@@ -490,21 +417,21 @@ No. Nine works fully offline. Links to external documentation open in your defau
 
 ### How do I back up my data?
 
-Open **Database Settings** and use **Create Manual Backup**. Nine also creates a backup automatically before each database migration and encryption change, and keeps the 10 most recent backups. Use **Download** on a backup to copy it to an external drive or cloud storage.
+Open **Database Settings** and use **Create Manual Backup**. Nine also creates a backup automatically before each database migration and encryption change, and keeps the 10 most recent backups. Use the **Copy To** button next to a specific backup file to copy it to an external drive, cloud storage or somewhere else on your computer.
 
 ### How do I restore a backup?
 
-In **Database Settings → Available Backups**, use **Restore** on the backup you want (use **Preview** first to look inside it). You can also use **Upload Backup File** to bring in a backup from another location. Nine saves a copy of the current database before restoring.
+In **Database Settings → Available Backups**, use **Restore** on the backup you want (use **Preview** first to look inside it). You can also use **Upload Backup File** to bring in a backup from another location. Nine saves a copy of the current database before restoring. Once the application restarts, it will connect to the restored database.
+
+**Note, the credentials required to login are those stored in the database that was restored.**
 
 ### Can I run this on a Mac?
 
-Not in this release. Use a Windows or Linux computer.
+We've currently only released version for Windows and Linux.
 
 ### Is there a mobile app?
 
-Not yet.
-
-<!-- VERIFY: macOS and mobile statements are carried over from the previous guide. -->
+No. There is currently no plan for a mobile application.
 
 ---
 
@@ -519,7 +446,7 @@ Not yet.
 
 **Linux:**
 
-- Make sure the AppImage is executable: `chmod +x Nine*.AppImage`
+- Make sure the AppImage is executable: `chmod +x Nine-<app-version>-x86_64.AppImage`
 - Check system logs: `journalctl -xe`
 
 ### Database error or "Database Locked"
@@ -527,30 +454,15 @@ Not yet.
 - If you enabled encryption, enter your database password on the unlock screen.
 - In **Database Settings**, click **Check Health**.
 - If the database is corrupted, try **Auto-Recover from Corruption**, or **Restore** a backup.
-- As a last resort, **Reset Database (Create New Blank)** creates an empty database (this removes your data from the active database).
+- As a last resort, **Reset Database (Create New Blank)** creates an empty database (this moves the corrupted database to backup and creates a new database).
+  - You will need to create a new account to log-in.
+  - Later, if available, the data from the previous database can be imported.
 
 ### Can't log in
 
 - Verify your email and password and check Caps Lock.
 - After repeated failed attempts the account can be locked temporarily; wait and try again.
 - If you forgot your password, work with an administrator who has access to unlock your account.
-
-<!-- VERIFY: that the login page has a forgot-password link in the Electron build and that account lockout applies. Also confirm where application logs are stored so a logs entry can be added. -->
-
----
-
-## Support
-
-**Email:** [cisguru@outlook.com](mailto:cisguru@outlook.com?subject=Nine%20Support%20-%20Quick%20Start%20Guide)  
-**GitHub:** [https://github.com/xnodeoncode/Nine](https://github.com/xnodeoncode/Nine)
-
-When contacting support, please include:
-
-1. **Version number** (see the **About** page)
-2. **Operating system** (Windows or Linux)
-3. **What happened** compared with what you expected
-4. **Steps to reproduce** the problem
-5. **Screenshots**, if applicable
 
 ---
 
@@ -561,4 +473,6 @@ When contacting support, please include:
 3. **Explore reports** under **Reports**.
 4. **Review Database Settings** and decide whether to enable encryption.
 
-Thank you for choosing Nine.
+---
+
+**Start with Nine.** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">
