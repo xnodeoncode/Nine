@@ -2,8 +2,8 @@
 
 **Application Version:** v1.2.2  
 **Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16  
-**Last Dependency Review:** 2026-12-16
+**Last Updated:** 2026-12-18
+**Last Dependency Review:** 2026-12-18
 
 ## Contents
 
@@ -48,15 +48,15 @@ same release version.
 | Component | Version | License | Use |
 | --- | --- | --- | --- |
 | .NET runtime and ASP.NET Core | .NET 10 | MIT | Application runtime and web host |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.1 | MIT | Accounts and authentication |
-| Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore | 10.0.1 | MIT | Development and EF diagnostics |
-| Microsoft.AspNetCore.Components.Web | 10.0.1 | MIT | Blazor components |
-| Microsoft.AspNetCore.SignalR.Client | 10.0.13 | MIT | Real-time client communication |
-| Microsoft.EntityFrameworkCore | 10.0.1 | MIT | Data access |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.1 | MIT | SQLite provider |
-| Microsoft.Data.Sqlite.Core | 10.0.9 | MIT | SQLite integration |
-| Microsoft.Extensions.Logging.Abstractions | 10.0.1 | MIT | Logging abstractions |
-| Microsoft.Extensions.Options | 10.0.1 | MIT | Configuration options |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | MIT | Accounts and authentication |
+| Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore | 10.0.16 | MIT | Development and EF diagnostics |
+| Microsoft.AspNetCore.Components.Web | 10.0.16 | MIT | Blazor components |
+| Microsoft.AspNetCore.SignalR.Client | 10.0.16 | MIT | Real-time client communication |
+| Microsoft.EntityFrameworkCore | 10.0.16 | MIT | Data access |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.16 | MIT | SQLite provider |
+| Microsoft.Data.Sqlite.Core | 10.0.16 | MIT | SQLite integration |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.16 | MIT | Logging abstractions |
+| Microsoft.Extensions.Options | 10.0.16 | MIT | Configuration options |
 | System.Security.Cryptography.ProtectedData | 9.0.0 | MIT | Windows DPAPI integration |
 | System.Security.Cryptography.Pkcs | 9.0.21 | MIT | Cryptographic package support |
 | ElectronNET.Core | 0.4.1 | MIT | Desktop hosting integration |
@@ -161,8 +161,8 @@ Examples include:
 
 | Component | Version | License | Scope |
 | --- | --- | --- | --- |
-| Microsoft.EntityFrameworkCore.Design | 10.0.1 | MIT | Design-time EF tooling |
-| Microsoft.EntityFrameworkCore.Tools | 10.0.1 | MIT | Design-time EF tooling |
+| Microsoft.EntityFrameworkCore.Design | 10.0.16 | MIT | Design-time EF tooling |
+| Microsoft.EntityFrameworkCore.Tools | 10.0.16 | MIT | Design-time EF tooling |
 | Humanizer.Core | 2.14.1 | MIT | EF design-time dependency |
 | Mono.TextTemplating | 3.0.0 | MIT | EF design-time dependency |
 | electron-builder | 26.0 | MIT | Desktop packaging |

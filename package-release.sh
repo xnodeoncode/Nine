@@ -146,18 +146,22 @@ run_build_pipeline() {
     echo -e "${GREEN}Cleaning solution...${NC}"
     dotnet clean Nine.sln
 
+    log_step "dotnet restore for linux-x64"
+    echo -e "${GREEN}Restoring Linux runtime assets...${NC}"
+    dotnet restore Nine.sln --runtime linux-x64
+
     log_step "dotnet build"
     echo -e "${GREEN}Building solution...${NC}"
-    dotnet build Nine.sln
+    dotnet build Nine.sln --no-restore
 
     log_step "dotnet test"
     echo -e "${GREEN}Running tests...${NC}"
-    dotnet test Nine.sln
+    dotnet test Nine.sln --no-restore
 
     log_step "Linux publish"
     echo -e "${GREEN}Publishing Linux AppImage...${NC}"
     cd 4-Nine
-    dotnet publish Nine.csproj /p:PublishProfile=linux-x64
+    dotnet publish Nine.csproj /p:PublishProfile=linux-x64 --no-restore
     cd "$SCRIPT_DIR"
 }
 

@@ -1,12 +1,15 @@
 # Nine. - Resolved Security Advisories (2026)
 
 **Application Version:** v1.2.2  
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-18
 
 ## Contents
 
 - [Summary](#summary)
 - [Resolved Advisory Summary](#resolved-advisory-summary)
+- [GHSA-47j5-f64q-w7xc](#ghsa-47j5-f64q-w7xc)
+- [GHSA-fq9x-gv3c-8fxr](#ghsa-fq9x-gv3c-8fxr)
+- [GHSA-rqwp-67g9-2w53](#ghsa-rqwp-67g9-2w53)
 - [GHSA-334f-vvp4-7g6p](#ghsa-334f-vvp4-7g6p)
 - [GHSA-2m69-gcr7-jv3q](#ghsa-2m69-gcr7-jv3q)
 - [Verification](#verification)
@@ -24,8 +27,29 @@ for current status, user actions, and private vulnerability-reporting guidance.
 
 | Advisory | Component | Affected dependency | Fixed dependency | Affected Nine | Fixed Nine | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| [GHSA-47j5-f64q-w7xc](#ghsa-47j5-f64q-w7xc) | ASP.NET Core Identity | Identity packages 10.0.0-10.0.15 | Identity packages 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
+| [GHSA-fq9x-gv3c-8fxr](#ghsa-fq9x-gv3c-8fxr) | ASP.NET Core Identity | `Microsoft.Extensions.Identity.Core` 10.0.0-10.0.15 | `Microsoft.Extensions.Identity.Core` 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
+| [GHSA-rqwp-67g9-2w53](#ghsa-rqwp-67g9-2w53) | ASP.NET Core validation | `Microsoft.Extensions.Validation` 10.0.0-10.0.15 | `Microsoft.Extensions.Validation` 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
 | [GHSA-334f-vvp4-7g6p](#ghsa-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.2 | v1.2.2 | Resolved |
 | [GHSA-2m69-gcr7-jv3q](#ghsa-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1 | Before v1.2.1 | v1.2.1 and later | Resolved |
+
+## GHSA-47j5-f64q-w7xc
+
+ASP.NET Core Identity packages 10.0.0 through 10.0.15 were affected by a
+moderate-severity denial-of-service issue in passkey attestation and assertion
+processing. Nine updated the ASP.NET Core Identity dependency graph to 10.0.16.
+
+## GHSA-fq9x-gv3c-8fxr
+
+`Microsoft.Extensions.Identity.Core` 10.0.0 through 10.0.15 was affected by a
+high-severity denial-of-service issue involving costly Unicode normalization.
+Nine updated the package and its transitive Identity dependencies to 10.0.16.
+
+## GHSA-rqwp-67g9-2w53
+
+`Microsoft.Extensions.Validation` 10.0.0 through 10.0.15 was affected by a
+high-severity denial-of-service issue. Updating the Microsoft ASP.NET Core and
+EF Core 10.x package graph to 10.0.16 resolves the affected transitive package.
 
 ## GHSA-334f-vvp4-7g6p
 
