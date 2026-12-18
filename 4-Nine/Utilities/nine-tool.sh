@@ -7,12 +7,17 @@
 #   nine-tool.sh <command> [options]
 #
 # Commands:
-#   install [AppImage]   Install desktop integration. Runs install-desktop-integration.sh.
-#                        With no path, reuses the newest AppImage in ~/Applications/Nine.
-#   repair [AppImage]    Repair integration around the supplied or newest installed AppImage.
+#   install              Download and install the latest online release.
+#   install <version>    Download and install a specific online release.
+#   install --local dir  Install from an extracted local release directory.
+#   repair               Repair integration around the newest installed AppImage.
+#   repair <version>     Repair integration around that installed version.
 #   start [AppImage]     Start Nine. Uses the newest installed AppImage when omitted.
-#   remove [options]     Remove Nine. Runs nine-removal.sh; all options are passed through
-#                        (try: nine-tool.sh remove --help).
+#   remove               Remove the newest installed version.
+#   remove <version>     Remove a specific installed version.
+#   remove --all         Remove all versions, data, and the encryption key.
+#   remove --keep-appimages
+#                        Remove integration and retain all AppImages.
 #   status               Print the latest installation manifest and validation results.
 #   validate [source]    Verify a release/archive and optionally install after confirmation.
 #   diagnose [AppImage]  Measure startup time. Runs diagnose-startup.sh.
@@ -188,7 +193,8 @@ print_system_requirement_guidance() {
     echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md"
 }
 
-install_latest_release() {
+install_online_release() {
+    local requested_version="${1:-}"
     local temporary_dir release_json tag version archive_name archive_path
     local checksum_path installer_path appimage_path
     local release_url checksum_url
@@ -204,23 +210,28 @@ install_latest_release() {
     fi
 
     temporary_dir="$(mktemp -d)"
-    release_json="$temporary_dir/latest-release.json"
     trap 'rm -rf -- "$temporary_dir"' RETURN
 
-    if ! download_url "$GITHUB_RELEASES_API" "$release_json"; then
-        print_local_install_fallback "GitHub Releases could not be reached; check DNS, HTTPS, proxy, firewall, CA certificates, or GitHub rate limiting"
-        return 1
-    fi
+    if [ -n "$requested_version" ]; then
+        version="${requested_version#v}"
+        tag="v$version"
+    else
+        release_json="$temporary_dir/latest-release.json"
+        if ! download_url "$GITHUB_RELEASES_API" "$release_json"; then
+            print_local_install_fallback "GitHub Releases could not be reached; check DNS, HTTPS, proxy, firewall, CA certificates, or GitHub rate limiting"
+            return 1
+        fi
 
-    tag="$(
-        sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
-            "$release_json" | head -n 1
-    )"
-    if [ -z "$tag" ]; then
-        print_local_install_fallback "the latest release metadata could not be read"
-        return 1
+        tag="$(
+            sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+                "$release_json" | head -n 1
+        )"
+        if [ -z "$tag" ]; then
+            print_local_install_fallback "the latest release metadata could not be read"
+            return 1
+        fi
+        version="${tag#v}"
     fi
-    version="${tag#v}"
     archive_name="Nine-${version}-Linux-x86_64.tar.gz"
     release_url="$GITHUB_RELEASES_BASE/$tag/$archive_name"
     archive_path="$temporary_dir/$archive_name"
@@ -270,6 +281,49 @@ install_latest_release() {
     fi
 
     echo "Verified Nine $version release archive."
+    bash "$installer_path" "$appimage_path"
+}
+
+install_latest_release() {
+    install_online_release
+}
+
+install_local_release() {
+    local release_dir="$1"
+    local appimage_path installer_path version
+
+    [ -d "$release_dir" ] || {
+        echo -e "${RED}Error: local release directory not found: $release_dir${NC}" >&2
+        return 1
+    }
+
+    release_dir="$(cd "$release_dir" && pwd)"
+    appimage_path="$(
+        find "$release_dir" -type f -name 'Nine-*-x86_64.AppImage' -print -quit 2>/dev/null
+    )"
+    installer_path="$(
+        find "$release_dir" -type f -path '*/Utilities/install-desktop-integration.sh' \
+            -print -quit 2>/dev/null
+    )"
+
+    if [ -z "$appimage_path" ] || [ -z "$installer_path" ]; then
+        echo -e "${RED}The local release directory is incomplete.${NC}" >&2
+        echo "Expected a Nine-<version>-x86_64.AppImage and Utilities/install-desktop-integration.sh." >&2
+        return 1
+    fi
+
+    version="$(basename "$appimage_path" | sed -n 's/^Nine-\(.*\)-x86_64\.AppImage$/\1/p')"
+    for required in \
+        "$(dirname "$installer_path")/nine-removal.sh" \
+        "$(dirname "$installer_path")/nine-tool.sh" \
+        "$(dirname "$installer_path")/verify-build.sh"; do
+        if [ ! -f "$required" ]; then
+            echo -e "${RED}Missing required local release file: $required${NC}" >&2
+            return 1
+        fi
+    done
+
+    echo "Installing local Nine $version release from: $release_dir"
     bash "$installer_path" "$appimage_path"
 }
 
@@ -660,12 +714,10 @@ case "$COMMAND" in
     install)
         case "${1:-}" in
             -h|--help)
-                echo "Usage: nine-tool.sh install [--latest | path-to-Nine-<version>-x86_64.AppImage]"
-                echo "Copies the AppImage to ~/Applications/Nine, adds Nine to the application launcher,"
-                echo "and copies the scripts to ~/Applications/Nine/Utilities. Current AppImages require"
-                echo "FUSE2 (libfuse.so.2); when missing, the installer identifies the correct package"
-                echo "and asks before using the system package manager. Without a path, the newest"
-                echo "installed AppImage in ~/Applications/Nine is used for reinstallation/repair."
+                echo "Usage: nine-tool.sh install [<version> | --latest | --local path-to-release-directory]"
+                echo "With no source, downloads and installs the latest GitHub release."
+                echo "A version such as 1.2.2 selects that GitHub release."
+                echo "--local installs from an extracted release directory."
                 exit 0
                 ;;
             --latest)
@@ -676,25 +728,34 @@ case "$COMMAND" in
                 install_latest_release
                 exit $?
                 ;;
+            --local)
+                if [ "$#" -ne 2 ] || [ -z "$2" ]; then
+                    echo -e "${RED}Error: --local requires exactly one extracted release directory.${NC}" >&2
+                    exit 1
+                fi
+                install_local_release "$2"
+                exit $?
+                ;;
         esac
         if [ "$#" -eq 0 ]; then
-            DEFAULT_APPIMAGE="$(find_latest_installed_appimage || true)"
-            if [ -z "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: no installed AppImage was found in $DEFAULT_APPIMAGE_DIR.${NC}" >&2
-                echo "For a first install, provide the downloaded AppImage path."
-                exit 1
-            fi
-            echo "Using installed AppImage: $DEFAULT_APPIMAGE"
-            set -- "$DEFAULT_APPIMAGE"
+            install_online_release
+            exit $?
         fi
-        run_script install-desktop-integration.sh "$@"
+        if [ "$#" -eq 1 ] &&
+           [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
+            install_online_release "$1"
+            exit $?
+        fi
+        echo -e "${RED}Error: install accepts a release version or --local <directory>.${NC}" >&2
+        echo "Use 'nine-tool install --help' for examples." >&2
+        exit 1
         ;;
     repair)
         case "${1:-}" in
             -h|--help)
-                echo "Usage: nine-tool.sh repair [path-to-Nine-<version>-x86_64.AppImage]"
+                echo "Usage: nine-tool.sh repair [<version>]"
                 echo "Repairs desktop integration, command symlinks, utilities, and manifest."
-                echo "When omitted, the newest installed AppImage in ~/Applications/Nine is used."
+                echo "When omitted, the newest installed version is used."
                 exit 0
                 ;;
         esac
@@ -707,8 +768,17 @@ case "$COMMAND" in
             fi
             echo "Repairing integration for: $DEFAULT_APPIMAGE"
             set -- "$DEFAULT_APPIMAGE"
-        elif [ "$#" -gt 1 ]; then
-            echo -e "${RED}Error: repair accepts at most one AppImage path.${NC}" >&2
+        elif [ "$#" -eq 1 ] &&
+             [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
+            DEFAULT_APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-${1#v}-x86_64.AppImage"
+            if [ ! -f "$DEFAULT_APPIMAGE" ]; then
+                echo -e "${RED}Error: installed version was not found: $DEFAULT_APPIMAGE${NC}" >&2
+                exit 1
+            fi
+            echo "Repairing integration for: $DEFAULT_APPIMAGE"
+            set -- "$DEFAULT_APPIMAGE"
+        else
+            echo -e "${RED}Error: repair accepts at most one installed version.${NC}" >&2
             exit 1
         fi
         run_script install-desktop-integration.sh "$@"
@@ -800,6 +870,39 @@ case "$COMMAND" in
         validate_release "$VALIDATE_SOURCE" "$VALIDATE_INSTALL" "$VALIDATE_KEEP_DOWNLOAD"
         ;;
     remove)
+        case "${1:-}" in
+            -h|--help)
+                echo "Usage: nine-tool remove [<version> | --all] [options]"
+                echo "With no version, removes the newest installed AppImage."
+                echo "--all removes all versions, data, and the database encryption key."
+                echo "--keep-appimages removes desktop integration but retains installed AppImages."
+                echo
+                echo "Advanced options:"
+                echo "  --remove-data --remove-keychain --remove-keychain-only"
+                echo "  --dry-run --silent"
+                exit 0
+                ;;
+        esac
+
+        if [ "$#" -eq 0 ]; then
+            APPIMAGE="$(find_latest_installed_appimage || true)"
+            if [ -z "$APPIMAGE" ]; then
+                echo -e "${RED}Error: no installed AppImage was found in $DEFAULT_APPIMAGE_DIR.${NC}" >&2
+                exit 1
+            fi
+            run_script nine-removal.sh --only "$(basename "$APPIMAGE")"
+        fi
+
+        if [ "$#" -eq 1 ] &&
+           [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
+            APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-${1#v}-x86_64.AppImage"
+            if [ ! -f "$APPIMAGE" ]; then
+                echo -e "${RED}Error: installed version was not found: $APPIMAGE${NC}" >&2
+                exit 1
+            fi
+            run_script nine-removal.sh --only "$(basename "$APPIMAGE")"
+        fi
+
         run_script nine-removal.sh "$@"
         ;;
     diagnose)

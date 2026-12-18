@@ -11,6 +11,14 @@ mkdir -p "$HOME/Applications/Nine/Utilities"
 
 cp "$SCRIPT_DIR/nine-tool.sh" "$HOME/Applications/Nine/Utilities/"
 chmod +x "$HOME/Applications/Nine/Utilities/nine-tool.sh"
+cat > "$HOME/Applications/Nine/Utilities/install-desktop-integration.sh" <<'EOF'
+#!/bin/bash
+printf 'REPAIR:%s\n' "$1"
+EOF
+cat > "$HOME/Applications/Nine/Utilities/nine-removal.sh" <<'EOF'
+#!/bin/bash
+printf 'REMOVE:%s\n' "$*"
+EOF
 
 create_appimage() {
     local version="$1"
@@ -52,5 +60,26 @@ assert_output \
 assert_output \
     "START:$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage" \
     "$HOME/nine" "$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage"
+
+assert_output \
+    "Repairing integration for: $HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage
+REPAIR:$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage" \
+    "$HOME/Applications/Nine/Utilities/nine-tool.sh" repair 1.2.2
+
+assert_output \
+    "REMOVE:--only Nine-1.10.0-x86_64.AppImage" \
+    "$HOME/Applications/Nine/Utilities/nine-tool.sh" remove
+
+assert_output \
+    "REMOVE:--only Nine-1.2.2-x86_64.AppImage" \
+    "$HOME/Applications/Nine/Utilities/nine-tool.sh" remove 1.2.2
+
+assert_output \
+    "REMOVE:--all" \
+    "$HOME/Applications/Nine/Utilities/nine-tool.sh" remove --all
+
+assert_output \
+    "REMOVE:--keep-appimages" \
+    "$HOME/Applications/Nine/Utilities/nine-tool.sh" remove --keep-appimages
 
 echo "nine-tool selection tests passed"

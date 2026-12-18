@@ -219,10 +219,12 @@ HTTPS access to GitHub is available:
 
 ```bash
 # If nine-tool.sh was downloaded as a standalone release asset:
-./nine-tool.sh install --latest
+./nine-tool.sh install
+./nine-tool.sh install 1.2.2
+./nine-tool.sh install --local /path/to/extracted-release
 
 # If installing from an extracted release folder:
-./Install/Utilities/nine-tool.sh install --latest
+./Install/Utilities/nine-tool.sh install
 ```
 
 This requires `curl` or `wget`, `tar`, a system SHA-256 utility, and the normal
@@ -230,27 +232,22 @@ system CA certificate store. The tool verifies the downloaded archive checksum
 before extracting or installing it.
 
 If the system is offline, GitHub access is blocked, or a downloader is
-unavailable, download the release archive separately and install the local
-AppImage:
+unavailable, download and extract the release archive separately, then install
+the extracted release directory:
 
 ```bash
-./Install/Utilities/nine-tool.sh install \
-  Install/Nine-<app-version>-x86_64.AppImage
+./Install/Utilities/nine-tool.sh install --local /path/to/extracted-release
 ```
 
 To integrate Nine into the Linux desktop environment from an extracted release:
 
 ```bash
-# Run the installer script located in the Utilities folder.
-# Call the shell script with the `install` command, passing in the path to the AppImage file.
-# ./nine-tool.sh install /path/to/app-image
-
 # If working from the extracted folder `/Nine-<app-version>-x86_64/`
-./Install/Utilities/nine-tool.sh install Install/Nine-<app-version>-x86_64.AppImage
+./Install/Utilities/nine-tool.sh install --local "$(pwd)"
 ```
 
-The `--latest` bootstrap is optional. No network access is required when a
-verified local AppImage is provided.
+No network access is required for `--local`. The optional `--latest` flag is
+retained as an explicit alias for installing the latest online release.
 
 The desktop integration script makes the following changes:
 
@@ -355,12 +352,15 @@ Install Guide for manual verification. If the release is valid but FUSE2 is
 missing, the report identifies the **SYSTEM ACTION REQUIRED** state and links
 to the FUSE2 installation section below.
 
-For a first install, provide the downloaded AppImage path. After an AppImage is
-installed, the path can be omitted when repairing desktop integration; the
-newest AppImage under `~/Applications/Nine` is used:
+With no argument, `nine-tool install` downloads and verifies the latest GitHub
+release. Supply a version such as `1.2.2` to install that online release, or use
+`--local /path/to/extracted-release` to install local release assets. Use
+`nine-tool repair` to reinstall desktop integration for the newest installed
+version, or supply a specific installed version:
 
 ```bash
-nine-tool install
+nine-tool repair
+nine-tool repair 1.2.2
 ```
 
 The original downloaded AppImage is not removed. The installer does not silently
@@ -399,14 +399,15 @@ launcher, repair the integration with the newest installed AppImage:
 nine-tool repair
 ```
 
-To target a specific AppImage:
+To repair a specific installed version:
 
 ```bash
-nine-tool repair /path/to/Nine-<app-version>-x86_64.AppImage
+nine-tool repair <app-version>
 ```
 
 Repair recreates the desktop entry, utility copies, global command links,
-timestamped manifest, and system-integration checks for the selected AppImage.
+timestamped manifest, and system-integration checks for the selected installed
+version.
 
 If the command registration is not available, use the copied script directly:
 
@@ -420,12 +421,25 @@ Common uses:
 # Preview the removal without changing files
 nine-tool remove --dry-run
 
-# Remove the launcher, icon, and AppImages; retain data
+# Remove the newest installed version and retain data
 nine-tool remove
 
-# Permanently remove the application, data, and encryption key
+# Remove one specific installed version and retain data
+nine-tool remove 1.2.2
+
+# Permanently remove all versions, data, and the encryption key
 nine-tool remove --all
+
+# Remove desktop integration but keep every AppImage
+nine-tool remove --keep-appimages
+
+# Perform a non-interactive removal; status output is still displayed
+nine-tool remove 1.2.2 --silent
 ```
+
+`--dry-run` can be combined with no version, a specific version, `--all`,
+`--keep-appimages`, data-removal options, or keychain-removal options. It previews
+the plan without changing files or prompting.
 
 ### Linux Troubleshooting
 

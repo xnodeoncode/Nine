@@ -28,7 +28,7 @@
 #                       Nine-1.2.0-x86_64.AppImage) and nothing else. Your data and the
 #                       encryption key are left in place.
 #   --dry-run           Show what would be removed without changing anything.
-#   --yes               Do not ask for confirmation.
+#   --silent            Skip confirmation prompts without suppressing status output.
 #   -h, --help          Show this help.
 #
 
@@ -46,7 +46,7 @@ KEYCHAIN_ONLY=0
 KEEP_APPIMAGES=0
 ONLY_NAME=""
 DRY_RUN=0
-ASSUME_YES=0
+SILENT=0
 
 APP_INSTALL_DIR="${HOME:?HOME is not set}/Applications/Nine"
 DESKTOP_FILE="$HOME/.local/share/applications/nine.desktop"
@@ -79,7 +79,7 @@ while [ $# -gt 0 ]; do
             ONLY_NAME="$1"
             ;;
         --dry-run) DRY_RUN=1 ;;
-        --yes) ASSUME_YES=1 ;;
+        --silent) SILENT=1 ;;
         -h|--help) usage; exit 0 ;;
         *)
             echo -e "${RED}Error: unknown option: $1${NC}"
@@ -105,8 +105,8 @@ if [ $ALL_FLAG -eq 1 ] && [ $KEEP_APPIMAGES -eq 1 ]; then
     exit 1
 fi
 
-if [ $ASSUME_YES -eq 0 ] && [ $DRY_RUN -eq 0 ] && [ ! -t 0 ]; then
-    echo -e "${RED}Error: this script asks for confirmation. Run it in a terminal, or pass --yes.${NC}"
+if [ $SILENT -eq 0 ] && [ $DRY_RUN -eq 0 ] && [ ! -t 0 ]; then
+    echo -e "${RED}Error: this script asks for confirmation. Run it in a terminal, or pass --silent.${NC}"
     exit 1
 fi
 
@@ -130,7 +130,7 @@ safe_remove_dir() {
 }
 
 confirm() {
-    if [ $ASSUME_YES -eq 1 ] || [ $DRY_RUN -eq 1 ]; then
+    if [ $SILENT -eq 1 ] || [ $DRY_RUN -eq 1 ]; then
         return 0
     fi
     local reply
@@ -140,7 +140,7 @@ confirm() {
 
 # Requires typing a word, so irreversible deletions are never confirmed by a stray keypress.
 confirm_typed() {
-    if [ $ASSUME_YES -eq 1 ] || [ $DRY_RUN -eq 1 ]; then
+    if [ $SILENT -eq 1 ] || [ $DRY_RUN -eq 1 ]; then
         return 0
     fi
     local reply
@@ -227,7 +227,7 @@ if [ -n "$ONLY_NAME" ]; then
     run rm -f -- "$TARGET"
     if [ -f "$DESKTOP_FILE" ] && grep -qF "$TARGET" "$DESKTOP_FILE"; then
         echo -e "${YELLOW}The launcher entry pointed to this AppImage and no longer works.${NC}"
-        echo "Run install-desktop-integration.sh (kept in $APP_INSTALL_DIR/Utilities) with the version you kept to fix it."
+        echo "Run 'nine-tool repair <version>' with the version you kept to fix it."
     fi
     echo -e "${GREEN}Done.${NC}"
     exit 0
