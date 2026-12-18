@@ -214,21 +214,159 @@ No desktop entry is created with this option.
 
 ---
 
-To add Nine to the application launcher:
+Nine can download and install the latest verified Linux release when outbound
+HTTPS access to GitHub is available:
+
+```bash
+# If nine-tool.sh was downloaded as a standalone release asset:
+./nine-tool.sh install --latest
+
+# If installing from an extracted release folder:
+./Install/Utilities/nine-tool.sh install --latest
+```
+
+This requires `curl` or `wget`, `tar`, a system SHA-256 utility, and the normal
+system CA certificate store. The tool verifies the downloaded archive checksum
+before extracting or installing it.
+
+If the system is offline, GitHub access is blocked, or a downloader is
+unavailable, download the release archive separately and install the local
+AppImage:
 
 ```bash
 ./Install/Utilities/nine-tool.sh install \
   Install/Nine-<app-version>-x86_64.AppImage
 ```
 
-The optional desktop integration script:
+To integrate Nine into the Linux desktop environment from an extracted release:
+
+```bash
+# Run the installer script located in the Utilities folder.
+# Call the shell script with the `install` command, passing in the path to the AppImage file.
+# ./nine-tool.sh install /path/to/app-image
+
+# If working from the extracted folder `/Nine-<app-version>-x86_64/`
+./Install/Utilities/nine-tool.sh install Install/Nine-<app-version>-x86_64.AppImage
+```
+
+The `--latest` bootstrap is optional. No network access is required when a
+verified local AppImage is provided.
+
+The desktop integration script makes the following changes:
 
 1. Copies the AppImage to `~/Applications/Nine/`.
 2. Copies the support scripts to `~/Applications/Nine/Utilities/`.
 3. Creates the application launcher entry.
 4. Installs the application icon under the user's local icon directory.
+5. Checks for the FUSE2 library required by the current AppImage and, if needed,
+   asks permission to install the distribution-specific FUSE2 package.
+6. On a system using AppArmor, offers to install and load a Nine-specific
+   AppArmor profile.
+7. Records installed paths and system-level installation actions in
+   `~/Applications/Nine/install-<timestamp>.manifest`.
 
-The script does not remove the original downloaded AppImage.
+The manifest records the validation result for each expected utility script,
+desktop entry, icon, and registered command. A missing optional integration or
+copy failure is recorded as `missing` with an error or warning count, but the
+installer continues so successfully completed integration steps remain usable.
+Review the manifest when an installation reports recorded errors.
+
+The installer also registers `nine`, `nine-tool`, and `nine-tool.sh` in
+`~/.local/bin`. If that directory is not already in `PATH`, the installer asks
+before adding it to `~/.profile`. To start Nine from any directory:
+
+```bash
+nine
+```
+
+To select a specific installed or external AppImage:
+
+```bash
+nine /path/to/Nine-<app-version>-x86_64.AppImage
+nine-tool start /path/to/Nine-<app-version>-x86_64.AppImage
+```
+
+Without a path, `nine` and `nine-tool start` use the newest AppImage in
+`~/Applications/Nine`.
+
+before adding it to `~/.profile`. After the registration takes effect, the
+tool can be run from any directory:
+
+```bash
+nine-tool remove --help
+nine-tool diagnose
+nine-tool verify
+nine-tool status
+```
+
+`nine-tool status` prints the newest timestamped installation manifest, including
+the active AppImage, install paths, FUSE2/AppArmor actions, and the recorded
+status of each utility, command, desktop entry, and icon.
+
+To verify a release before installation:
+
+```bash
+# Validate the latest GitHub release and prompt after validation
+nine-tool validate
+
+# Validate a specific GitHub release; prompts before installation
+nine-tool validate 1.2.2
+
+# Validate a local release directory or Linux archive
+nine-tool validate /path/to/v1.2.2
+nine-tool validate /path/to/v1.2.2/Install
+nine-tool validate /path/to/Nine-1.2.2-Linux-x86_64.tar.gz
+
+# Validate without prompting in CI
+nine-tool validate 1.2.2 --ci-mode
+```
+
+`validate` without a source means `--latest`. A version argument such as
+`1.2.2` or `v1.2.2` selects that release from GitHub. A local directory may be
+either the full release directory or its `Install` directory. Local directories
+must contain the versioned AppImage, `Utilities` scripts, and a valid
+`CHECKSUMS.sha256` or `CHECKSUMS.txt` manifest. Missing or invalid paths are
+listed individually before validation stops. The report then suggests retrying
+against the complete published release for local-input failures. If the
+published GitHub archive itself is incomplete, validation warns against
+installing it and directs the user to report the broken release or use a prior
+release; an individual user cannot restore files that were never published.
+CI mode performs the same validation, reports `Installation skipped in CI
+mode.`, and never prompts to install.
+
+If installation is declined after validation, Nine removes the temporary
+download and extracted files. The original local archive is never deleted when
+a local path is supplied. Use `--keep-download` to retain downloaded validation
+files for inspection.
+
+The validation report is written both to the terminal and to:
+
+```text
+~/Downloads/nine-<app-version>-validation.log
+```
+
+Validation uses `~/Downloads` because `~/Applications/Nine` does not exist until
+installation succeeds. The log remains available if validation fails or
+installation is declined.
+
+Validation distinguishes invalid release files from system prerequisites. If
+the release is invalid, the report links to the matching release page and this
+Install Guide for manual verification. If the release is valid but FUSE2 is
+missing, the report identifies the **SYSTEM ACTION REQUIRED** state and links
+to the FUSE2 installation section below.
+
+For a first install, provide the downloaded AppImage path. After an AppImage is
+installed, the path can be omitted when repairing desktop integration; the
+newest AppImage under `~/Applications/Nine` is used:
+
+```bash
+nine-tool install
+```
+
+The original downloaded AppImage is not removed. The installer does not silently
+install system packages or change security policy. During removal, Nine leaves
+FUSE2 installed because other applications may use it and offers to remove the
+tracked Nine AppArmor profile.
 
 ### First Launch
 
@@ -248,27 +386,45 @@ in the Quick Start Guide.
 Back up the database before uninstalling if the data must be retained. See the
 [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md).
 
-Use the removal tool copied to the Utilities folder:
+After desktop integration installation, use the registered command:
 
 ```bash
-cd ~/Applications/Nine
-chmod +x Utilities/*.sh
-./Utilities/nine-tool.sh remove --help
+nine-tool remove --help
+```
+
+If an older AppImage was installed after a newer release and changed the desktop
+launcher, repair the integration with the newest installed AppImage:
+
+```bash
+nine-tool repair
+```
+
+To target a specific AppImage:
+
+```bash
+nine-tool repair /path/to/Nine-<app-version>-x86_64.AppImage
+```
+
+Repair recreates the desktop entry, utility copies, global command links,
+timestamped manifest, and system-integration checks for the selected AppImage.
+
+If the command registration is not available, use the copied script directly:
+
+```bash
+~/Applications/Nine/Utilities/nine-tool.sh remove --help
 ```
 
 Common uses:
 
 ```bash
-cd ~/Applications/Nine
-
 # Preview the removal without changing files
-./Utilities/nine-tool.sh remove --dry-run
+nine-tool remove --dry-run
 
 # Remove the launcher, icon, and AppImages; retain data
-./Utilities/nine-tool.sh remove
+nine-tool remove
 
 # Permanently remove the application, data, and encryption key
-./Utilities/nine-tool.sh remove --all
+nine-tool remove --all
 ```
 
 ### Linux Troubleshooting
@@ -293,7 +449,7 @@ If mounting is restricted, run:
 ./Install/Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run
 ```
 
-#### Chromium sandbox is not configured
+#### Chromium sandbox is not configured (AppArmor profile needed)
 
 Ubuntu may report:
 
@@ -303,13 +459,14 @@ Rather than run without sandboxing, I'm aborting now.
 You need to make sure that chrome-sandbox is owned by root and has mode 4755.
 ```
 
-During Ubuntu testing, the working resolution was to create an AppArmor profile
-for the specific Nine AppImage. This allows the application to use its sandbox
-without weakening system-wide security.
+To resolve this create an AppArmor profile for the specific `Nine-<app-version>-x86_64.AppImage` file.
+This will allow the application to use its sandbox without weakening system-wide security.
 
-The Linux installer does not create this profile automatically. On Ubuntu 24.04
-or another Debian-family system using AppArmor, an administrator can apply the
-following tested workaround.
+On any Linux system with AppArmor enabled and the AppArmor parser available, the
+installer detects the sandbox policy and offers to create and load this profile.
+It asks for confirmation before using `sudo`.
+
+If the profile step was skipped or needs to be configured manually:
 
 1. Create the profile:
 
@@ -323,7 +480,7 @@ following tested workaround.
    abi <abi/4.0>,
    include <tunables/global>
 
-   profile nine-appimage /home/*/Applications/Nine/Nine-*.AppImage flags=(unconfined) {
+   profile nine-appimage @{HOME}/Applications/Nine/Nine-*-x86_64.AppImage flags=(unconfined) {
      userns,
    }
    ```

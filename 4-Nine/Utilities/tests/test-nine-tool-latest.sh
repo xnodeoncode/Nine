@@ -1,0 +1,123 @@
+#!/bin/bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TEST_ROOT="$(mktemp -d)"
+SERVER_PORT=18767
+cleanup() {
+    rm -rf -- "$TEST_ROOT"
+}
+trap cleanup EXIT
+
+build_release() {
+    local version="$1"
+    local checksum="$2"
+    local release_dir="$TEST_ROOT/serve/download/v$version"
+    local repo_dir="$TEST_ROOT/repo"
+    local archive="$release_dir/Nine-${version}-Linux-x86_64.tar.gz"
+
+    rm -rf -- "$repo_dir"
+    mkdir -p "$repo_dir/Install/Utilities" "$release_dir"
+    printf '#!/bin/bash\ntrue\n' > "$repo_dir/Install/Nine-${version}-x86_64.AppImage"
+    chmod +x "$repo_dir/Install/Nine-${version}-x86_64.AppImage"
+    cat > "$repo_dir/Install/Utilities/install-desktop-integration.sh" <<'EOF'
+#!/bin/bash
+printf 'INSTALLED:%s\n' "$1" > "$HOME/nine-bootstrap-test.txt"
+EOF
+    chmod +x "$repo_dir/Install/Utilities/install-desktop-integration.sh"
+    for utility in nine-removal.sh nine-tool.sh verify-build.sh; do
+        printf '#!/bin/bash\ntrue\n' > "$repo_dir/Install/Utilities/$utility"
+        chmod +x "$repo_dir/Install/Utilities/$utility"
+    done
+    tar -C "$repo_dir" -czf "$archive" .
+
+    if [ "$checksum" = "valid" ]; then
+        sha256sum "$archive" |
+            awk -v name="Nine-${version}-Linux-x86_64.tar.gz" '{print $1 "  ./" name}' \
+            > "$release_dir/CHECKSUMS.sha256"
+    else
+        printf '%064d  ./Nine-%s-Linux-x86_64.tar.gz\n' 0 "$version" \
+            > "$release_dir/CHECKSUMS.sha256"
+    fi
+}
+
+mkdir -p "$TEST_ROOT/serve" "$TEST_ROOT/home"
+build_release "9.9.9" "valid"
+printf '{"tag_name":"v9.9.9"}\n' > "$TEST_ROOT/serve/latest"
+timeout 20s python -m http.server "$SERVER_PORT" --directory "$TEST_ROOT/serve" \
+    >"$TEST_ROOT/server.log" 2>&1 &
+sleep 0.5
+
+HOME="$TEST_ROOT/home" \
+NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \
+NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+bash "$SCRIPT_DIR/nine-tool.sh" validate --latest --ci-mode \
+    >"$TEST_ROOT/validate.out" 2>&1
+
+grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/validate.out"
+[ -f "$TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" ]
+grep -q "nine-9.9.9-validation.log saved to: $TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" \
+    "$TEST_ROOT/validate.out"
+grep -q "Overall: READY TO INSTALL" \
+    "$TEST_ROOT/home/Downloads/nine-9.9.9-validation.log"
+[ ! -d "$TEST_ROOT/home/Applications/Nine" ]
+
+HOME="$TEST_ROOT/home" \
+NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \
+NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+bash "$SCRIPT_DIR/nine-tool.sh" install --latest
+
+grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \
+    "$TEST_ROOT/home/nine-bootstrap-test.txt"
+
+build_release "9.9.8" "invalid"
+printf '{"tag_name":"v9.9.8"}\n' > "$TEST_ROOT/serve/latest"
+rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
+
+if HOME="$TEST_ROOT/home" \
+   NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \
+   NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+   bash "$SCRIPT_DIR/nine-tool.sh" install --latest >"$TEST_ROOT/invalid.out" 2>&1; then
+    echo "Checksum failure unexpectedly succeeded"
+    exit 1
+fi
+
+grep -q "did not pass SHA-256 verification" "$TEST_ROOT/invalid.out"
+[ ! -e "$TEST_ROOT/home/nine-bootstrap-test.txt" ]
+
+mkdir -p "$TEST_ROOT/incomplete/v9.9.7/Install"
+if HOME="$TEST_ROOT/home" \
+   bash "$SCRIPT_DIR/nine-tool.sh" validate "$TEST_ROOT/incomplete/v9.9.7" \
+   --ci-mode >"$TEST_ROOT/incomplete.out" 2>&1; then
+    echo "Incomplete local release unexpectedly succeeded"
+    exit 1
+fi
+grep -q "Missing or invalid required release files:" "$TEST_ROOT/incomplete.out"
+grep -q "nine-tool.sh validate 9.9.7 --ci-mode" "$TEST_ROOT/incomplete.out"
+grep -q "https://github.com/xnodeoncode/Nine/releases/tag/v9.9.7" "$TEST_ROOT/incomplete.out"
+grep -q "nine-9.9.7-validation.log saved to:" "$TEST_ROOT/incomplete.out"
+
+incomplete_archive="$TEST_ROOT/serve/download/v9.9.7/Nine-9.9.7-Linux-x86_64.tar.gz"
+mkdir -p "$TEST_ROOT/incomplete-release/Install/Utilities"
+printf '#!/bin/bash\ntrue\n' > \
+    "$TEST_ROOT/incomplete-release/Install/Nine-9.9.7-x86_64.AppImage"
+chmod +x "$TEST_ROOT/incomplete-release/Install/Nine-9.9.7-x86_64.AppImage"
+mkdir -p "$(dirname "$incomplete_archive")"
+tar -C "$TEST_ROOT/incomplete-release" -czf "$incomplete_archive" .
+sha256sum "$incomplete_archive" |
+    awk -v name="Nine-9.9.7-Linux-x86_64.tar.gz" '{print $1 "  ./" name}' \
+    > "$(dirname "$incomplete_archive")/CHECKSUMS.sha256"
+
+if HOME="$TEST_ROOT/home" \
+   NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \
+   NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+   bash "$SCRIPT_DIR/nine-tool.sh" validate 9.9.7 --ci-mode \
+   >"$TEST_ROOT/incomplete-github.out" 2>&1; then
+    echo "Incomplete GitHub release unexpectedly succeeded"
+    exit 1
+fi
+grep -q "published GitHub release" "$TEST_ROOT/incomplete-github.out"
+grep -q "Report the broken release" "$TEST_ROOT/incomplete-github.out"
+
+echo "nine-tool latest-release tests passed"

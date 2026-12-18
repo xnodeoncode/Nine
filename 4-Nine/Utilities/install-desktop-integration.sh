@@ -51,6 +51,9 @@ echo ""
 
 # Check if this script itself is executable (helpful reminder)
 SCRIPT_PATH="$(readlink -f "$0")"
+INSTALL_SUCCESS=true
+INSTALL_WARNINGS=0
+INSTALL_ERRORS=0
 if [ ! -x "$SCRIPT_PATH" ]; then
     echo -e "${YELLOW}Note: This script should be made executable for convenience:${NC}"
     echo "  chmod +x $(basename "$SCRIPT_PATH")"
@@ -61,8 +64,160 @@ echo "AppImage: $APPIMAGE_NAME"
 echo "Location: $APPIMAGE_DIR"
 echo ""
 
-# Create application directory (app-specific subfolder avoids collisions)
 APP_INSTALL_DIR="$HOME/Applications/Nine"
+PREVIOUS_MANIFEST="$(
+    find "$APP_INSTALL_DIR" -maxdepth 1 -type f -name 'install-*.manifest' \
+        -print 2>/dev/null | sort | tail -n 1
+)"
+previous_manifest_value() {
+    local key="$1"
+    [ -f "$PREVIOUS_MANIFEST" ] || return 1
+    awk -F= -v key="$key" '
+        index($0, key "=") == 1 {
+            print substr($0, length(key) + 2)
+            exit
+        }
+    ' "$PREVIOUS_MANIFEST"
+}
+
+# Current Nine AppImages require the FUSE2 library (libfuse.so.2).
+# FUSE3 may also be installed and must remain untouched.
+FUSE2_INSTALLED_BY_NINE="$(previous_manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || echo false)"
+APPARMOR_PROFILE_INSTALLED_BY_NINE="$(previous_manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || echo false)"
+
+fuse2_is_available() {
+    if command -v ldconfig > /dev/null 2>&1 &&
+       ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
+        return 0
+    fi
+
+    for library_path in \
+        /lib/libfuse.so.2 \
+        /lib64/libfuse.so.2 \
+        /usr/lib/libfuse.so.2 \
+        /usr/lib64/libfuse.so.2; do
+        [ -e "$library_path" ] && return 0
+    done
+
+    return 1
+}
+
+detect_linux_family() {
+    local os_release_file="${NINE_OS_RELEASE_FILE:-/etc/os-release}"
+    if [ -r "$os_release_file" ]; then
+        # shellcheck disable=SC1091
+        . "$os_release_file"
+    fi
+
+    DISTRO_ID="${ID:-unknown}"
+    DISTRO_VERSION="${VERSION_ID:-unknown}"
+    DISTRO_ID_LIKE="${ID_LIKE:-}"
+
+    case " $DISTRO_ID $DISTRO_ID_LIKE " in
+        *" rhel "*|*" fedora "*|*" centos "*)
+            DISTRO_FAMILY="rhel"
+            ;;
+        *" ubuntu "*|*" debian "*)
+            DISTRO_FAMILY="debian"
+            ;;
+        *" arch "*|*" endeavouros "*)
+            DISTRO_FAMILY="arch"
+            ;;
+        *)
+            DISTRO_FAMILY="unknown"
+            ;;
+    esac
+}
+
+get_fuse2_package() {
+    case "$DISTRO_FAMILY" in
+        rhel)
+            echo "fuse-libs"
+            ;;
+        debian)
+            if [ "$(printf '%s\n%s\n' "24.04" "$DISTRO_VERSION" | sort -V | head -n 1)" = "24.04" ]; then
+                echo "libfuse2t64"
+            else
+                echo "libfuse2"
+            fi
+            ;;
+        arch)
+            echo "fuse2"
+            ;;
+        *)
+            echo ""
+            ;;
+    esac
+}
+
+get_fuse2_install_command() {
+    local package="$1"
+    case "$DISTRO_FAMILY" in
+        rhel) echo "sudo dnf install $package" ;;
+        debian) echo "sudo apt install $package" ;;
+        arch) echo "sudo pacman -S $package" ;;
+        *) echo "" ;;
+    esac
+}
+
+install_fuse2_package() {
+    local package="$1"
+    case "$DISTRO_FAMILY" in
+        rhel)
+            sudo dnf install -y "$package"
+            ;;
+        debian)
+            sudo apt update && sudo apt install -y "$package"
+            ;;
+        arch)
+            sudo pacman -S --needed --noconfirm "$package"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+detect_linux_family
+FUSE2_PACKAGE="$(get_fuse2_package)"
+FUSE2_INSTALL_COMMAND="$(get_fuse2_install_command "$FUSE2_PACKAGE")"
+
+if fuse2_is_available; then
+    echo "✓ FUSE2 library detected (libfuse.so.2)"
+else
+    echo -e "${YELLOW}FUSE2 library not found (libfuse.so.2).${NC}"
+    echo "Current Nine AppImages require FUSE2. An existing FUSE3 installation is not replaced."
+    if [ -z "$FUSE2_PACKAGE" ] || [ -z "$FUSE2_INSTALL_COMMAND" ]; then
+        echo -e "${RED}Error: could not determine the FUSE2 package for $DISTRO_ID $DISTRO_VERSION.${NC}"
+        echo "Install the package that provides libfuse.so.2, or run the AppImage with --appimage-extract-and-run."
+        exit 1
+    fi
+
+    echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
+    echo "Required package: $FUSE2_PACKAGE"
+    echo "Install command: $FUSE2_INSTALL_COMMAND"
+    printf "Install %s now? [y/N] " "$FUSE2_PACKAGE"
+    read -r INSTALL_FUSE2
+    if [[ ! "$INSTALL_FUSE2" =~ ^[Yy]$ ]]; then
+        echo -e "${RED}Installation cancelled. Install $FUSE2_PACKAGE and run this script again.${NC}"
+        echo "Alternatively, launch the AppImage with --appimage-extract-and-run."
+        exit 1
+    fi
+
+    echo "Installing $FUSE2_PACKAGE..."
+    install_fuse2_package "$FUSE2_PACKAGE"
+
+    if ! fuse2_is_available; then
+        echo -e "${RED}Error: $FUSE2_PACKAGE was installed, but libfuse.so.2 was not found.${NC}"
+        exit 1
+    fi
+    FUSE2_INSTALLED_BY_NINE=true
+    echo -e "${GREEN}✓ FUSE2 library is available${NC}"
+fi
+
+echo ""
+
+# Create application directory (app-specific subfolder avoids collisions)
 mkdir -p "$APP_INSTALL_DIR"
 
 # Copy the AppImage to ~/Applications/Nine/ (the original is left where it was)
@@ -79,6 +234,68 @@ APPIMAGE_DIR="$APP_INSTALL_DIR"
 # Make AppImage executable
 chmod +x "$APPIMAGE_PATH"
 echo "✓ Made AppImage executable"
+
+install_apparmor_profile() {
+    local profile_file="/etc/apparmor.d/nine-appimage"
+    local profile_temp
+    local appimage_pattern="@{HOME}/Applications/Nine/Nine-*-x86_64.AppImage"
+    profile_temp="$(mktemp)"
+
+    cat > "$profile_temp" <<EOF
+abi <abi/4.0>,
+include <tunables/global>
+
+profile nine-appimage $appimage_pattern flags=(unconfined) {
+  userns,
+}
+EOF
+
+    if sudo install -m 0644 "$profile_temp" "$profile_file" &&
+       sudo apparmor_parser -r "$profile_file"; then
+        rm -f -- "$profile_temp"
+        APPARMOR_PROFILE_INSTALLED_BY_NINE=true
+        APPARMOR_PROFILE_PATH="$profile_file"
+        echo -e "${GREEN}✓ Installed and loaded AppArmor profile: $profile_file${NC}"
+        return 0
+    fi
+
+    rm -f -- "$profile_temp"
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
+    echo -e "${YELLOW}Warning: could not install or load the AppArmor profile.${NC}" >&2
+    return 1
+}
+
+apparmor_is_enabled() {
+    if [ -r /sys/module/apparmor/parameters/enabled ] &&
+       [ "$(tr -d '[:space:]' < /sys/module/apparmor/parameters/enabled)" = "Y" ]; then
+        return 0
+    fi
+
+    command -v aa-status > /dev/null 2>&1 && aa-status --enabled > /dev/null 2>&1
+}
+
+if apparmor_is_enabled &&
+   command -v apparmor_parser > /dev/null 2>&1; then
+    APPARMOR_PROFILE_PATH="/etc/apparmor.d/nine-appimage"
+    if [ -f "$APPARMOR_PROFILE_PATH" ]; then
+        echo "✓ An AppArmor profile for Nine is already present"
+    else
+        echo -e "${YELLOW}This system uses AppArmor.${NC}"
+        echo "A targeted AppArmor profile may be needed for Electron's sandbox."
+        echo "Profile path: $APPARMOR_PROFILE_PATH"
+        echo "The profile applies only to: ~/Applications/Nine/Nine-*-x86_64.AppImage"
+        printf "Install and load this AppArmor profile? [y/N] "
+        read -r INSTALL_APPARMOR_PROFILE
+        if [[ "$INSTALL_APPARMOR_PROFILE" =~ ^[Yy]$ ]]; then
+            install_apparmor_profile || true
+        else
+            echo "Skipped AppArmor profile installation. Nine may require manual profile setup."
+        fi
+    fi
+elif apparmor_is_enabled; then
+    echo -e "${YELLOW}AppArmor is enabled, but no AppArmor parser was detected.${NC}"
+    echo "If Nine reports a chrome-sandbox error, follow the Installation Guide."
+fi
 
 # Keep copies of the Nine scripts (everything in this installer's folder: install, removal, tool,
 # diagnostics, and so on) in ~/Applications/Nine/Utilities so they are still available after the
@@ -97,16 +314,80 @@ copy_script() {
         [[ "$name" == *.sh ]] && chmod +x "$target_file"
         echo "✓ Copied $name to $UTILITIES_DIR/"
     else
-        echo -e "${YELLOW}Warning: could not copy $name to $UTILITIES_DIR/${NC}"
+        INSTALL_SUCCESS=false
+        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
+        echo -e "${RED}Error: could not copy $name to $UTILITIES_DIR/${NC}" >&2
     fi
 }
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 for source_file in "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.ps1; do
     [ -f "$source_file" ] && copy_script "$source_file"
 done
-for required in nine-removal.sh nine-tool.sh; do
-    [ -f "$SCRIPT_DIR/$required" ] || echo -e "${YELLOW}Warning: $required not found next to the installer; it was not copied.${NC}"
+for expected_script in \
+    diagnose-startup.sh \
+    install-desktop-integration.sh \
+    nine-removal.sh \
+    nine-tool.sh \
+    verify-build.sh; do
+    if [ ! -f "$UTILITIES_DIR/$expected_script" ]; then
+        INSTALL_SUCCESS=false
+        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
+        echo -e "${RED}Error: expected utility $expected_script is unavailable after copying scripts.${NC}" >&2
+    fi
 done
+
+USER_BIN_DIR="$HOME/.local/bin"
+mkdir -p "$USER_BIN_DIR"
+register_command() {
+    local command_name="$1"
+    local command_path="$USER_BIN_DIR/$command_name"
+
+    if [ -e "$command_path" ] || [ -L "$command_path" ]; then
+        if [ "$(readlink -f "$command_path" 2>/dev/null || true)" = "$(readlink -f "$UTILITIES_DIR/nine-tool.sh")" ]; then
+            echo "✓ $command_name is already registered"
+            return 0
+        fi
+
+        INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
+        echo -e "${YELLOW}Warning: $command_path already exists; it was left unchanged.${NC}" >&2
+        return 0
+    fi
+
+    ln -s "$UTILITIES_DIR/nine-tool.sh" "$command_path"
+    echo "✓ Registered $command_name at $command_path"
+}
+
+register_command "nine-tool"
+register_command "nine-tool.sh"
+register_command "nine"
+
+PATH_PROFILE="$HOME/.profile"
+PATH_ADDED_BY_NINE="$(previous_manifest_value PATH_ADDED_BY_NINE 2>/dev/null || echo false)"
+case ":${PATH:-}:" in
+    *":$USER_BIN_DIR:"*)
+        echo "✓ $USER_BIN_DIR is already in PATH"
+        ;;
+    *)
+        echo "$USER_BIN_DIR is not currently in PATH."
+        printf "Add it to %s for future terminal sessions? [y/N] " "$PATH_PROFILE"
+        read -r ADD_LOCAL_BIN_PATH
+        if [[ "$ADD_LOCAL_BIN_PATH" =~ ^[Yy]$ ]]; then
+            if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$PATH_PROFILE" 2>/dev/null; then
+                {
+                    echo
+                    echo "# Added by Nine desktop integration"
+                    echo 'export PATH="$HOME/.local/bin:$PATH"'
+                } >> "$PATH_PROFILE"
+                PATH_ADDED_BY_NINE=true
+                echo "✓ Added $USER_BIN_DIR to $PATH_PROFILE"
+            fi
+            echo "Run 'source $PATH_PROFILE' or open a new terminal to use the command."
+        else
+            echo "Skipped PATH update. Invoke the tool through:"
+            echo "  $USER_BIN_DIR/nine-tool"
+        fi
+        ;;
+esac
 
 echo ""
 
@@ -152,6 +433,7 @@ elif [ -L "$EXTRACT_WORKDIR/squashfs-root/.DirIcon" ] || [ -f "$EXTRACT_WORKDIR/
     ICON_PATH="nine"
     echo "✓ Extracted and installed icon from AppImage (.DirIcon)"
 else
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
     echo -e "${YELLOW}Warning: Could not extract icon from AppImage. Using generic icon.${NC}"
 fi
 
@@ -183,6 +465,7 @@ if command -v update-desktop-database &> /dev/null; then
     update-desktop-database ~/.local/share/applications/
     echo "✓ Updated desktop database"
 else
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
     echo -e "${YELLOW}Warning: update-desktop-database not found. You may need to log out and back in.${NC}"
 fi
 
@@ -193,12 +476,72 @@ if command -v gtk-update-icon-cache &> /dev/null; then
 elif command -v xdg-icon-resource &> /dev/null; then
     xdg-icon-resource forceupdate 2>/dev/null || true
     echo "✓ Updated icon cache"
+else
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
+    echo -e "${YELLOW}Warning: no supported icon-cache updater was found.${NC}"
+fi
+
+# Record the integration changes and validation outcome after all optional
+# integration checks have run. This file contains no credentials.
+MANIFEST_TIMESTAMP="$(date -u +%Y%m%dT%H%M%S%NZ)"
+MANIFEST_FILE="$APP_INSTALL_DIR/install-$MANIFEST_TIMESTAMP.manifest"
+MANIFEST_TEMP="$(mktemp "$APP_INSTALL_DIR/.install.manifest.XXXXXX")"
+cat > "$MANIFEST_TEMP" << EOF
+LOG_VERSION=1
+INSTALL_SUCCESS=$INSTALL_SUCCESS
+INSTALL_WARNINGS=$INSTALL_WARNINGS
+INSTALL_ERRORS=$INSTALL_ERRORS
+APP_INSTALL_DIR=$APP_INSTALL_DIR
+APPIMAGE_PATH=$APPIMAGE_PATH
+UTILITIES_DIR=$UTILITIES_DIR
+USER_BIN_DIR=$USER_BIN_DIR
+PATH_PROFILE=$PATH_PROFILE
+PATH_ADDED_BY_NINE=$PATH_ADDED_BY_NINE
+COMMAND_FILES=$USER_BIN_DIR/nine-tool,$USER_BIN_DIR/nine-tool.sh,$USER_BIN_DIR/nine
+UTILITY_DIAGNOSE_STARTUP=$([ -f "$UTILITIES_DIR/diagnose-startup.sh" ] && echo present || echo missing)
+UTILITY_INSTALL_DESKTOP=$([ -f "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo present || echo missing)
+UTILITY_REMOVAL=$([ -f "$UTILITIES_DIR/nine-removal.sh" ] && echo present || echo missing)
+UTILITY_TOOL=$([ -f "$UTILITIES_DIR/nine-tool.sh" ] && echo present || echo missing)
+UTILITY_VERIFY_BUILD=$([ -f "$UTILITIES_DIR/verify-build.sh" ] && echo present || echo missing)
+DESKTOP_ENTRY=$([ -f "$HOME/.local/share/applications/nine.desktop" ] && echo present || echo missing)
+ICON_ENTRY=$([ -f "$HOME/.local/share/icons/hicolor/512x512/apps/nine.png" ] && echo present || echo missing)
+COMMAND_NINE=$([ -L "$USER_BIN_DIR/nine" ] && echo present || echo missing)
+COMMAND_NINE_TOOL=$([ -L "$USER_BIN_DIR/nine-tool" ] && echo present || echo missing)
+COMMAND_NINE_TOOL_SH=$([ -L "$USER_BIN_DIR/nine-tool.sh" ] && echo present || echo missing)
+DESKTOP_FILE=$HOME/.local/share/applications/nine.desktop
+ICON_FILE=$HOME/.local/share/icons/hicolor/512x512/apps/nine.png
+FUSE2_PACKAGE=${FUSE2_PACKAGE:-}
+FUSE2_INSTALLED_BY_NINE=$FUSE2_INSTALLED_BY_NINE
+APPARMOR_PROFILE_PATH=${APPARMOR_PROFILE_PATH:-}
+APPARMOR_PROFILE_INSTALLED_BY_NINE=$APPARMOR_PROFILE_INSTALLED_BY_NINE
+INSTALLED_ON=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
+chmod 600 "$MANIFEST_TEMP"
+mv -f "$MANIFEST_TEMP" "$MANIFEST_FILE"
+
+echo
+echo "Integration validation:"
+printf '  %-32s %s\n' "diagnose-startup.sh" "$([ -f "$UTILITIES_DIR/diagnose-startup.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "install-desktop-integration.sh" "$([ -f "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "nine-removal.sh" "$([ -f "$UTILITIES_DIR/nine-removal.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "nine-tool.sh" "$([ -f "$UTILITIES_DIR/nine-tool.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "verify-build.sh" "$([ -f "$UTILITIES_DIR/verify-build.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "nine command" "$([ -L "$USER_BIN_DIR/nine" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "nine-tool command" "$([ -L "$USER_BIN_DIR/nine-tool" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "desktop entry" "$([ -f "$HOME/.local/share/applications/nine.desktop" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "icon" "$([ -f "$HOME/.local/share/icons/hicolor/512x512/apps/nine.png" ] && echo OK || echo GENERIC)"
+echo "  warnings: $INSTALL_WARNINGS"
+echo "  errors: $INSTALL_ERRORS"
+
+if [ "$INSTALL_SUCCESS" != "true" ]; then
+    echo -e "${YELLOW}Installation completed with recorded errors. Review $MANIFEST_FILE.${NC}" >&2
 fi
 
 echo ""
 echo -e "${GREEN}Installation complete!${NC}"
 echo ""
 echo "AppImage location: $APPIMAGE_PATH"
+echo "Install manifest: $MANIFEST_FILE"
 echo "✓ AppImage is executable and ready to use"
 echo "✓ Desktop integration installed"
 echo "✓ Icons and application launcher updated"

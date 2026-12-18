@@ -52,6 +52,10 @@ APP_INSTALL_DIR="${HOME:?HOME is not set}/Applications/Nine"
 DESKTOP_FILE="$HOME/.local/share/applications/nine.desktop"
 ICON_FILE="$HOME/.local/share/icons/hicolor/512x512/apps/nine.png"
 DATA_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Nine"
+MANIFEST_FILE="$(
+    find "$APP_INSTALL_DIR" -maxdepth 1 -type f -name 'install-*.manifest' \
+        -print 2>/dev/null | sort | tail -n 1
+)"
 KEYCHAIN_ATTRIBUTE="key-type"
 KEYCHAIN_VALUE="database-encryption-Nine-Electron"
 
@@ -148,6 +152,31 @@ confirm_typed() {
 report() {
     [ $DRY_RUN -eq 1 ] || echo "$*"
 }
+
+manifest_value() {
+    local key="$1"
+    [ -f "$MANIFEST_FILE" ] || return 1
+    awk -F= -v key="$key" '
+        index($0, key "=") == 1 {
+            print substr($0, length(key) + 2)
+            exit
+        }
+    ' "$MANIFEST_FILE"
+}
+
+MANIFEST_FUSE2_INSTALLED="$(manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || true)"
+MANIFEST_FUSE2_PACKAGE="$(manifest_value FUSE2_PACKAGE 2>/dev/null || true)"
+MANIFEST_APPARMOR_INSTALLED="$(manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || true)"
+MANIFEST_APPARMOR_PROFILE="$(manifest_value APPARMOR_PROFILE_PATH 2>/dev/null || true)"
+MANIFEST_USER_BIN_DIR="$(manifest_value USER_BIN_DIR 2>/dev/null || true)"
+MANIFEST_PATH_PROFILE="$(manifest_value PATH_PROFILE 2>/dev/null || true)"
+MANIFEST_PATH_ADDED_BY_NINE="$(manifest_value PATH_ADDED_BY_NINE 2>/dev/null || true)"
+SAFE_APPARMOR_PROFILE="/etc/apparmor.d/nine-appimage"
+if [ -n "$MANIFEST_APPARMOR_PROFILE" ] &&
+   [ "$MANIFEST_APPARMOR_PROFILE" != "$SAFE_APPARMOR_PROFILE" ]; then
+    echo -e "${YELLOW}Warning: ignoring unexpected AppArmor profile path in install manifest.${NC}" >&2
+    MANIFEST_APPARMOR_INSTALLED="false"
+fi
 
 echo -e "${GREEN}Nine Removal${NC}"
 echo "========================================"
@@ -270,6 +299,19 @@ fi
 if [ -f "$ICON_FILE" ]; then
     run rm -f -- "$ICON_FILE" && report "Removed icon"
 fi
+COMMAND_FILES_REMOVED=0
+if [ "$KEEP_APPIMAGES" -eq 0 ] && [ -n "$MANIFEST_USER_BIN_DIR" ]; then
+    for command_name in nine-tool nine-tool.sh nine; do
+        command_path="$MANIFEST_USER_BIN_DIR/$command_name"
+        expected_target="$APP_INSTALL_DIR/Utilities/nine-tool.sh"
+        if [ -L "$command_path" ] &&
+           [ "$(readlink -f "$command_path" 2>/dev/null || true)" = "$expected_target" ]; then
+            run rm -f -- "$command_path"
+            COMMAND_FILES_REMOVED=1
+        fi
+    done
+fi
+
 if [ $KEEP_APPIMAGES -eq 0 ] && [ -d "$APP_INSTALL_DIR" ]; then
     safe_remove_dir "$APP_INSTALL_DIR" && report "Removed $APP_INSTALL_DIR"
 fi
@@ -278,6 +320,27 @@ if [ $REMOVE_DATA -eq 1 ] && [ -d "$DATA_DIR" ]; then
 fi
 if [ $REMOVE_KEYCHAIN -eq 1 ]; then
     run secret-tool clear "$KEYCHAIN_ATTRIBUTE" "$KEYCHAIN_VALUE" && report "Removed the database encryption key"
+fi
+
+APPARMOR_PROFILE_REMOVED=0
+if [ "$MANIFEST_APPARMOR_INSTALLED" = "true" ]; then
+    echo ""
+    echo -e "${YELLOW}Nine setup installed the AppArmor profile:${NC}"
+    echo "  $SAFE_APPARMOR_PROFILE"
+    if confirm "Remove this AppArmor profile?"; then
+        if run sudo apparmor_parser -R "$SAFE_APPARMOR_PROFILE"; then
+            if run sudo rm -f -- "$SAFE_APPARMOR_PROFILE"; then
+                APPARMOR_PROFILE_REMOVED=1
+                report "Removed AppArmor profile"
+            else
+                echo -e "${YELLOW}Warning: the profile was unloaded but its file could not be removed.${NC}" >&2
+            fi
+        else
+            echo -e "${YELLOW}Warning: could not unload the AppArmor profile; it was left in place.${NC}" >&2
+        fi
+    else
+        echo "Kept AppArmor profile."
+    fi
 fi
 
 # ---- Refresh desktop caches (same as the installer) ----
@@ -294,6 +357,20 @@ fi
 
 echo ""
 echo -e "${GREEN}Done.${NC}"
+if [ "$MANIFEST_FUSE2_INSTALLED" = "true" ]; then
+    echo -e "${YELLOW}FUSE2 compatibility was installed during Nine setup.${NC}"
+    echo "Package ${MANIFEST_FUSE2_PACKAGE:-unknown} was left installed because it may be used by other AppImages or applications."
+fi
+if [ "$COMMAND_FILES_REMOVED" -eq 1 ]; then
+    echo "Removed the registered nine-tool commands from ${MANIFEST_USER_BIN_DIR}."
+fi
+if [ "$MANIFEST_PATH_ADDED_BY_NINE" = "true" ] && [ -n "$MANIFEST_PATH_PROFILE" ]; then
+    echo "The installer added ~/.local/bin to $MANIFEST_PATH_PROFILE; this shared PATH entry was left in place."
+fi
+if [ "$MANIFEST_APPARMOR_INSTALLED" = "true" ] && [ "$APPARMOR_PROFILE_REMOVED" -eq 0 ] && [ $DRY_RUN -eq 0 ]; then
+    echo -e "${YELLOW}An AppArmor profile was installed during Nine setup.${NC}"
+    echo "Profile $SAFE_APPARMOR_PROFILE was left in place."
+fi
 if [ $REMOVE_DATA -eq 1 ] && [ $REMOVE_KEYCHAIN -eq 0 ]; then
     echo "The database encryption key (if any) is still in the keychain. Run again with --remove-keychain to delete it."
 fi
