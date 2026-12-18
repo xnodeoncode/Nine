@@ -184,70 +184,94 @@ If FUSE mounting is unavailable, use the extract-and-run option:
 ./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run
 ```
 
-### Download and Prepare
+### Online Install
 
 ---
 
-Download and extract the compressed release containing the AppImage. The extracted
-folder should contain `Documentation`, `Install`, and this guide.
+For an online installation, download only the standalone `nine-tool.sh` release
+asset. The tool downloads and verifies the required Linux archive.
 
 ```bash
-cd ~/Downloads/Nine-<app-version>-Linux-x86_64
-
-chmod +x Install/Utilities/*.sh
-chmod +x Install/Nine-<app-version>-x86_64.AppImage
+cd ~/Downloads
+chmod +x nine-tool.sh
 ```
 
-### Run Without Desktop Integration
+For online download and installation, the installer applies executable
+permissions to the downloaded AppImage and all bundled shell scripts.
+
+Validate the latest release and optionally install after the readiness check:
+
+```bash
+./nine-tool.sh validate
+```
+
+Install a specific published version:
+
+```bash
+./nine-tool.sh validate <app-version>
+./nine-tool.sh install <app-version>
+```
+
+Validation prompts `Install now? [y/N]`; answering `y` performs the installation.
+Use `install` directly when separate validation is not needed.
+
+Online installation requires `curl` or `wget`, `tar`, a system SHA-256 utility,
+and the normal system CA certificate store. `./nine-tool.sh install` installs
+the latest release; `--latest` is an optional explicit alias.
+
+### Offline or Local Install
 
 ---
 
-Launch Nine directly from the extracted release:
+Download only the Linux release archive:
+
+```text
+Nine-<app-version>-Linux-x86_64.tar.gz
+```
+
+The archive contains the AppImage, documentation, checksums, installer, and a
+copy of `nine-tool.sh`. Extract it and navigate to the utilities directory:
 
 ```bash
+mkdir -p ~/Downloads/Nine-<app-version>
+tar -xzf ~/Downloads/Nine-<app-version>-Linux-x86_64.tar.gz \
+  -C ~/Downloads/Nine-<app-version>
+cd ~/Downloads/Nine-<app-version>/Install/Utilities
+chmod +x *.sh
+chmod +x ../Nine-<app-version>-x86_64.AppImage
+```
+
+Validate the extracted release:
+
+```bash
+./nine-tool.sh validate /path/to/Nine-<app-version>
+```
+
+Validation checks release contents and system readiness, then prompts:
+
+```text
+Install now? [y/N]
+```
+
+To install directly without a validation prompt:
+
+```bash
+./nine-tool.sh install --local /path/to/Nine-<app-version>
+```
+
+To run without desktop integration, launch the AppImage directly:
+
+```bash
+cd /path/to/Nine-<app-version>
 ./Install/Nine-<app-version>-x86_64.AppImage
 ```
 
-No desktop entry is created with this option.
+No desktop entry is created by the direct-run option. No network access is
+required for the offline/local workflow.
 
-### Install Desktop Integration
+### Desktop Integration
 
 ---
-
-Nine can download and install the latest verified Linux release when outbound
-HTTPS access to GitHub is available:
-
-```bash
-# If nine-tool.sh was downloaded as a standalone release asset:
-./nine-tool.sh install
-./nine-tool.sh install 1.2.2
-./nine-tool.sh install --local /path/to/extracted-release
-
-# If installing from an extracted release folder:
-./Install/Utilities/nine-tool.sh install
-```
-
-This requires `curl` or `wget`, `tar`, a system SHA-256 utility, and the normal
-system CA certificate store. The tool verifies the downloaded archive checksum
-before extracting or installing it.
-
-If the system is offline, GitHub access is blocked, or a downloader is
-unavailable, download and extract the release archive separately, then install
-the extracted release directory:
-
-```bash
-./Install/Utilities/nine-tool.sh install --local /path/to/extracted-release
-```
-
-To integrate Nine into the Linux desktop environment from an extracted release:
-
-```bash
-# If working from the extracted folder `/Nine-<app-version>-x86_64/`
-./Install/Utilities/nine-tool.sh install --local "$(pwd)"
-```
-
-No network access is required for `--local`. The optional `--latest` flag is
-retained as an explicit alias for installing the latest online release.
 
 The desktop integration script makes the following changes:
 
