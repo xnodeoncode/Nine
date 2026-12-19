@@ -49,6 +49,15 @@ timeout 20s python -m http.server "$SERVER_PORT" --directory "$TEST_ROOT/serve" 
     >"$TEST_ROOT/server.log" 2>&1 &
 sleep 0.5
 
+if HOME="$TEST_ROOT/home" \
+   NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/should-not-download" \
+   bash "$SCRIPT_DIR/nine-tool.sh" install 1.1.0 >"$TEST_ROOT/unsupported.out" 2>&1; then
+    echo "Unsupported legacy version unexpectedly succeeded"
+    exit 1
+fi
+grep -q "supports Nine v1.2.0 and later" "$TEST_ROOT/unsupported.out"
+! grep -q "should-not-download" "$TEST_ROOT/unsupported.out"
+
 HOME="$TEST_ROOT/home" \
 NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \
 NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \

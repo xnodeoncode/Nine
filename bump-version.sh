@@ -1,13 +1,58 @@
 #!/bin/bash
 
 # Nine Semantic Version Bumper
-# Usage: ./bump-version.sh [major|minor|patch] [--bump-db]
+# Usage:
+#   ./bump-version.sh [major|minor|patch] [--bump-db]
+#   ./bump-version.sh dotnet --sync
 #
 # App version and database schema version are independent.
 # Pass --bump-db only when this release includes a schema change.
 # Without --bump-db the DatabaseFileName in appsettings.json is left unchanged.
 
 set -e
+
+SYNC_DOTNET=false
+if [ "${1:-}" = "dotnet" ]; then
+    if [ "${2:-}" != "--sync" ] || [ "$#" -ne 2 ]; then
+        echo "Usage: ./bump-version.sh dotnet --sync"
+        exit 1
+    fi
+    SYNC_DOTNET=true
+fi
+
+if [ "$SYNC_DOTNET" = "true" ]; then
+    GLOBAL_JSON_FILE="global.json"
+    CSPROJ_FILE="4-Nine/Nine.csproj"
+
+    SDK_VERSION="$(dotnet --version)"
+    TARGET_FRAMEWORK="$(sed -n 's/.*<TargetFramework>net\([0-9]\+\)\.0<\/TargetFramework>.*/net\1.0/p' "$CSPROJ_FILE" | head -n 1)"
+    SDK_MAJOR="${SDK_VERSION%%.*}"
+    TARGET_MAJOR="$(printf '%s\n' "$TARGET_FRAMEWORK" | sed -n 's/^net\([0-9]\+\)\.0$/\1/p')"
+
+    if [ -z "$TARGET_FRAMEWORK" ]; then
+        echo "Error: could not determine TargetFramework from $CSPROJ_FILE"
+        exit 1
+    fi
+    if [ "$SDK_MAJOR" != "$TARGET_MAJOR" ]; then
+        echo "Error: SDK $SDK_VERSION targets .NET $SDK_MAJOR, but $CSPROJ_FILE targets $TARGET_FRAMEWORK."
+        echo "Update and test the project framework/packages first; --sync will not change them."
+        exit 1
+    fi
+
+    cat > "$GLOBAL_JSON_FILE" <<EOF
+{
+  "sdk": {
+    "version": "$SDK_VERSION",
+    "rollForward": "disable",
+    "allowPrerelease": false
+  }
+}
+EOF
+
+    echo "Synchronized $GLOBAL_JSON_FILE to SDK $SDK_VERSION for $TARGET_FRAMEWORK."
+    echo "Review: git diff -- $GLOBAL_JSON_FILE"
+    exit 0
+fi
 
 VERSION_TYPE="${1:-patch}"
 BUMP_DB=false

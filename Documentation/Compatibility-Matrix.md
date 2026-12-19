@@ -189,7 +189,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 For current hardware, operating-system, FUSE2, AppArmor, and storage
 prerequisites, see the
-[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md).
+[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md).
 
 ---
 

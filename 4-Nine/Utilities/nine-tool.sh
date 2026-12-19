@@ -173,7 +173,7 @@ print_validation_recovery() {
         echo "     Report the broken release to the maintainer or use a previous release."
         echo "  4. For manual verification and installation steps, see:"
         echo "       $release_url"
-        echo "       https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md"
+        echo "       https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
     else
         echo "  1. Download and validate a complete published release:"
         echo "       $0 validate $release_source --ci-mode"
@@ -182,7 +182,7 @@ print_validation_recovery() {
         echo "     Then run validation again:"
         echo "       $0 validate /path/to/release-directory"
         echo "  3. For manual verification and installation steps, see:"
-        echo "       https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md"
+        echo "       https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
     fi
 }
 
@@ -190,7 +190,12 @@ print_system_requirement_guidance() {
     echo
     echo "The release files are valid, but system preparation is required."
     echo "Review the FUSE2 and AppArmor installation instructions:"
-    echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md"
+    echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
+}
+
+supports_online_install() {
+    local version="${1#v}"
+    [ "$(printf '%s\n%s\n' "1.2.0" "$version" | sort -V | head -n 1)" = "1.2.0" ]
 }
 
 install_online_release() {
@@ -214,6 +219,12 @@ install_online_release() {
 
     if [ -n "$requested_version" ]; then
         version="${requested_version#v}"
+        if ! supports_online_install "$version"; then
+            echo -e "${RED}Automated online installation supports Nine v1.2.0 and later.${NC}" >&2
+            echo "Earlier releases did not publish the required archive and Utilities layout." >&2
+            echo "Download the earlier release assets manually and follow that version's INSTALL.md." >&2
+            return 1
+        fi
         tag="v$version"
     else
         release_json="$temporary_dir/latest-release.json"
@@ -454,6 +465,12 @@ validate_release() {
         fi
 
         version="${source#v}"
+        if ! supports_online_install "$version"; then
+            echo -e "${RED}Automated online validation supports Nine v1.2.0 and later.${NC}" >&2
+            echo "Earlier releases did not publish the required Linux archive and Utilities layout." >&2
+            echo "Download the earlier release assets manually and follow that version's INSTALL.md." >&2
+            return 1
+        fi
         tag="v$version"
         final_validation_log="$DEFAULT_DOWNLOAD_DIR/nine-$version-validation.log"
         if [ "$final_validation_log" != "$validation_log" ]; then
@@ -673,8 +690,8 @@ show_status() {
 
 usage() {
     if [ "$INVOKED_NAME" = "nine" ]; then
-        echo "Usage: nine [path-to-Nine-<version>-x86_64.AppImage]"
-        echo "Starts the newest AppImage in ~/Applications/Nine, or the supplied AppImage."
+        echo "Usage: nine [<version> | path-to-Nine-<version>-x86_64.AppImage]"
+        echo "Starts the newest installed AppImage, the requested installed version, or the supplied path."
         return
     fi
 
@@ -798,7 +815,16 @@ case "$COMMAND" in
         fi
 
         if [ "$#" -eq 1 ]; then
-            APPIMAGE="$1"
+            if [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
+                VERSION="${1#v}"
+                APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-$VERSION-x86_64.AppImage"
+                if [ ! -f "$APPIMAGE" ]; then
+                    echo -e "${RED}Nine $VERSION was not found in $DEFAULT_APPIMAGE_DIR.${NC}" >&2
+                    exit 1
+                fi
+            else
+                APPIMAGE="$1"
+            fi
         else
             APPIMAGE="$(find_latest_installed_appimage || true)"
         fi

@@ -85,6 +85,103 @@ previous_manifest_value() {
 FUSE2_INSTALLED_BY_NINE="$(previous_manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 APPARMOR_PROFILE_INSTALLED_BY_NINE="$(previous_manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 
+# Register the recovery tool before system dependency or application integration work.
+# If a later step fails, the user can still diagnose, retry, repair, or remove Nine.
+UTILITIES_DIR="$APP_INSTALL_DIR/Utilities"
+USER_BIN_DIR="$HOME/.local/bin"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+mkdir -p "$APP_INSTALL_DIR" "$UTILITIES_DIR" "$USER_BIN_DIR"
+
+copy_script() {
+    local source_file="$1"
+    local name target_file
+    name="$(basename "$source_file")"
+    target_file="$UTILITIES_DIR/$name"
+    if [ "$source_file" -ef "$target_file" ]; then
+        [[ "$name" == *.sh ]] && chmod +x "$target_file"
+        echo "✓ $name already in $UTILITIES_DIR/"
+    elif cp -f "$source_file" "$target_file"; then
+        [[ "$name" == *.sh ]] && chmod +x "$target_file"
+        echo "✓ Copied $name to $UTILITIES_DIR/"
+    else
+        INSTALL_SUCCESS=false
+        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
+        echo -e "${RED}Error: could not copy $name to $UTILITIES_DIR/${NC}" >&2
+    fi
+}
+
+for source_file in "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.ps1; do
+    [ -f "$source_file" ] && copy_script "$source_file"
+done
+
+for expected_script in \
+    diagnose-startup.sh \
+    install-desktop-integration.sh \
+    nine-removal.sh \
+    nine-tool.sh \
+    verify-build.sh; do
+    if [ ! -f "$UTILITIES_DIR/$expected_script" ]; then
+        INSTALL_SUCCESS=false
+        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
+        echo -e "${RED}Error: expected recovery utility $expected_script is unavailable.${NC}" >&2
+    fi
+done
+if [ ! -f "$UTILITIES_DIR/nine-tool.sh" ]; then
+    exit 1
+fi
+
+register_command() {
+    local command_name="$1"
+    local command_path="$USER_BIN_DIR/$command_name"
+
+    if [ -e "$command_path" ] || [ -L "$command_path" ]; then
+        if [ "$(readlink -f "$command_path" 2>/dev/null || true)" = "$(readlink -f "$UTILITIES_DIR/nine-tool.sh")" ]; then
+            echo "✓ $command_name is already registered"
+            return 0
+        fi
+
+        INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
+        echo -e "${YELLOW}Warning: $command_path already exists; it was left unchanged.${NC}" >&2
+        return 0
+    fi
+
+    ln -s "$UTILITIES_DIR/nine-tool.sh" "$command_path"
+    echo "✓ Registered $command_name at $command_path"
+}
+
+register_command "nine-tool"
+register_command "nine-tool.sh"
+register_command "nine"
+
+PATH_PROFILE="$HOME/.profile"
+PATH_ADDED_BY_NINE="$(previous_manifest_value PATH_ADDED_BY_NINE 2>/dev/null || echo false)"
+case ":${PATH:-}:" in
+    *":$USER_BIN_DIR:"*)
+        echo "✓ $USER_BIN_DIR is already in PATH"
+        ;;
+    *)
+        echo "$USER_BIN_DIR is not currently in PATH."
+        printf "Add it to %s for future terminal sessions? [y/N] " "$PATH_PROFILE"
+        read -r ADD_LOCAL_BIN_PATH
+        if [[ "$ADD_LOCAL_BIN_PATH" =~ ^[Yy]$ ]]; then
+            if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$PATH_PROFILE" 2>/dev/null; then
+                {
+                    echo
+                    echo "# Added by Nine desktop integration"
+                    echo 'export PATH="$HOME/.local/bin:$PATH"'
+                } >> "$PATH_PROFILE"
+                PATH_ADDED_BY_NINE=true
+                echo "✓ Added $USER_BIN_DIR to $PATH_PROFILE"
+            fi
+            echo "Run 'source $PATH_PROFILE' or open a new terminal to use the command."
+        else
+            echo "Skipped PATH update. Invoke the tool through:"
+            echo "  $USER_BIN_DIR/nine-tool"
+        fi
+        ;;
+esac
+echo ""
+
 fuse2_is_available() {
     if command -v ldconfig > /dev/null 2>&1 &&
        ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
@@ -217,9 +314,6 @@ fi
 
 echo ""
 
-# Create application directory (app-specific subfolder avoids collisions)
-mkdir -p "$APP_INSTALL_DIR"
-
 # Copy the AppImage to ~/Applications/Nine/ (the original is left where it was)
 if [ "$APPIMAGE_PATH" -ef "$APP_INSTALL_DIR/$APPIMAGE_NAME" ]; then
     echo "✓ AppImage already in $APP_INSTALL_DIR/"
@@ -296,98 +390,6 @@ elif apparmor_is_enabled; then
     echo -e "${YELLOW}AppArmor is enabled, but no AppArmor parser was detected.${NC}"
     echo "If Nine reports a chrome-sandbox error, follow the Installation Guide."
 fi
-
-# Keep copies of the Nine scripts (everything in this installer's folder: install, removal, tool,
-# diagnostics, and so on) in ~/Applications/Nine/Utilities so they are still available after the
-# download folder is gone.
-UTILITIES_DIR="$APP_INSTALL_DIR/Utilities"
-mkdir -p "$UTILITIES_DIR"
-copy_script() {
-    local source_file="$1"
-    local name
-    name="$(basename "$source_file")"
-    local target_file="$UTILITIES_DIR/$name"
-    if [ "$source_file" -ef "$target_file" ]; then
-        [[ "$name" == *.sh ]] && chmod +x "$target_file"
-        echo "✓ $name already in $UTILITIES_DIR/"
-    elif cp -f "$source_file" "$target_file"; then
-        [[ "$name" == *.sh ]] && chmod +x "$target_file"
-        echo "✓ Copied $name to $UTILITIES_DIR/"
-    else
-        INSTALL_SUCCESS=false
-        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
-        echo -e "${RED}Error: could not copy $name to $UTILITIES_DIR/${NC}" >&2
-    fi
-}
-SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
-for source_file in "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.ps1; do
-    [ -f "$source_file" ] && copy_script "$source_file"
-done
-for expected_script in \
-    diagnose-startup.sh \
-    install-desktop-integration.sh \
-    nine-removal.sh \
-    nine-tool.sh \
-    verify-build.sh; do
-    if [ ! -f "$UTILITIES_DIR/$expected_script" ]; then
-        INSTALL_SUCCESS=false
-        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
-        echo -e "${RED}Error: expected utility $expected_script is unavailable after copying scripts.${NC}" >&2
-    fi
-done
-
-USER_BIN_DIR="$HOME/.local/bin"
-mkdir -p "$USER_BIN_DIR"
-register_command() {
-    local command_name="$1"
-    local command_path="$USER_BIN_DIR/$command_name"
-
-    if [ -e "$command_path" ] || [ -L "$command_path" ]; then
-        if [ "$(readlink -f "$command_path" 2>/dev/null || true)" = "$(readlink -f "$UTILITIES_DIR/nine-tool.sh")" ]; then
-            echo "✓ $command_name is already registered"
-            return 0
-        fi
-
-        INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
-        echo -e "${YELLOW}Warning: $command_path already exists; it was left unchanged.${NC}" >&2
-        return 0
-    fi
-
-    ln -s "$UTILITIES_DIR/nine-tool.sh" "$command_path"
-    echo "✓ Registered $command_name at $command_path"
-}
-
-register_command "nine-tool"
-register_command "nine-tool.sh"
-register_command "nine"
-
-PATH_PROFILE="$HOME/.profile"
-PATH_ADDED_BY_NINE="$(previous_manifest_value PATH_ADDED_BY_NINE 2>/dev/null || echo false)"
-case ":${PATH:-}:" in
-    *":$USER_BIN_DIR:"*)
-        echo "✓ $USER_BIN_DIR is already in PATH"
-        ;;
-    *)
-        echo "$USER_BIN_DIR is not currently in PATH."
-        printf "Add it to %s for future terminal sessions? [y/N] " "$PATH_PROFILE"
-        read -r ADD_LOCAL_BIN_PATH
-        if [[ "$ADD_LOCAL_BIN_PATH" =~ ^[Yy]$ ]]; then
-            if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$PATH_PROFILE" 2>/dev/null; then
-                {
-                    echo
-                    echo "# Added by Nine desktop integration"
-                    echo 'export PATH="$HOME/.local/bin:$PATH"'
-                } >> "$PATH_PROFILE"
-                PATH_ADDED_BY_NINE=true
-                echo "✓ Added $USER_BIN_DIR to $PATH_PROFILE"
-            fi
-            echo "Run 'source $PATH_PROFILE' or open a new terminal to use the command."
-        else
-            echo "Skipped PATH update. Invoke the tool through:"
-            echo "  $USER_BIN_DIR/nine-tool"
-        fi
-        ;;
-esac
 
 echo ""
 

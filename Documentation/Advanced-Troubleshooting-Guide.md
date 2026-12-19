@@ -21,7 +21,7 @@
 This guide is for advanced troubleshooting, usually while working with the Nine
 development team. Use the following guides for normal user operations:
 
-- [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md)
+- [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md)
 - [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
 
 This guide covers advanced troubleshooting for supported Linux and Windows
@@ -103,7 +103,7 @@ Options after the command name are passed directly to the selected script.
 The installer copies the AppImage to `~/Applications/Nine/`, copies the utility
 scripts to `~/Applications/Nine/Utilities/`, and creates the launcher entry.
 For prerequisites and removal options, see the
-[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md).
+[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md).
 
 ### Remove
 
@@ -215,7 +215,7 @@ slow runs rather than a single cold-start result.
 ### FUSE, AppArmor, or Sandbox Failure
 
 Use the
-[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md#linux)
+[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#linux)
 for:
 
 - Missing FUSE2
@@ -306,7 +306,7 @@ For Windows:
 - Delete the executable for the portable build, then separately review the data
   under `%APPDATA%\Nine`.
 - Follow the
-  [Windows troubleshooting section](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md#windows-troubleshooting)
+  [Windows troubleshooting section](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#windows-troubleshooting)
   for SmartScreen, Defender, portable extraction, and data-location guidance.
 - Use the
   [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)

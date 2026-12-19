@@ -218,7 +218,7 @@ if [ "$ADD_WINDOWS" -eq 1 ]; then
         zip -qr "$WINDOWS_ARCHIVE" \
             Documentation \
             Install \
-            Install-Guide.md \
+            Installation-Guide.md \
             -x 'Install/*.AppImage' \
                'Install/Utilities/*.sh'
     )
@@ -265,7 +265,7 @@ cp -a "$SCRIPT_DIR/4-Nine/Utilities/." "$RELEASE_DIR/Install/Utilities/"
 rm -rf "$RELEASE_DIR/Install/Utilities/tests"
 rm -f "$RELEASE_DIR/Install/Utilities/nine-tool.sh.bak"
 cp -f "$LINUX_APPIMAGE" "$RELEASE_DIR/Install/"
-cp -f "$SCRIPT_DIR/Documentation/Install-Guide.md" "$RELEASE_DIR/Install-Guide.md"
+cp -f "$SCRIPT_DIR/Documentation/Installation-Guide.md" "$RELEASE_DIR/Installation-Guide.md"
 cp -f "$SCRIPT_DIR/4-Nine/Utilities/nine-tool.sh" "$RELEASE_DIR/nine-tool.sh"
 chmod +x "$RELEASE_DIR/nine-tool.sh"
 
@@ -274,7 +274,7 @@ required_files=(
     "$RELEASE_DIR/Install/Utilities/nine-tool.sh"
     "$RELEASE_DIR/Install/Utilities/install-desktop-integration.sh"
     "$RELEASE_DIR/Install/Utilities/nine-removal.sh"
-    "$RELEASE_DIR/Install-Guide.md"
+    "$RELEASE_DIR/Installation-Guide.md"
 )
 for required_file in "${required_files[@]}"; do
     [ -f "$required_file" ] || die "Required release file is missing: $required_file"
@@ -302,7 +302,7 @@ log_step "Create Linux archive"
         --exclude='Install/*.exe' \
         Documentation \
         Install \
-        Install-Guide.md
+        Installation-Guide.md
 )
 
 echo -e "${GREEN}Generating release checksums...${NC}"

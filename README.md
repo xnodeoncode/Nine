@@ -67,7 +67,7 @@ Download the latest version of Nine, and earlier versions, from the [Releases](h
 ## Getting Started
 
 **New to Nine?**  
-Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md)**, then continue to the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** after Nine launches.
+Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md)**, then continue to the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** after Nine launches.
 
 ---
 
@@ -83,9 +83,9 @@ Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/m
 
 Nine. is distributed as an **AppImage** on Linux and a **self-contained, portable .exe** on Windows. No installation is required for either.  
 Nine is also distributed with an **install script** to automate the install and provide system integration on Linux, and a **Windows Installer** file to do the same on Windows.
-See the [Install Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md) for instructions on how to get started with Nine.
+See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md) for instructions on how to get started with Nine.
 
-See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md) for tested platforms, package requirements, and installation prerequisites.
+See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md) for tested platforms, package requirements, and installation prerequisites.
 
 ---
 

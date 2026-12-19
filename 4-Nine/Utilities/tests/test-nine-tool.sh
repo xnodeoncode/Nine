@@ -62,6 +62,17 @@ assert_output \
     "$HOME/nine" "$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage"
 
 assert_output \
+    "START:$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage" \
+    "$HOME/nine" 1.2.2
+
+if "$HOME/nine" 1.2.1 >"$TEST_ROOT/missing.out" 2>&1; then
+    echo "Missing installed version unexpectedly succeeded"
+    exit 1
+fi
+grep -q "Nine 1.2.1 was not found in $HOME/Applications/Nine." \
+    "$TEST_ROOT/missing.out"
+
+assert_output \
     "Repairing integration for: $HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage
 REPAIR:$HOME/Applications/Nine/Nine-1.2.2-x86_64.AppImage" \
     "$HOME/Applications/Nine/Utilities/nine-tool.sh" repair 1.2.2

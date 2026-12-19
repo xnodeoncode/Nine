@@ -2,7 +2,7 @@
 
 **Application Version:** v1.2.2  
 **Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-19
 
 ## Contents
 
@@ -24,13 +24,16 @@
 Nine is a desktop application designed to operate on your computer. Information
 entered or captured through the application is stored locally on that computer.
 The current release does not use analytics, advertising, background telemetry, or
-crash-reporting services.
+crash-reporting services. It does create local diagnostic records for installation,
+validation, startup troubleshooting, and recovery; these records are stored on
+the user's computer and are not transmitted by Nine.
 
 - **Application data is stored locally.** Nine stores user-entered information
   primarily in a local database, with other application data in configuration,
   backup, document, or operating-system credential files.
-- **Offline operation.** The main application workflow does not require a network
-  connection.
+- **Offline application operation.** Once installed, the main Nine application
+  workflow does not require a network connection. The separate `nine-tool`
+  online install/validation workflow connects to GitHub when explicitly invoked.
 - **You are in control.** You decide what to enter, back up, export or delete.
 
 ## Information Stored
@@ -94,6 +97,17 @@ the data sent, the purpose of the connection, and the third-party provider invol
 
 ## Network Behavior and External Links
 
+### User-Initiated Online Installation
+
+When `nine-tool` is explicitly used for an online install or online validation,
+it connects to GitHub to request release metadata, the Linux archive, and its
+checksum. This downloads data to the user's computer; it does not upload
+application data, diagnostic logs, tenant information, or database contents.
+This is a user-initiated release download, not an application update check,
+usage report, or background telemetry request. GitHub receives the normal
+network information required to serve those requests, subject to GitHub's
+privacy practices.
+
 ### Local Web Server
 
 Nine runs a small web server on your computer. As with any local service, other
@@ -138,8 +152,25 @@ deleted data may remain in older backups until those backups are removed.
 
 ### Diagnostic Logging
 
-- When Nine is launched from a terminal, it may write operational and error
-  information to standard output. Nine does not upload that output.
+- Nine does write local operational diagnostics for installation and troubleshooting.
+  Examples include installation manifests, release-validation logs, terminal
+  startup output, and logs created by the optional diagnosis/verification tools.
+- Installation manifests record timestamps, Nine version paths, utility and
+  command status, FUSE2/AppArmor actions, and warning/error counts. They are
+  stored as `~/Applications/Nine/install-<timestamp>.manifest`.
+- Validation reports are stored as
+  `~/Downloads/nine-<version>-validation.log` and contain release, checksum,
+  file, syntax, and system-readiness results.
+- The startup diagnosis tool may write temporary output to
+  `/tmp/nine-startup.log`. Verification-tool logs are temporary unless the
+  user requests that they be retained.
+- These diagnostic records can include local file paths, operating-system
+  prerequisites, command output, and application error messages. They are not
+  designed to collect tenant records, database contents, encryption passwords,
+  or application usage analytics.
+- Nine does not upload these records. Review and redact logs before sharing them
+  for support, because diagnostic output can contain information specific to
+  the local computer.
 
 ### Data Sharing
 
@@ -160,8 +191,8 @@ but you decide how to use them. Good practice includes:
 
 ### Data Deletion
 
-To remove all Nine data from a computer, uninstall Nine and then delete its data folder as described in the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md). Deleting records inside Nine removes them from the database, and deleted records
-may still exist in older backups until you delete those too. For more information on how to completely remove Nine from your computer, refer to the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Install-Guide.md).
+To remove all Nine data from a computer, uninstall Nine and then delete its data folder as described in the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md). Deleting records inside Nine removes them from the database, and deleted records
+may still exist in older backups until you delete those too. For more information on how to completely remove Nine from your computer, refer to the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md).
 
 ## Third-Party Software
 
@@ -170,16 +201,19 @@ may still exist in older backups until you delete those too. For more informatio
 Nine includes third-party components that provide application functionality. See
 [Third-Party Licensing Notices](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Third-Party-Licensing-Notices.md),
 or the **Third-Party Licenses** page in the application, for the component list and
-licenses. Nine does not enable telemetry or data collection from these components
-merely by including them.
+licenses. Nine does not enable analytics transmission or background telemetry
+merely by including them. Components may write local operational logs or
+diagnostic output as described above.
 
 ## Changes to This Statement
 
 ### Future Changes
 
-If a future version of Nine changes how it handles information, for example by adding an optional feature that connects
-to the internet, this statement will be updated and the version at the top will change. The statement installed with the
-application describes the version you are running.
+If a future version of Nine changes how it handles information—for example, by
+adding an in-application network feature or changing what the installer sends or
+receives—this statement will be updated and the version at the top will change.
+The statement installed with the application describes the version you are
+running.
 
 ## Contact
 
