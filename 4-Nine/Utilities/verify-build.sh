@@ -1,4 +1,5 @@
 #!/bin/bash
+# NINE_TOOLSET_VERSION=1.2.2
 #
 # Nine Build Verification
 # Runs the packaged Linux AppImage and checks the behavior that matters after every build:

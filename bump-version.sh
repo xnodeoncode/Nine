@@ -132,6 +132,14 @@ sed -i "s|<AssemblyVersion>$CURRENT_VERSION.0</AssemblyVersion>|<AssemblyVersion
 sed -i "s|<FileVersion>$CURRENT_VERSION.0</FileVersion>|<FileVersion>$NEW_VERSION.0</FileVersion>|g" "$CSPROJ_FILE"
 sed -i "s|<InformationalVersion>$CURRENT_VERSION</InformationalVersion>|<InformationalVersion>$NEW_VERSION</InformationalVersion>|g" "$CSPROJ_FILE"
 
+# Keep all release utility scripts synchronized with the application version.
+for utility_file in 4-Nine/Utilities/*.sh 4-Nine/Utilities/*.ps1; do
+    [ -f "$utility_file" ] || continue
+    if grep -q 'NINE_TOOLSET_VERSION=' "$utility_file"; then
+        sed -i "s|NINE_TOOLSET_VERSION=[0-9.]*|NINE_TOOLSET_VERSION=$NEW_VERSION|" "$utility_file"
+    fi
+done
+
 # Update appsettings.json
 echo -e "${YELLOW}📝 Updating $APPSETTINGS_FILE...${NC}"
 sed -i "s|\"Version\": \"$CURRENT_VERSION\"|\"Version\": \"$NEW_VERSION\"|g" "$APPSETTINGS_FILE"

@@ -1,4 +1,5 @@
 <#
+# NINE_TOOLSET_VERSION=1.2.2
 .SYNOPSIS
     Nine install helper (Windows). PLACEHOLDER, not implemented yet.
 

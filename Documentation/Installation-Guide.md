@@ -301,6 +301,12 @@ The desktop integration script makes the following changes:
 8. Records installed paths and system-level installation actions in
    `~/Applications/Nine/install-<timestamp>.manifest`.
 
+The utility scripts are installed as a synchronized toolset. Their version
+matches the application release that provided them. Installing an older Nine
+AppImage does not downgrade a newer installed toolset; the AppImage version and
+active desktop target may change, while the utilities remain at the newest
+version available.
+
 Validation does make changes to your system.
 File copy and script registration steps begin only after the user answers `y` to the
 post-validation install prompt or starts the installation directly.

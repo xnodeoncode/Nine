@@ -1,4 +1,5 @@
 <#
+# NINE_TOOLSET_VERSION=1.2.2
 .SYNOPSIS
     Nine Tool (Windows). One entry point for the Nine install and clean-up scripts.
 

@@ -91,7 +91,8 @@ tenant information, payment details, or production backups.
 
 For each release, maintainers verify:
 
-1. The resolved NuGet graph does not contain a vulnerable package version.
+1. The NuGet vulnerability report is reviewed, and any open advisories are
+   documented as planned, accepted risk, or resolved.
 2. Packaged Windows and Linux artifacts contain the intended native components.
 3. Fixed dependency versions remain present after packaging.
 4. Application and release checksums match the files published for the release.

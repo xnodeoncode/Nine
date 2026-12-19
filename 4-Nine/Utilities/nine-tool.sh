@@ -1,4 +1,5 @@
 #!/bin/bash
+# NINE_TOOLSET_VERSION=1.2.2
 #
 # Nine Tool
 # One entry point for the Nine install and removal scripts.
@@ -198,6 +199,13 @@ supports_online_install() {
     [ "$(printf '%s\n%s\n' "1.2.0" "$version" | sort -V | head -n 1)" = "1.2.0" ]
 }
 
+read_toolset_version() {
+    local script_path="$1"
+    local version
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
+    echo "${version:-0}"
+}
+
 install_online_release() {
     local requested_version="${1:-}"
     local temporary_dir release_json tag version archive_name archive_path
@@ -292,8 +300,9 @@ install_online_release() {
     fi
 
     echo "Verified Nine $version release archive."
+    prepare_toolset_restore "$temporary_dir/toolset-backup"
     bash "$installer_path" "$appimage_path"
-    restore_current_tool
+    restore_current_tool "$temporary_dir/toolset-backup"
 }
 
 install_latest_release() {
@@ -336,20 +345,44 @@ install_local_release() {
     done
 
     echo "Installing local Nine $version release from: $release_dir"
+    local toolset_backup
+    toolset_backup="$(mktemp -d)"
+    prepare_toolset_restore "$toolset_backup"
     bash "$installer_path" "$appimage_path"
-    restore_current_tool
+    restore_current_tool "$toolset_backup"
+    rm -rf -- "$toolset_backup"
+}
+
+prepare_toolset_restore() {
+    local backup_dir="$1"
+    local installed_dir="$DEFAULT_APPIMAGE_DIR/Utilities"
+    mkdir -p "$backup_dir"
+    if [ -d "$installed_dir" ]; then
+        cp -a "$installed_dir/." "$backup_dir/"
+    fi
 }
 
 restore_current_tool() {
-    local installed_tool="$DEFAULT_APPIMAGE_DIR/Utilities/nine-tool.sh"
-    local source_tool
-    source_tool="$(readlink -f "$0")"
+    local backup_dir="${1:-}"
+    local source_dir source_file installed_dir installed_file
+    source_dir="$(dirname "$(readlink -f "$0")")"
+    installed_dir="$DEFAULT_APPIMAGE_DIR/Utilities"
+    mkdir -p "$installed_dir"
 
-    if [ -f "$source_tool" ]; then
-        mkdir -p "$(dirname "$installed_tool")"
-        cp -f "$source_tool" "$installed_tool"
-        chmod +x "$installed_tool"
+    if [ -n "$backup_dir" ] &&
+       [ "$(printf '%s\n%s\n' "$(read_toolset_version "$backup_dir/nine-tool.sh")" "$(read_toolset_version "$source_dir/nine-tool.sh")" | sort -V | tail -n 1)" = "$(read_toolset_version "$backup_dir/nine-tool.sh")" ]; then
+        source_dir="$backup_dir"
     fi
+
+    for source_file in "$source_dir"/*.sh "$source_dir"/*.ps1; do
+        [ -f "$source_file" ] || continue
+        installed_file="$installed_dir/$(basename "$source_file")"
+        cp -f "$source_file" "$installed_file"
+        if [[ "$installed_file" == *.sh ]]; then
+            chmod +x "$installed_file"
+        fi
+    done
+    return 0
 }
 
 validate_release() {
@@ -561,6 +594,10 @@ validate_release() {
     local missing=0 required_count=0
     local -a missing_files=()
     echo "Validation results:"
+    echo "  Toolset: $(read_toolset_version "$utility_dir/nine-tool.sh")"
+    local installed_toolset
+    installed_toolset="$(read_toolset_version "$DEFAULT_APPIMAGE_DIR/Utilities/nine-tool.sh")"
+    echo "  Installed toolset: $installed_toolset"
     for required in \
         "$appimage_path" \
         "$installer_path" \
@@ -666,6 +703,7 @@ show_status() {
     echo "Nine Installation Status"
     echo "========================"
     echo "Manifest: $manifest"
+    awk -F= '$1=="ACTIVE_TOOLSET_VERSION"{print "Toolset: " $2; exit}' "$manifest"
     echo
 
     installed_on="$(awk -F= '$1=="INSTALLED_ON"{sub($1"=",""); print; exit}' "$manifest")"

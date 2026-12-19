@@ -1,4 +1,5 @@
 #!/bin/bash
+# NINE_TOOLSET_VERSION=1.2.2
 #
 # Nine Desktop Integration Installer
 # Adds Nine to the application launcher for the Nine Property Management AppImage:
@@ -92,6 +93,21 @@ USER_BIN_DIR="$HOME/.local/bin"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 mkdir -p "$APP_INSTALL_DIR" "$UTILITIES_DIR" "$USER_BIN_DIR"
 
+read_toolset_version() {
+    local script_path="$1"
+    local version
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
+    echo "${version:-0}"
+}
+
+INCOMING_TOOLSET_VERSION="$(read_toolset_version "$SCRIPT_DIR/nine-tool.sh")"
+INSTALLED_TOOLSET_VERSION="$(read_toolset_version "$UTILITIES_DIR/nine-tool.sh")"
+UPDATE_TOOLSET=true
+if [ "$INCOMING_TOOLSET_VERSION" != "$INSTALLED_TOOLSET_VERSION" ] &&
+   [ "$(printf '%s\n%s\n' "$INCOMING_TOOLSET_VERSION" "$INSTALLED_TOOLSET_VERSION" | sort -V | head -n 1)" = "$INCOMING_TOOLSET_VERSION" ]; then
+    UPDATE_TOOLSET=false
+fi
+
 copy_script() {
     local source_file="$1"
     local name target_file
@@ -110,9 +126,14 @@ copy_script() {
     fi
 }
 
-for source_file in "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.ps1; do
-    [ -f "$source_file" ] && copy_script "$source_file"
-done
+if [ "$UPDATE_TOOLSET" = "true" ]; then
+    echo "Installing toolset $INCOMING_TOOLSET_VERSION."
+    for source_file in "$SCRIPT_DIR"/*.sh "$SCRIPT_DIR"/*.ps1; do
+        [ -f "$source_file" ] && copy_script "$source_file"
+    done
+else
+    echo "Keeping installed toolset $INSTALLED_TOOLSET_VERSION (incoming $INCOMING_TOOLSET_VERSION)."
+fi
 
 for expected_script in \
     diagnose-startup.sh \
@@ -511,6 +532,8 @@ UTILITY_INSTALL_DESKTOP=$([ -x "$UTILITIES_DIR/install-desktop-integration.sh" ]
 UTILITY_REMOVAL=$([ -x "$UTILITIES_DIR/nine-removal.sh" ] && echo executable || echo missing)
 UTILITY_TOOL=$([ -x "$UTILITIES_DIR/nine-tool.sh" ] && echo executable || echo missing)
 UTILITY_VERIFY_BUILD=$([ -x "$UTILITIES_DIR/verify-build.sh" ] && echo executable || echo missing)
+INCOMING_TOOLSET_VERSION=$INCOMING_TOOLSET_VERSION
+ACTIVE_TOOLSET_VERSION=$(read_toolset_version "$UTILITIES_DIR/nine-tool.sh")
 DESKTOP_ENTRY=$([ -f "$HOME/.local/share/applications/nine.desktop" ] && echo present || echo missing)
 ICON_ENTRY=$([ -f "$HOME/.local/share/icons/hicolor/512x512/apps/nine.png" ] && echo present || echo missing)
 COMMAND_NINE=$([ -L "$USER_BIN_DIR/nine" ] && echo present || echo missing)
