@@ -71,6 +71,8 @@ bash "$SCRIPT_DIR/nine-tool.sh" validate --latest --ci-mode \
 
 grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/validate.out"
 [ -f "$TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" ]
+grep -q "Validation log: $TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" \
+    "$TEST_ROOT/validate.out"
 grep -q "nine-9.9.9-validation.log saved to: $TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" \
     "$TEST_ROOT/validate.out"
 grep -q "Overall: READY TO INSTALL" \

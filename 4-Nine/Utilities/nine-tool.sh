@@ -407,7 +407,7 @@ validate_release() {
     exec 3>&1
     exec > >(tee -a "$validation_capture" >&3) 2>&1
 
-    echo "Validation log: $validation_log"
+    echo "Validation log capture started: $validation_log"
 
     if [ "$source" = "--latest" ] ||
        [[ "$source" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
@@ -448,6 +448,7 @@ validate_release() {
         if [ "$final_validation_log" != "$validation_log" ]; then
             ln -f "$validation_capture" "$final_validation_log"
             validation_log="$final_validation_log"
+            echo "Validation log: $validation_log"
         fi
         checksum_path="$(dirname "$archive_path")/CHECKSUMS.sha256"
         [ -f "$checksum_path" ] ||
@@ -475,6 +476,7 @@ validate_release() {
         if [ "$final_validation_log" != "$validation_log" ]; then
             ln -f "$validation_capture" "$final_validation_log"
             validation_log="$final_validation_log"
+            echo "Validation log: $validation_log"
         fi
     elif [ "$source" = "--latest" ]; then
         if ! command -v curl >/dev/null 2>&1 &&
@@ -502,6 +504,7 @@ validate_release() {
         if [ "$final_validation_log" != "$validation_log" ]; then
             ln -f "$validation_capture" "$final_validation_log"
             validation_log="$final_validation_log"
+            echo "Validation log: $validation_log"
         fi
         archive_name="Nine-${version}-Linux-x86_64.tar.gz"
         archive_path="$temporary_dir/$archive_name"
@@ -535,6 +538,7 @@ validate_release() {
         if [ "$final_validation_log" != "$validation_log" ]; then
             ln -f "$validation_capture" "$final_validation_log"
             validation_log="$final_validation_log"
+            echo "Validation log: $validation_log"
         fi
         archive_name="Nine-${version}-Linux-x86_64.tar.gz"
         archive_path="$temporary_dir/$archive_name"
