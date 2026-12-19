@@ -233,7 +233,7 @@ if [ "$ADD_WINDOWS" -eq 1 ]; then
         zip -qr "$WINDOWS_ARCHIVE" \
             Documentation \
             Install \
-            Installation-Guide.md \
+            Quick-Start-Guide.md \
             -x 'Install/*.AppImage' \
                'Install/Utilities/*.sh'
     )
@@ -281,7 +281,7 @@ rm -rf "$RELEASE_DIR/Install/Utilities/tests"
 rm -f "$RELEASE_DIR/Install/Utilities/nine-tool.sh.bak"
 cp -f "$LINUX_APPIMAGE" "$RELEASE_DIR/Install/"
 chmod 0644 "$RELEASE_DIR/Install/$(basename "$LINUX_APPIMAGE")"
-cp -f "$SCRIPT_DIR/Documentation/Installation-Guide.md" "$RELEASE_DIR/Installation-Guide.md"
+cp -f "$SCRIPT_DIR/Documentation/Quick-Start-Guide.md" "$RELEASE_DIR/Quick-Start-Guide.md"
 cp -f "$SCRIPT_DIR/4-Nine/Utilities/nine-tool.sh" "$RELEASE_DIR/nine-tool.sh"
 chmod 0644 "$RELEASE_DIR/nine-tool.sh"
 find "$RELEASE_DIR/Install/Utilities" -maxdepth 1 -type f -name '*.sh' \
@@ -292,7 +292,7 @@ required_files=(
     "$RELEASE_DIR/Install/Utilities/nine-tool.sh"
     "$RELEASE_DIR/Install/Utilities/install-desktop-integration.sh"
     "$RELEASE_DIR/Install/Utilities/nine-removal.sh"
-    "$RELEASE_DIR/Installation-Guide.md"
+    "$RELEASE_DIR/Quick-Start-Guide.md"
 )
 for required_file in "${required_files[@]}"; do
     [ -f "$required_file" ] || die "Required release file is missing: $required_file"
@@ -320,7 +320,7 @@ log_step "Create Linux archive"
         --exclude='Install/*.exe' \
         Documentation \
         Install \
-        Installation-Guide.md
+        Quick-Start-Guide.md
 )
 
 echo -e "${GREEN}Generating release checksums...${NC}"
