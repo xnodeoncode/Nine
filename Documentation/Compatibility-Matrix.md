@@ -33,7 +33,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes | Status        | Download                                                               |
 | ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ---------------- | ------------- | ---------------------------------------------------------------------- |
-| 2026-12-18   | Nine    | **1.2.2**   | v1.2.0          | 10.0.16  | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.2)     |
+| 2026-12-18   | Nine    | **1.2.2**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.2)     |
 | 2026-11-26   | Nine    | 1.2.1       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
 | 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols  | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
 | 2026-04-04   | Nine    | 1.1.0       | v1.1.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Auto (EF migrations) | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)     |
@@ -76,7 +76,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 | Component           | Current Version | Purpose         | Upgrade Notes                                  |
 | ------------------- | --------------- | --------------- | ---------------------------------------------- |
 | **SQLite**          | 3.53.4.1-pre1   | Database engine | Via `SQLitePCLRaw.lib.e_sqlite3`               |
-| **EF Core**         | 10.0.16         | ORM             | Breaking changes uncommon in minor versions    |
+| **EF Core**         | 10.0.1          | ORM             | Breaking changes uncommon in minor versions    |
 | **Database Schema** | v1.2.0 (Nine)   | Data structure  | Tracks with app version MAJOR.MINOR milestones |
 
 ### UI & Front-end

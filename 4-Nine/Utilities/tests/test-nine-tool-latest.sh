@@ -20,15 +20,20 @@ build_release() {
     rm -rf -- "$repo_dir"
     mkdir -p "$repo_dir/Install/Utilities" "$release_dir"
     printf '#!/bin/bash\ntrue\n' > "$repo_dir/Install/Nine-${version}-x86_64.AppImage"
-    chmod +x "$repo_dir/Install/Nine-${version}-x86_64.AppImage"
+    chmod 0644 "$repo_dir/Install/Nine-${version}-x86_64.AppImage"
     cat > "$repo_dir/Install/Utilities/install-desktop-integration.sh" <<'EOF'
 #!/bin/bash
 printf 'INSTALLED:%s\n' "$1" > "$HOME/nine-bootstrap-test.txt"
+mkdir -p "$HOME/Applications/Nine/Utilities"
+cp "$1" "$HOME/Applications/Nine/$(basename "$1")"
+cp "$(dirname "$0")"/*.sh "$HOME/Applications/Nine/Utilities/"
+chmod +x "$HOME/Applications/Nine/"*.AppImage \
+    "$HOME/Applications/Nine/Utilities/"*.sh
 EOF
-    chmod +x "$repo_dir/Install/Utilities/install-desktop-integration.sh"
+    chmod 0644 "$repo_dir/Install/Utilities/install-desktop-integration.sh"
     for utility in nine-removal.sh nine-tool.sh verify-build.sh; do
         printf '#!/bin/bash\ntrue\n' > "$repo_dir/Install/Utilities/$utility"
-        chmod +x "$repo_dir/Install/Utilities/$utility"
+        chmod 0644 "$repo_dir/Install/Utilities/$utility"
     done
     tar -C "$repo_dir" -czf "$archive" .
 
@@ -71,6 +76,28 @@ grep -q "nine-9.9.9-validation.log saved to: $TEST_ROOT/home/Downloads/nine-9.9.
 grep -q "Overall: READY TO INSTALL" \
     "$TEST_ROOT/home/Downloads/nine-9.9.9-validation.log"
 [ ! -d "$TEST_ROOT/home/Applications/Nine" ]
+
+if HOME="$TEST_ROOT/home" \
+   bash "$SCRIPT_DIR/nine-tool.sh" validate \
+   "$TEST_ROOT/repo/Install/Nine-9.9.9-x86_64.AppImage" --ci-mode \
+   >"$TEST_ROOT/appimage-input.out" 2>&1; then
+    echo "Individual AppImage unexpectedly validated"
+    exit 1
+fi
+grep -q "not an individual file" "$TEST_ROOT/appimage-input.out"
+
+chmod 0644 "$TEST_ROOT/repo/Install/Utilities/nine-tool.sh"
+(cd "$TEST_ROOT/repo/Install" &&
+    find . -type f ! -name CHECKSUMS.sha256 -print0 |
+        sort -z |
+        xargs -0 sha256sum > CHECKSUMS.sha256)
+HOME="$TEST_ROOT/home" \
+bash "$SCRIPT_DIR/nine-tool.sh" validate "$TEST_ROOT/repo" --ci-mode \
+    >"$TEST_ROOT/not-executable.out" 2>&1
+grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/not-executable.out"
+HOME="$TEST_ROOT/home" \
+bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
+[ -x "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh" ]
 
 HOME="$TEST_ROOT/home" \
 NINE_GITHUB_RELEASES_API="http://127.0.0.1:$SERVER_PORT/latest" \

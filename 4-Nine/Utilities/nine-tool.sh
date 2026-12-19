@@ -293,6 +293,7 @@ install_online_release() {
 
     echo "Verified Nine $version release archive."
     bash "$installer_path" "$appimage_path"
+    restore_current_tool
 }
 
 install_latest_release() {
@@ -336,6 +337,19 @@ install_local_release() {
 
     echo "Installing local Nine $version release from: $release_dir"
     bash "$installer_path" "$appimage_path"
+    restore_current_tool
+}
+
+restore_current_tool() {
+    local installed_tool="$DEFAULT_APPIMAGE_DIR/Utilities/nine-tool.sh"
+    local source_tool
+    source_tool="$(readlink -f "$0")"
+
+    if [ -f "$source_tool" ]; then
+        mkdir -p "$(dirname "$installed_tool")"
+        cp -f "$source_tool" "$installed_tool"
+        chmod +x "$installed_tool"
+    fi
 }
 
 validate_release() {
@@ -379,6 +393,18 @@ validate_release() {
     ' RETURN
 
     if [ -f "$source" ]; then
+        case "$(basename "$source")" in
+            Nine-*-Linux-x86_64.tar.gz)
+                ;;
+            *)
+                echo -e "${RED}Validation accepts a Linux release archive or extracted release directory, not an individual file.${NC}" >&2
+                echo "Use:" >&2
+                echo "  $0 validate /path/to/Nine-<version>-Linux-x86_64.tar.gz" >&2
+                echo "or:" >&2
+                echo "  $0 validate /path/to/Nine-<version>-x86_64" >&2
+                return 1
+                ;;
+        esac
         archive_path="$source"
         local_source=1
         version="$(
@@ -586,7 +612,14 @@ validate_release() {
         return 1
     fi
 
-    if ! "$appimage_path" --appimage-version >/dev/null 2>&1; then
+    local appimage_check="$appimage_path"
+    if [ ! -x "$appimage_check" ]; then
+        appimage_check="$temporary_dir/Nine-validation-AppImage"
+        cp "$appimage_path" "$appimage_check"
+        chmod +x "$appimage_check"
+    fi
+
+    if ! "$appimage_check" --appimage-version >/dev/null 2>&1; then
         echo -e "${RED}The AppImage could not start its runtime check: $appimage_path${NC}" >&2
         if ! command -v ldconfig >/dev/null 2>&1 ||
            ! ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then

@@ -124,6 +124,12 @@ for expected_script in \
         INSTALL_SUCCESS=false
         INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
         echo -e "${RED}Error: expected recovery utility $expected_script is unavailable.${NC}" >&2
+    elif ! chmod +x "$UTILITIES_DIR/$expected_script"; then
+        INSTALL_SUCCESS=false
+        INSTALL_ERRORS=$((INSTALL_ERRORS + 1))
+        echo -e "${RED}Error: could not make recovery utility $expected_script executable.${NC}" >&2
+    elif [ -x "$UTILITIES_DIR/$expected_script" ]; then
+        echo "✓ Made $expected_script executable"
     fi
 done
 if [ ! -f "$UTILITIES_DIR/nine-tool.sh" ]; then
@@ -500,11 +506,11 @@ USER_BIN_DIR=$USER_BIN_DIR
 PATH_PROFILE=$PATH_PROFILE
 PATH_ADDED_BY_NINE=$PATH_ADDED_BY_NINE
 COMMAND_FILES=$USER_BIN_DIR/nine-tool,$USER_BIN_DIR/nine-tool.sh,$USER_BIN_DIR/nine
-UTILITY_DIAGNOSE_STARTUP=$([ -f "$UTILITIES_DIR/diagnose-startup.sh" ] && echo present || echo missing)
-UTILITY_INSTALL_DESKTOP=$([ -f "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo present || echo missing)
-UTILITY_REMOVAL=$([ -f "$UTILITIES_DIR/nine-removal.sh" ] && echo present || echo missing)
-UTILITY_TOOL=$([ -f "$UTILITIES_DIR/nine-tool.sh" ] && echo present || echo missing)
-UTILITY_VERIFY_BUILD=$([ -f "$UTILITIES_DIR/verify-build.sh" ] && echo present || echo missing)
+UTILITY_DIAGNOSE_STARTUP=$([ -x "$UTILITIES_DIR/diagnose-startup.sh" ] && echo executable || echo missing)
+UTILITY_INSTALL_DESKTOP=$([ -x "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo executable || echo missing)
+UTILITY_REMOVAL=$([ -x "$UTILITIES_DIR/nine-removal.sh" ] && echo executable || echo missing)
+UTILITY_TOOL=$([ -x "$UTILITIES_DIR/nine-tool.sh" ] && echo executable || echo missing)
+UTILITY_VERIFY_BUILD=$([ -x "$UTILITIES_DIR/verify-build.sh" ] && echo executable || echo missing)
 DESKTOP_ENTRY=$([ -f "$HOME/.local/share/applications/nine.desktop" ] && echo present || echo missing)
 ICON_ENTRY=$([ -f "$HOME/.local/share/icons/hicolor/512x512/apps/nine.png" ] && echo present || echo missing)
 COMMAND_NINE=$([ -L "$USER_BIN_DIR/nine" ] && echo present || echo missing)
@@ -523,11 +529,11 @@ mv -f "$MANIFEST_TEMP" "$MANIFEST_FILE"
 
 echo
 echo "Integration validation:"
-printf '  %-32s %s\n' "diagnose-startup.sh" "$([ -f "$UTILITIES_DIR/diagnose-startup.sh" ] && echo OK || echo MISSING)"
-printf '  %-32s %s\n' "install-desktop-integration.sh" "$([ -f "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo OK || echo MISSING)"
-printf '  %-32s %s\n' "nine-removal.sh" "$([ -f "$UTILITIES_DIR/nine-removal.sh" ] && echo OK || echo MISSING)"
-printf '  %-32s %s\n' "nine-tool.sh" "$([ -f "$UTILITIES_DIR/nine-tool.sh" ] && echo OK || echo MISSING)"
-printf '  %-32s %s\n' "verify-build.sh" "$([ -f "$UTILITIES_DIR/verify-build.sh" ] && echo OK || echo MISSING)"
+printf '  %-32s %s\n' "diagnose-startup.sh" "$([ -x "$UTILITIES_DIR/diagnose-startup.sh" ] && echo EXECUTABLE || echo MISSING/NOT-EXECUTABLE)"
+printf '  %-32s %s\n' "install-desktop-integration.sh" "$([ -x "$UTILITIES_DIR/install-desktop-integration.sh" ] && echo EXECUTABLE || echo MISSING/NOT-EXECUTABLE)"
+printf '  %-32s %s\n' "nine-removal.sh" "$([ -x "$UTILITIES_DIR/nine-removal.sh" ] && echo EXECUTABLE || echo MISSING/NOT-EXECUTABLE)"
+printf '  %-32s %s\n' "nine-tool.sh" "$([ -x "$UTILITIES_DIR/nine-tool.sh" ] && echo EXECUTABLE || echo MISSING/NOT-EXECUTABLE)"
+printf '  %-32s %s\n' "verify-build.sh" "$([ -x "$UTILITIES_DIR/verify-build.sh" ] && echo EXECUTABLE || echo MISSING/NOT-EXECUTABLE)"
 printf '  %-32s %s\n' "nine command" "$([ -L "$USER_BIN_DIR/nine" ] && echo OK || echo MISSING)"
 printf '  %-32s %s\n' "nine-tool command" "$([ -L "$USER_BIN_DIR/nine-tool" ] && echo OK || echo MISSING)"
 printf '  %-32s %s\n' "desktop entry" "$([ -f "$HOME/.local/share/applications/nine.desktop" ] && echo OK || echo MISSING)"

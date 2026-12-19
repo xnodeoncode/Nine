@@ -7,6 +7,7 @@
 ## Contents
 
 - [Current Status](#current-status)
+- [Planned Remediation](#planned-remediation)
 - [Resolved Advisories](#resolved-advisories)
 - [User Actions](#user-actions)
 - [Reporting a Vulnerability](#reporting-a-vulnerability)
@@ -16,10 +17,11 @@
 ## Current Status
 
 Nine v1.2.2 includes the dependency updates listed in this advisory. The
-current NuGet dependency graph contains the patched package versions and passes
-the NuGet vulnerability audit, build, and test verification. The Electron/npm
-build dependency graph is reviewed separately as part of desktop-runtime
-release planning.
+current release retains the previously tested Microsoft 10.0.1 package graph.
+Build and test verification passes, but the package graph contains known NuGet
+advisories whose coordinated fixes are deferred to a later release. The
+Electron/npm build dependency graph is also reviewed separately as part of
+desktop-runtime release planning.
 
 When a dependency advisory affects Nine, the project:
 
@@ -30,13 +32,20 @@ When a dependency advisory affects Nine, the project:
 4. Confirms the resolved dependency in packaged release artifacts.
 5. Publishes the affected and fixed Nine versions here.
 
+## Planned Remediation
+
+| Advisory | Severity | Affected dependency | Planned fixed dependency | Planned Nine release | Status |
+| --- | --- | --- | --- | --- | --- |
+| [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) | Moderate | Identity packages 10.0.0-10.0.15 | Identity packages 10.0.16 | After v1.2.2 | Planned |
+| [GHSA-fq9x-gv3c-8fxr](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr) | High | `Microsoft.Extensions.Identity.Core` 10.0.0-10.0.15 | `Microsoft.Extensions.Identity.Core` 10.0.16 | After v1.2.2 | Planned |
+| [GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53) | High | `Microsoft.Extensions.Validation` 10.0.0-10.0.15 | `Microsoft.Extensions.Validation` 10.0.16 | After v1.2.2 | Planned |
+
+These remediations are planned for a future release.
+
 ## Resolved Advisories
 
 | Advisory | Component | Affected dependency | Fixed dependency | Affected Nine | Fixed Nine | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) | ASP.NET Core Identity | Identity packages 10.0.0-10.0.15 | Identity packages 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
-| [GHSA-fq9x-gv3c-8fxr](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr) | ASP.NET Core Identity | `Microsoft.Extensions.Identity.Core` 10.0.0-10.0.15 | `Microsoft.Extensions.Identity.Core` 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
-| [GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53) | ASP.NET Core validation | `Microsoft.Extensions.Validation` 10.0.0-10.0.15 | `Microsoft.Extensions.Validation` 10.0.16 | v1.2.2 pre-release dependency graph | v1.2.2 | Resolved |
 | [GHSA-334f-vvp4-7g6p](https://github.com/advisories/GHSA-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.2 | v1.2.2 | Resolved |
 | [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1 | Before v1.2.1 | v1.2.1 and later | Resolved |
 

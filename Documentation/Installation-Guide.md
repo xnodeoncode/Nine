@@ -240,17 +240,13 @@ tar -xzf ~/Downloads/Nine-<app-version>-Linux-x86_64.tar.gz -C ~/Downloads/Nine-
 
 # navigate to the install directory
 cd ~/Downloads/Nine-<app-version>-x86_64/Install/Utilities
-
-# make all scripts and the appimage executable
-chmod +x *.sh
-chmod +x ../Nine-<app-version>-x86_64.AppImage
 ```
 
 Validate the extracted release:
 
 ```bash
 # If using the commands above, validate the extracted release folder.
-./nine-tool.sh validate ~/Downloads/Nine-<app-version>-x86_64
+bash ./nine-tool.sh validate ~/Downloads/Nine-<app-version>-x86_64
 ```
 
 Validation checks release contents and system readiness, then prompts:
@@ -262,7 +258,7 @@ Install now? [y/N]
 To install directly without a validation prompt:
 
 ```bash
-./nine-tool.sh install --local ~/Downloads/Nine-<app-version>-x86_64
+bash ./nine-tool.sh install --local ~/Downloads/Nine-<app-version>-x86_64
 ```
 
 To run without desktop integration, launch the AppImage directly:
@@ -278,6 +274,12 @@ chmod +x Install/Nine-<app-version>-x86_64.AppImage
 # run the application
 ./Install/Nine-<app-version>-x86_64.AppImage
 ```
+
+Files in the downloaded archive are intentionally not executable by default.
+When installation is selected, Nine copies the files into
+`~/Applications/Nine/` and grants execute permission to the installed
+utilities and AppImage. The direct-run method explicitly grants permission to
+the AppImage because the user chose to execute it without installation.
 
 ### Desktop Integration
 

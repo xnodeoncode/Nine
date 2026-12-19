@@ -142,6 +142,11 @@ The generated Electron `package.json` explicitly approves only the Electron and
 electron-winstaller install scripts required for packaging. Other dependency
 install scripts remain blocked by npm's default policy.
 
+Nine explicitly initializes `SQLite3Provider_e_sqlcipher` before EF Core opens
+the database. This is required because EF Core's SQLite package also contributes
+the standard SQLite bundle; provider selection must not depend on package asset
+resolution order.
+
 ### 3. Start the Electron application
 
 ```bash

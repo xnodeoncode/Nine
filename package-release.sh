@@ -280,9 +280,12 @@ cp -a "$SCRIPT_DIR/4-Nine/Utilities/." "$RELEASE_DIR/Install/Utilities/"
 rm -rf "$RELEASE_DIR/Install/Utilities/tests"
 rm -f "$RELEASE_DIR/Install/Utilities/nine-tool.sh.bak"
 cp -f "$LINUX_APPIMAGE" "$RELEASE_DIR/Install/"
+chmod 0644 "$RELEASE_DIR/Install/$(basename "$LINUX_APPIMAGE")"
 cp -f "$SCRIPT_DIR/Documentation/Installation-Guide.md" "$RELEASE_DIR/Installation-Guide.md"
 cp -f "$SCRIPT_DIR/4-Nine/Utilities/nine-tool.sh" "$RELEASE_DIR/nine-tool.sh"
 chmod +x "$RELEASE_DIR/nine-tool.sh"
+find "$RELEASE_DIR/Install/Utilities" -maxdepth 1 -type f -name '*.sh' \
+    -exec chmod 0644 {} +
 
 required_files=(
     "$RELEASE_DIR/Install/Nine-$VERSION-x86_64.AppImage"
