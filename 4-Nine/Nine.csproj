@@ -114,12 +114,19 @@
     </PropertyGroup>
   </Target>
 
+  <Target Name="AllowElectronNpmScripts"
+          BeforeTargets="ElectronConfigureApp"
+          DependsOnTargets="ElectronCreatePackageJson">
+    <Exec Command="node -e &quot;const fs=require('fs');const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p,'utf8'));j.allowScripts={...(j.allowScripts||{}),electron:true,'electron-winstaller':true};fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');&quot; &quot;$(ElectronIntermediatePackageJson)&quot;" />
+  </Target>
+
   <!--
     After dotnet clean, the bin/ directory is deleted including the .electron folder and the
-    Electron binary. This target auto-restores the binary from the npm cache after every build.
+    Electron binary. npm should normally download it through Electron's approved postinstall.
+    This target remains as a deterministic offline fallback that restores the cached binary.
 
-    Linux/macOS: npm's allow-scripts policy and extract-zip failures prevent automatic download,
-    so the cache (~/.cache/electron) is used directly via unzip.
+    Linux/macOS: if the npm postinstall cannot download the binary, the cache
+    (~/.cache/electron) is used directly via unzip.
 
     Windows: the zip is located with an item glob in %LOCALAPPDATA%\electron\Cache and extracted
     with MSBuild's Unzip task. PowerShell is avoided because a Windows PowerShell 5.1 child

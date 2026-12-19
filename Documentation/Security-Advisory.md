@@ -16,8 +16,10 @@
 ## Current Status
 
 Nine v1.2.2 includes the dependency updates listed in this advisory. The
-current dependency graph contains the patched package versions and passes the
-vulnerability audit, build, and test verification.
+current NuGet dependency graph contains the patched package versions and passes
+the NuGet vulnerability audit, build, and test verification. The Electron/npm
+build dependency graph is reviewed separately as part of desktop-runtime
+release planning.
 
 When a dependency advisory affects Nine, the project:
 

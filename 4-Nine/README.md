@@ -138,6 +138,10 @@ dotnet build
 
 The exact folder is shown in the warning message. The downloaded Electron binary is cached in `~/.cache/electron` on Linux and `%LOCALAPPDATA%\electron\Cache` (`C:\Users\<username>\AppData\Local\electron\Cache`) on Windows, so later builds reuse it.
 
+The generated Electron `package.json` explicitly approves only the Electron and
+electron-winstaller install scripts required for packaging. Other dependency
+install scripts remain blocked by npm's default policy.
+
 ### 3. Start the Electron application
 
 ```bash
