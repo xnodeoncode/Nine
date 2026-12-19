@@ -13,6 +13,7 @@ cd "$SCRIPT_DIR"
 RELEASE_DOCS_ROOT="${RELEASE_DOCS_ROOT:-$HOME/Documents/Orion/Projects/Nine/Release Documents}"
 RELEASES_ROOT="${RELEASES_ROOT:-$HOME/Downloads/Nine/Releases}"
 PUBLISH_ROOT="${PUBLISH_ROOT:-$HOME/Downloads/Nine/Publish/Release/net10.0}"
+PUBLISH_CLEAN_ROOT="${PUBLISH_CLEAN_ROOT:-$HOME/Downloads/Nine/Publish}"
 LINUX_PUBLISH_DIR="$PUBLISH_ROOT/linux-x64"
 WINDOWS_DOWNLOAD_DIR="${WINDOWS_DOWNLOAD_DIR:-$HOME/Downloads}"
 
@@ -77,6 +78,7 @@ Environment overrides:
   RELEASE_DOCS_ROOT  Release documentation root
   RELEASES_ROOT      Destination root for versioned releases
   PUBLISH_ROOT       Published Linux output root
+  PUBLISH_CLEAN_ROOT Publish directory cleared before a normal build
   WINDOWS_DOWNLOAD_DIR Root folder containing Windows executables
 
 Normal runs replace the existing v<version> release directory to prevent stale
@@ -142,6 +144,19 @@ require_clean_development() {
 }
 
 run_build_pipeline() {
+    log_step "Clear previous publish output"
+    echo -e "${GREEN}Clearing previous build and publish artifacts...${NC}"
+    case "$PUBLISH_CLEAN_ROOT" in
+        "/"|"$HOME"|"")
+            die "Refusing to clear unsafe publish directory: $PUBLISH_CLEAN_ROOT"
+            ;;
+    esac
+    mkdir -p "$PUBLISH_CLEAN_ROOT"
+    find "$PUBLISH_CLEAN_ROOT" -mindepth 1 -delete
+    rm -rf -- \
+        "$SCRIPT_DIR/4-Nine/bin" \
+        "$SCRIPT_DIR/4-Nine/obj"
+
     log_step "dotnet clean"
     echo -e "${GREEN}Cleaning solution...${NC}"
     dotnet clean Nine.sln
