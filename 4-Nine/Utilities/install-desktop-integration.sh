@@ -56,9 +56,7 @@ INSTALL_SUCCESS=true
 INSTALL_WARNINGS=0
 INSTALL_ERRORS=0
 if [ ! -x "$SCRIPT_PATH" ]; then
-    echo -e "${YELLOW}Note: This script should be made executable for convenience:${NC}"
-    echo "  chmod +x $(basename "$SCRIPT_PATH")"
-    echo ""
+    echo "Installer source is non-executable by design; installed copies will be made executable."
 fi
 
 echo "AppImage: $APPIMAGE_NAME"
@@ -200,7 +198,7 @@ case ":${PATH:-}:" in
                 PATH_ADDED_BY_NINE=true
                 echo "✓ Added $USER_BIN_DIR to $PATH_PROFILE"
             fi
-            echo "Run 'source $PATH_PROFILE' or open a new terminal to use the command."
+            PATH_REFRESH_REQUIRED=true
         else
             echo "Skipped PATH update. Invoke the tool through:"
             echo "  $USER_BIN_DIR/nine-tool"
@@ -591,3 +589,12 @@ echo "  rm -rf $APP_INSTALL_DIR"
 echo ""
 echo "These commands do not delete your data (~/.config/Nine) or the database encryption key."
 echo ""
+if [ "${PATH_REFRESH_REQUIRED:-false}" = "true" ]; then
+    echo "======================="
+    echo "REFRESH TERMINAL"
+    echo "======================="
+    echo "Run:"
+    echo "  source $PATH_PROFILE"
+    echo "or open a new terminal window before using command-line tools."
+    echo ""
+fi

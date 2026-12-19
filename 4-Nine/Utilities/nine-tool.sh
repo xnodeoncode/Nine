@@ -394,6 +394,7 @@ validate_release() {
     local source_kind="local"
     local final_validation_log
     local local_source=0
+    local VALIDATION_PATH_REFRESH_REQUIRED=false
     local validation_capture="" validation_log=""
 
     if ! mkdir -p "$DEFAULT_DOWNLOAD_DIR"; then
@@ -420,6 +421,15 @@ validate_release() {
             rm -rf -- "$temporary_dir"
         fi
         echo "nine-${version:-unknown}-validation.log saved to: $validation_log"
+        if [ "$VALIDATION_PATH_REFRESH_REQUIRED" = "true" ]; then
+            echo ""
+            echo "======================="
+            echo "REFRESH TERMINAL"
+            echo "======================="
+            echo "Run:"
+            echo "  source ~/.profile"
+            echo "or open a new terminal window before using command-line tools."
+        fi
         if [ "$validation_capture" != "$validation_log" ]; then
             rm -f "$validation_capture"
         fi
@@ -682,6 +692,12 @@ validate_release() {
         read -r -p "Install now? [y/N] " reply
         if [[ "$reply" =~ ^[Yy]$ ]]; then
             bash "$installer_path" "$appimage_path"
+            local latest_manifest
+            latest_manifest="$(find_latest_manifest || true)"
+            if [ -n "$latest_manifest" ] &&
+               [ "$(awk -F= '$1=="PATH_ADDED_BY_NINE"{print $2; exit}' "$latest_manifest")" = "true" ]; then
+                VALIDATION_PATH_REFRESH_REQUIRED=true
+            fi
             return
         fi
         echo "Installation cancelled."
