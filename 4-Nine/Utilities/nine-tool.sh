@@ -407,7 +407,7 @@ validate_release() {
     exec 3>&1
     exec > >(tee -a "$validation_capture" >&3) 2>&1
 
-    echo "Validation log capture started: $validation_log"
+    echo "Validation log capture started."
 
     if [ "$source" = "--latest" ] ||
        [[ "$source" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
