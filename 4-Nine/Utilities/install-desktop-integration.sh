@@ -50,14 +50,10 @@ echo -e "${GREEN}Nine Desktop Integration Installer${NC}"
 echo "========================================"
 echo ""
 
-# Check if this script itself is executable (helpful reminder)
 SCRIPT_PATH="$(readlink -f "$0")"
 INSTALL_SUCCESS=true
 INSTALL_WARNINGS=0
 INSTALL_ERRORS=0
-if [ ! -x "$SCRIPT_PATH" ]; then
-    echo "Installer source is non-executable by design; installed copies will be made executable."
-fi
 
 echo "AppImage: $APPIMAGE_NAME"
 echo "Location: $APPIMAGE_DIR"

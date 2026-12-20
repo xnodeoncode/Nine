@@ -708,11 +708,7 @@ validate_release() {
 
     if [ "$install_after" -eq 1 ]; then
         local reply
-        if [ -n "$existing_database" ]; then
-            read -r -p "Backup complete? Continue with installation? [y/N] " reply
-        else
-            read -r -p "Install now? [y/N] " reply
-        fi
+        read -r -p "Install now? [y/N] " reply
         if [[ "$reply" =~ ^[Yy]$ ]]; then
             bash "$installer_path" "$appimage_path"
             local latest_manifest
