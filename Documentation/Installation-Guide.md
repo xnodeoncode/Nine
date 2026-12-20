@@ -343,6 +343,15 @@ The installer also registers `nine`, `nine-tool`, and `nine-tool.sh` in
 `~/.local/bin`. If that directory is not already in `PATH`, the installer asks
 before adding it to `~/.profile`.
 
+Refresh the current shell after installation:
+
+```bash
+source ~/.profile
+```
+
+Opening another terminal may not reload `~/.profile` on some desktop
+distributions. Log out and back in if the profile is not sourced manually.
+
 This allows users to start Nine from any directory using:
 
 ```bash

@@ -395,6 +395,7 @@ validate_release() {
     local final_validation_log
     local local_source=0
     local VALIDATION_PATH_REFRESH_REQUIRED=false
+    local VALIDATION_PATH_PROFILE="$HOME/.profile"
     local validation_capture="" validation_log=""
 
     if ! mkdir -p "$DEFAULT_DOWNLOAD_DIR"; then
@@ -427,8 +428,8 @@ validate_release() {
             echo "REFRESH TERMINAL"
             echo "======================="
             echo "Run:"
-            echo "  source ~/.profile"
-            echo "or open a new terminal window before using command-line tools."
+            echo "  source ${VALIDATION_PATH_PROFILE:-~/.profile}"
+            echo "or log out and back in before using command-line tools."
         fi
         if [ "$validation_capture" != "$validation_log" ]; then
             rm -f "$validation_capture"
@@ -716,6 +717,7 @@ validate_release() {
             if [ -n "$latest_manifest" ] &&
                [ "$(awk -F= '$1=="PATH_ADDED_BY_NINE"{print $2; exit}' "$latest_manifest")" = "true" ]; then
                 VALIDATION_PATH_REFRESH_REQUIRED=true
+                VALIDATION_PATH_PROFILE="$(awk -F= '$1=="PATH_PROFILE"{print $2; exit}' "$latest_manifest")"
             fi
             return
         fi

@@ -205,7 +205,13 @@ register_command "nine-tool"
 register_command "nine-tool.sh"
 register_command "nine"
 
-PATH_PROFILE="$HOME/.profile"
+if [ -f "$HOME/.bash_profile" ]; then
+    PATH_PROFILE="$HOME/.bash_profile"
+elif [ -f "$HOME/.bash_login" ]; then
+    PATH_PROFILE="$HOME/.bash_login"
+else
+    PATH_PROFILE="$HOME/.profile"
+fi
 PATH_ADDED_BY_NINE="$(previous_manifest_value PATH_ADDED_BY_NINE 2>/dev/null || echo false)"
 case ":${PATH:-}:" in
     *":$USER_BIN_DIR:"*)
@@ -622,6 +628,6 @@ if [ "${PATH_REFRESH_REQUIRED:-false}" = "true" ]; then
     echo "======================="
     echo "Run:"
     echo "  source $PATH_PROFILE"
-    echo "or open a new terminal window before using command-line tools."
+    echo "or log out and back in before using command-line tools."
     echo ""
 fi
