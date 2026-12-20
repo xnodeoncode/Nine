@@ -64,6 +64,7 @@ echo "Location: $APPIMAGE_DIR"
 echo ""
 
 APP_INSTALL_DIR="$HOME/Applications/Nine"
+NINE_INSTALL_CONTEXT="${NINE_INSTALL_CONTEXT:-install}"
 PREVIOUS_MANIFEST="$(
     find "$APP_INSTALL_DIR" -maxdepth 1 -type f -name 'install-*.manifest' \
         -print 2>/dev/null | sort | tail -n 1
@@ -78,6 +79,36 @@ previous_manifest_value() {
         }
     ' "$PREVIOUS_MANIFEST"
 }
+
+if [ "$NINE_INSTALL_CONTEXT" = "install" ]; then
+    DATA_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Nine"
+    EXISTING_DATABASE="$(find "$DATA_DIR" -maxdepth 1 -type f -name 'app_v*.db' -print 2>/dev/null | sort -V | tail -n 1)"
+    if [ -n "$EXISTING_DATABASE" ]; then
+        echo -e "${YELLOW}Nine $APPIMAGE_VERSION database found:${NC}"
+        echo "  $EXISTING_DATABASE"
+        echo "Create a recovery backup before installation:"
+        echo "  1. Open the application."
+        echo "  2. Navigate to Application > Manage Database."
+        echo "  3. Click Export Unencrypted Backup and enter the database password."
+        echo "     If the database is not encrypted, click Create Manual Backup instead."
+        echo "The backup will be created in $DATA_DIR/Backups/."
+        echo "Store an unencrypted backup securely; it contains sensitive data."
+        echo "Close Nine completely after the backup is confirmed."
+        if [ ! -t 0 ]; then
+            echo -e "${RED}Database pre-upgrade confirmation requires an interactive terminal.${NC}"
+            exit 1
+        fi
+        read -r -p "Backup complete? Continue with installation? [y/N] " BACKUP_CONFIRMATION
+        if [[ ! "$BACKUP_CONFIRMATION" =~ ^[Yy]$ ]]; then
+            echo -e "${RED}Installation cancelled. No application files were changed.${NC}"
+            exit 1
+        fi
+        if pgrep -f '\.mount_Nine|resources/bin/Nine' >/dev/null 2>&1; then
+            echo -e "${RED}Nine is still running. Close all Nine windows and retry installation.${NC}"
+            exit 1
+        fi
+    fi
+fi
 
 # Current Nine AppImages require the FUSE2 library (libfuse.so.2).
 # FUSE3 may also be installed and must remain untouched.

@@ -48,6 +48,8 @@ EOF
 }
 
 mkdir -p "$TEST_ROOT/serve" "$TEST_ROOT/home"
+mkdir -p "$TEST_ROOT/home/.config/Nine"
+touch "$TEST_ROOT/home/.config/Nine/app_v1.2.0.db"
 build_release "9.9.9" "valid"
 printf '{"tag_name":"v9.9.9"}\n' > "$TEST_ROOT/serve/latest"
 timeout 20s python -m http.server "$SERVER_PORT" --directory "$TEST_ROOT/serve" \
@@ -70,6 +72,9 @@ bash "$SCRIPT_DIR/nine-tool.sh" validate --latest --ci-mode \
     >"$TEST_ROOT/validate.out" 2>&1
 
 grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/validate.out"
+grep -q "Nine 9.9.9 database found:" "$TEST_ROOT/validate.out"
+grep -q "Create Manual Backup" "$TEST_ROOT/validate.out"
+grep -q "Export Unencrypted Backup" "$TEST_ROOT/validate.out"
 [ -f "$TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" ]
 grep -q "Validation log: $TEST_ROOT/home/Downloads/nine-9.9.9-validation.log" \
     "$TEST_ROOT/validate.out"

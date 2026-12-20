@@ -570,6 +570,25 @@ validate_release() {
 
     echo "Validating Nine ${version:-unknown} release..."
 
+    local existing_database
+    existing_database="$(
+        find "${XDG_CONFIG_HOME:-$HOME/.config}/Nine" -maxdepth 1 \
+            -type f -name 'app_v*.db' -print 2>/dev/null |
+            sort -V | tail -n 1
+    )"
+    if [ -n "$existing_database" ]; then
+        echo
+        echo "Nine ${version:-unknown} database found: $existing_database"
+        echo "Create a recovery backup before installation:"
+        echo "  1. Open the application."
+        echo "  2. Navigate to Application > Manage Database."
+        echo "  3. Click Export Unencrypted Backup and enter the database password."
+        echo "     If the database is not encrypted, click Create Manual Backup instead."
+        echo "The backup will be created in ${XDG_CONFIG_HOME:-$HOME/.config}/Nine/Backups/."
+        echo "Store an unencrypted backup securely; it contains sensitive data."
+        echo
+    fi
+
     if [ -n "$release_dir" ]; then
         extract_dir="$release_dir"
     else
@@ -689,7 +708,11 @@ validate_release() {
 
     if [ "$install_after" -eq 1 ]; then
         local reply
-        read -r -p "Install now? [y/N] " reply
+        if [ -n "$existing_database" ]; then
+            read -r -p "Backup complete? Continue with installation? [y/N] " reply
+        else
+            read -r -p "Install now? [y/N] " reply
+        fi
         if [[ "$reply" =~ ^[Yy]$ ]]; then
             bash "$installer_path" "$appimage_path"
             local latest_manifest
@@ -889,7 +912,7 @@ case "$COMMAND" in
             echo -e "${RED}Error: repair accepts at most one installed version.${NC}" >&2
             exit 1
         fi
-        run_script install-desktop-integration.sh "$@"
+        NINE_INSTALL_CONTEXT=repair run_script install-desktop-integration.sh "$@"
         ;;
     start)
         case "${1:-}" in

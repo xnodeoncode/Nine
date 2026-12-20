@@ -216,6 +216,20 @@ system).
 `./nine-tool.sh install` automatically selects and installs the latest release.
 Using the `--latest` is an optional explicit alias to do the same thing.
 
+When an existing Nine database is detected, installation pauses before changing
+application files. Open the currently installed Nine application and create a
+backup:
+
+1. Open **Application → Manage Database**.
+2. Select **Create Manual Backup** and wait for confirmation.
+3. Optionally, create **Export Unencrypted Backup** as an additional portable
+   recovery copy and store it securely outside the Nine data folder.
+4. Close Nine completely.
+5. Return to the terminal and type `CONTINUE`.
+
+The unencrypted backup is sensitive. Keep it secure and delete it only after
+the new version has been verified.
+
 ### Offline/Local Install
 
 ---
@@ -260,6 +274,9 @@ To install directly without a validation prompt:
 ```bash
 bash ./nine-tool.sh install --local ~/Downloads/Nine-<app-version>-x86_64
 ```
+
+The same database-backup confirmation occurs before local installation when an
+existing database is found.
 
 To run without desktop integration, launch the AppImage directly:
 **NOTE:** No desktop entry is created by the direct-run option. Network access is not required for the offline/local workflow.
