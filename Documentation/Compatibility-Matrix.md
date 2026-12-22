@@ -1,8 +1,8 @@
 # Nine. - Compatibility Matrix
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16
+**Application Version:** v1.3.0
+**Database Schema Version:** v1.3.0
+**Last Updated:** 2026-12-22
 
 ## Contents
 
@@ -31,19 +31,20 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ## Version History
 
-| Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes | Status        | Download                                                               |
-| ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ---------------- | ------------- | ---------------------------------------------------------------------- |
-| 2026-12-18   | Nine    | **1.2.3**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.3)     |
-| 2026-11-26   | Nine    | 1.2.1       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
-| 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols  | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
-| 2026-04-04   | Nine    | 1.1.0       | v1.1.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Auto (EF migrations) | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)     |
-| 2026-03-17   | Aquiis  | 1.1.3       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Latest Aquiis | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.3)   |
-| 2026-03-11   | Nine    | 1.0.0       | v1.0.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.0.0)     |
-| 2026-03-02   | Aquiis  | 1.1.2       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.2)   |
-| 2026-03-01   | Aquiis  | 1.1.1       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.1.0) |
-| 2026-02-19   | Aquiis  | 1.1.0       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | Yes (v1.0.0→1.1.0)   | New tables/cols  | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.0)   |
-| 2026-01-29   | Aquiis  | 1.0.1       | v1.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.0.1)   |
-| 2026-01-28   | Aquiis  | 1.0.0       | v1.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No               | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.0.0)   |
+| Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes         | Status        | Download                                                               |
+| ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ------------------------ | ------------- | ---------------------------------------------------------------------- |
+| 2026-12-22   | Nine    | **1.3.0**   | v1.3.0          | 11.0.1   | Core 0.7.0  | 5.3.9     | 2026.9.2  | Yes (v1.2.0→1.3.0)   | Removed email/SMS fields | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.3.0)     |
+| 2026-12-23   | Nine    | 1.2.3       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No                       | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.3)     |
+| 2026-11-26   | Nine    | 1.2.1       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No                       | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
+| 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols          | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
+| 2026-04-04   | Nine    | 1.1.0       | v1.1.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Auto (EF migrations) | No                       | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)     |
+| 2026-03-17   | Aquiis  | 1.1.3       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No                       | Latest Aquiis | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.3)   |
+| 2026-03-11   | Nine    | 1.0.0       | v1.0.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | No                   | No                       | Superseded    | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.0.0)     |
+| 2026-03-02   | Aquiis  | 1.1.2       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No                       | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.2)   |
+| 2026-03-01   | Aquiis  | 1.1.1       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No                       | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.1.0) |
+| 2026-02-19   | Aquiis  | 1.1.0       | v1.1.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | Yes (v1.0.0→1.1.0)   | New tables/cols          | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.1.0)   |
+| 2026-01-29   | Aquiis  | 1.0.1       | v1.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No                       | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.0.1)   |
+| 2026-01-28   | Aquiis  | 1.0.0       | v1.0.0          | 10.0.1   | 23.6.2      | 5.3.3     | 2025.12.1 | No                   | No                       | Superseded    | [Release](https://github.com/xnodeoncode/Aquiis/releases/tag/v1.0.0)   |
 
 > **Note:** Nine began as a fork of Aquiis at v1.0.0. Releases listed under the **Product** column as Aquiis were published in the
 > [Aquiis repository](https://github.com/xnodeoncode/Aquiis). Check the
@@ -57,46 +58,56 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ### Core Framework
 
-| Component         | Current Version | Purpose          | Upgrade Notes                    |
-| ----------------- | --------------- | ---------------- | -------------------------------- |
-| **.NET runtime**  | 10.0.x          | Runtime platform | Self-contained in packaged builds |
-| **ASP.NET Core**  | 10.0.x          | Web framework    | Included in the application      |
-| **Blazor Server** | 10.0.x          | UI framework     | Included with ASP.NET Core       |
+| Component         | Current Version | Purpose          | Upgrade Notes                     |
+| ----------------- | --------------- | ---------------- | --------------------------------- |
+| **.NET runtime**  | 11.0.1          | Runtime platform | Self-contained in packaged builds |
+| **ASP.NET Core**  | 11.0.1          | Web framework    | Included in the application       |
+| **Blazor Server** | 11.0.1          | UI framework     | Included with ASP.NET Core        |
 
 ### Desktop Integration
 
-| Component               | Current Version | Purpose           | Upgrade Notes                                                    |
-| ----------------------- | --------------- | ----------------- | ---------------------------------------------------------------- |
-| **ElectronNET Core**    | 0.4.1           | Desktop framework | Major version changes may require electron.manifest.json updates |
-| ~~**ElectronNET.API**~~ | 23.6.2          | Desktop framework | Deprecated - used in earlier releases                            |
-| **electron-builder**    | 26.0.x          | Build/packaging   | Controls AppImage/exe generation                                 |
+| Component               | Current Version | Purpose           | Upgrade Notes                                                      |
+| ----------------------- | --------------- | ----------------- | ------------------------------------------------------------------ |
+| **ElectronNET Core**    | 0.7.0           | Desktop framework | Uses ElectronNET Core MSBuild generation and compatibility targets |
+| ~~**ElectronNET.API**~~ | 23.6.2          | Desktop framework | Deprecated - used in earlier releases                              |
+| **Electron**            | 45.5.0          | Desktop runtime   | Generated by ElectronNET Core                                      |
+| **electron-builder**    | 26.11.x         | Build/packaging   | Controls AppImage/exe generation                                   |
 
 ### Database & Storage
 
-| Component           | Current Version | Purpose         | Upgrade Notes                                  |
-| ------------------- | --------------- | --------------- | ---------------------------------------------- |
-| **SQLite**          | 3.53.4.1-pre1   | Database engine | Via `SQLitePCLRaw.lib.e_sqlite3`               |
-| **EF Core**         | 10.0.1          | ORM             | Breaking changes uncommon in minor versions    |
-| **Database Schema** | v1.2.0 (Nine)   | Data structure  | Tracks with app version MAJOR.MINOR milestones |
+| Component           | Current Version       | Purpose             | Upgrade Notes                                  |
+| ------------------- | --------------------- | ------------------- | ---------------------------------------------- |
+| **SQLite**          | 3.53.4                | Database engine     | Supplied by the EF Core 11 bundle              |
+| **SQLCipher**       | 4.5.2 / bundle 2.1.11 | Database encryption | Explicitly selected before EF initialization   |
+| **EF Core**         | 11.0.1                | ORM                 | Compiled model regenerated for EF 11           |
+| **Database Schema** | v1.3.0 (Nine)         | Data structure      | Tracks with app version MAJOR.MINOR milestones |
 
 ### UI & Front-end
 
-| Component                 | Current Version | Purpose       | Upgrade Notes                 |
-| ------------------------- | --------------- | ------------- | ----------------------------- |
-| **Bootstrap**             | 5.3.9           | CSS framework | Generally backward compatible |
-| **Bootstrap Icons**       | 1.13.2          | Icon font     | Additive changes only         |
+| Component           | Current Version | Purpose       | Upgrade Notes                 |
+| ------------------- | --------------- | ------------- | ----------------------------- |
+| **Bootstrap**       | 5.3.9           | CSS framework | Generally backward compatible |
+| **Bootstrap Icons** | 1.13.2          | Icon font     | Additive changes only         |
 
 ### Document Generation
 
-| Component    | Current Version | Purpose        | Upgrade Notes                                      |
-| ------------ | --------------- | -------------- | -------------------------------------------------- |
-| **QuestPDF** | 2025.12.1       | PDF generation | Annual major versions, breaking changes documented |
+| Component    | Current Version | Purpose        | Upgrade Notes                                       |
+| ------------ | --------------- | -------------- | --------------------------------------------------- |
+| **QuestPDF** | 2026.9.2        | PDF generation | Font registration APIs updated separately as needed |
 
 ---
 
 ## Database Schema Versioning
 
 ### Schema Version Strategy
+
+- **v1.3.0** (Nine)
+  - Upgraded .NET, ASP.NET Core, and EF Core from 10.x to 11.0.1
+  - Upgraded ElectronNET Core from 0.4.1 to 0.7.0, Electron from 30.4.0 to 45.5.0, and electron-builder to 26.11
+  - Upgraded QuestPDF from 2025.12.1 to 2026.9.2
+  - Removed obsolete email/SMS fields from `Notifications` and `NotificationPreferences`
+  - Regenerated the EF Core compiled model with EF 11 product-version metadata
+  - Database filename: `app_v1.3.0.db`
 
 - **v1.2.0** (Nine)
   - Added tables for tracking property expenses
@@ -127,18 +138,18 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 #### Schema Change Classification
 
-| Change Type                                          | Version | DB File Changes | EF Compatible                                                                                                                                                      | Notes                                                                                             |
-| ---------------------------------------------------- | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Add nullable column                                  | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Existing rows get NULL automatically; advance the schema version                                  |
-| Add new table                                        | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Advance the schema version even when existing data is unaffected                                 |
-| Add new index                                        | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Advance the schema version                                                                        |
-| Remove column (unused/obsolete)                      | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF generates `DropColumn`; data lost                                                              |
-| Remove table                                         | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF generates `DropTable`; data lost                                                               |
-| Add non-nullable column with default/backfill        | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF adds column + default; migration review required                                               |
-| Rename column or table                               | MINOR / MAJOR | Yes      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Partial | MINOR when a reviewed rename preserves all data; MAJOR when conversion or manual intervention is required |
-| Change column type (compatible, e.g. int → bigint)   | MINOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Verify generated migration and data integrity                                                     |
-| Change column type (incompatible, e.g. string → int) | MAJOR   | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt=""> No                  | EF cannot convert data; manual migration script needed                                            |
-| Restructure relationship or foreign key              | MINOR / MAJOR | Yes      | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Partial | MINOR when automatic; MAJOR if data semantics or cardinality require manual conversion           |
+| Change Type                                          | Version       | DB File Changes | EF Compatible                                                                                                                                                      | Notes                                                                                                     |
+| ---------------------------------------------------- | ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Add nullable column                                  | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Existing rows get NULL automatically; advance the schema version                                          |
+| Add new table                                        | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Advance the schema version even when existing data is unaffected                                          |
+| Add new index                                        | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Advance the schema version                                                                                |
+| Remove column (unused/obsolete)                      | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF generates `DropColumn`; data lost                                                                      |
+| Remove table                                         | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF generates `DropTable`; data lost                                                                       |
+| Add non-nullable column with default/backfill        | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | EF adds column + default; migration review required                                                       |
+| Rename column or table                               | MINOR / MAJOR | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Partial | MINOR when a reviewed rename preserves all data; MAJOR when conversion or manual intervention is required |
+| Change column type (compatible, e.g. int → bigint)   | MINOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Yes             | Verify generated migration and data integrity                                                             |
+| Change column type (incompatible, e.g. string → int) | MAJOR         | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt=""> No                  | EF cannot convert data; manual migration script needed                                                    |
+| Restructure relationship or foreign key              | MINOR / MAJOR | Yes             | <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Partial | MINOR when automatic; MAJOR if data semantics or cardinality require manual conversion                    |
 
 > **SQLite note:** SQLite does not implement every `ALTER TABLE` form used by
 > other database engines. EF Core's SQLite provider may rebuild a table to apply
@@ -168,6 +179,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | From Application Version | To Application Version | Migration Type | Breaking Changes | Database Schema | Notes                                                |
 | ------------------------ | ---------------------- | -------------- | ---------------- | --------------- | ---------------------------------------------------- |
+| v1.2.3                   | v1.3.0                 | Automatic      | No               | v1.3.0          | Microsoft/EF/Electron upgrades; removed obsolete email/SMS columns |
 | v1.2.1                   | v1.2.3                 | None           | No               | v1.2.0          | No schema changes                                    |
 | v1.2.0                   | v1.2.1                 | None           | No               | v1.2.0          | No schema changes                                    |
 | v1.1.0                   | v1.2.0                 | Automatic      | No               | v1.2.0          | New tables, new columns, dropped columns and indexes |
@@ -181,11 +193,11 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ## Platform Support
 
-| Platform | v1.0.0 | v1.0.1 | v1.1.0 | v1.2.0 | v1.2.1 | v1.2.3 | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Linux (AppImage)** | Yes | Yes | Yes | Yes | Yes | Yes | Tested on RHEL, Ubuntu, Arch Linux, and EndeavourOS; see the Installation Guide for prerequisites |
-| **Windows 10/11 (x64)** | Yes | Yes | Yes | Yes | Yes | Yes | Windows installer and portable executable; Windows 11 Pro tested |
-| **macOS** | No | No | No | No | No | No | Currently not distributed |
+| Platform                | v1.0.0 | v1.0.1 | v1.1.0 | v1.2.0 | v1.2.1 | v1.2.3 | v1.3.0 | Notes                                                                                             |
+| ----------------------- | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------------------------------------------------------------------------------------------------- |
+| **Linux (AppImage)**    | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Tested on RHEL, Ubuntu, Arch Linux, and EndeavourOS; see the Installation Guide for prerequisites |
+| **Windows 10/11 (x64)** | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Windows installer and portable executable; Windows 11 Pro tested                                  |
+| **macOS**               | No     | No     | No     | No     | No     | No     | No     | Currently not distributed                                                                         |
 
 For current hardware, operating-system, FUSE2, AppArmor, and storage
 prerequisites, see the
@@ -197,6 +209,7 @@ prerequisites, see the
 
 | Application Version | Database Schema Version | Database Filename | Forward Compatible  | Backward Compatible | Notes                                                             |
 | ------------------- | ----------------------- | ----------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
+| v1.3.0              | v1.3.0                  | app_v1.3.0.db     | Yes (auto-migrated) | No                  | Removed email/SMS columns from notification entities                |
 | v1.2.3              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.1              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.0              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |

@@ -20,8 +20,6 @@ namespace Nine.Application.Tests
         private readonly SqliteConnection _connection;
         private readonly TestApplicationDbContext _context;
         private readonly NotificationService _service;
-        private readonly Mock<IEmailService> _mockEmailService;
-        private readonly Mock<ISMSService> _mockSMSService;
         private readonly Mock<IUserContextService> _mockUserContext;
         private readonly Guid _testOrgId;
         private readonly string _testUserId;
@@ -78,9 +76,6 @@ namespace Nine.Application.Tests
             _mockUserContext.Setup(x => x.GetOrganizationIdAsync())
                 .ReturnsAsync(_testOrgId);
 
-            // Setup mock email and SMS services
-            _mockEmailService = new Mock<IEmailService>();
-            _mockSMSService = new Mock<ISMSService>();
 
             // Setup ApplicationSettings
             var settings = Options.Create(new ApplicationSettings
@@ -93,8 +88,6 @@ namespace Nine.Application.Tests
             _service = new NotificationService(
                 _context,
                 _mockUserContext.Object,
-                _mockEmailService.Object,
-                _mockSMSService.Object,
                 settings,
                 Mock.Of<IHubContext<NotificationHub>>(),
                 new NullLogger<NotificationService>());
@@ -151,242 +144,6 @@ namespace Nine.Application.Tests
             Assert.Equal(relatedEntityType, notification.RelatedEntityType);
         }
 
-        [Fact]
-        public async Task SendNotificationAsync_SendsEmailWhenEnabled()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableEmailNotifications = true,
-                EmailAddress = "test@example.com",
-                EmailPaymentDue = true,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            _mockEmailService.Setup(e => e.SendEmailAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>()))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var notification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Payment Due",
-                "Your rent is due",
-                NotificationConstants.Types.Warning,
-                NotificationConstants.Categories.Payment);
-
-            // Assert
-            Assert.True(notification.SendEmail);
-            Assert.True(notification.EmailSent);
-            Assert.NotNull(notification.EmailSentOn);
-            Assert.Null(notification.EmailError);
-            _mockEmailService.Verify(e => e.SendEmailAsync(
-                "test@example.com",
-                "Payment Due",
-                "Your rent is due"), Times.Once);
-        }
-
-        [Fact]
-        public async Task SendNotificationAsync_DoesNotSendEmailWhenDisabled()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableEmailNotifications = false,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            // Act
-            var notification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Test",
-                "Message",
-                NotificationConstants.Types.Info,
-                NotificationConstants.Categories.System);
-
-            // Assert
-            Assert.False(notification.SendEmail);
-            Assert.False(notification.EmailSent);
-            _mockEmailService.Verify(e => e.SendEmailAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task SendNotificationAsync_RespectsEmailCategoryPreferences()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableEmailNotifications = true,
-                EmailAddress = "test@example.com",
-                EmailPaymentDue = false,  // Disabled for payment category
-                EmailLeaseExpiring = true,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            // Act
-            var paymentNotification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Payment Due",
-                "Rent due",
-                NotificationConstants.Types.Warning,
-                NotificationConstants.Categories.Payment);
-
-            var leaseNotification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Lease Expiring",
-                "Lease ends soon",
-                NotificationConstants.Types.Warning,
-                NotificationConstants.Categories.Lease);
-
-            // Assert
-            Assert.False(paymentNotification.SendEmail);
-            Assert.True(leaseNotification.SendEmail);
-        }
-
-        [Fact]
-        public async Task SendNotificationAsync_SendsSMSWhenEnabled()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableSMSNotifications = true,
-                PhoneNumber = "+15555551234",
-                SMSPaymentDue = true,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            _mockSMSService.Setup(s => s.SendSMSAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string>()))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var notification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Payment Due",
-                "Your rent is due",
-                NotificationConstants.Types.Warning,
-                NotificationConstants.Categories.Payment);
-
-            // Assert
-            Assert.True(notification.SendSMS);
-            Assert.True(notification.SMSSent);
-            Assert.NotNull(notification.SMSSentOn);
-            Assert.Null(notification.SMSError);
-            _mockSMSService.Verify(s => s.SendSMSAsync(
-                "+15555551234",
-                "Payment Due: Your rent is due"), Times.Once);
-        }
-
-        [Fact]
-        public async Task SendNotificationAsync_HandlesEmailFailureGracefully()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableEmailNotifications = true,
-                EmailAddress = "test@example.com",
-                EmailPaymentDue = true,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            _mockEmailService.Setup(e => e.SendEmailAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string>(),
-                    It.IsAny<string>()))
-                .ThrowsAsync(new Exception("Email service unavailable"));
-
-            // Act
-            var notification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Test",
-                "Message",
-                NotificationConstants.Types.Info,
-                NotificationConstants.Categories.Payment);
-
-            // Assert
-            Assert.NotNull(notification);
-            Assert.True(notification.SendEmail);
-            Assert.False(notification.EmailSent);
-            Assert.Null(notification.EmailSentOn);
-            Assert.NotNull(notification.EmailError);
-            Assert.Contains("Email service unavailable", notification.EmailError);
-        }
-
-        [Fact]
-        public async Task SendNotificationAsync_HandlesSMSFailureGracefully()
-        {
-            // Arrange
-            var prefs = new NotificationPreferences
-            {
-                Id = Guid.NewGuid(),
-                OrganizationId = _testOrgId,
-                UserId = _testUserId,
-                EnableSMSNotifications = true,
-                PhoneNumber = "+15555551234",
-                SMSPaymentDue = true,
-                CreatedBy = _testUserId,
-                CreatedOn = DateTime.UtcNow
-            };
-            _context.NotificationPreferences.Add(prefs);
-            await _context.SaveChangesAsync();
-
-            _mockSMSService.Setup(s => s.SendSMSAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<string>()))
-                .ThrowsAsync(new Exception("SMS service unavailable"));
-
-            // Act
-            var notification = await _service.SendNotificationAsync(
-                _testUserId,
-                "Test",
-                "Message",
-                NotificationConstants.Types.Info,
-                NotificationConstants.Categories.Payment);
-
-            // Assert
-            Assert.NotNull(notification);
-            Assert.True(notification.SendSMS);
-            Assert.False(notification.SMSSent);
-            Assert.Null(notification.SMSSentOn);
-            Assert.NotNull(notification.SMSError);
-            Assert.Contains("SMS service unavailable", notification.SMSError);
-        }
 
         [Fact]
         public async Task MarkAsReadAsync_UpdatesNotificationStatus()
@@ -593,8 +350,6 @@ namespace Nine.Application.Tests
 
             Assert.NotNull(prefs);
             Assert.True(prefs.EnableInAppNotifications);
-            Assert.True(prefs.EnableEmailNotifications);
-            Assert.False(prefs.EnableSMSNotifications);
         }
 
         public void Dispose()

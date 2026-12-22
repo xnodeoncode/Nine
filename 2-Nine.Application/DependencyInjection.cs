@@ -36,9 +36,6 @@ public static class DependencyInjection
         services.AddScoped<DocumentNotificationService>();
         services.AddScoped<DocumentService>();
         services.AddScoped<DatabasePreviewService>();
-        services.AddScoped<EmailService>();
-        services.AddScoped<IEmailService>(sp => sp.GetRequiredService<EmailService>());
-        services.AddScoped<EmailSettingsService>();
         services.AddScoped<ExpenseDueService>();
         services.AddScoped<ExpenseGenerationService>();
         services.AddScoped<ExpensePaymentService>();
@@ -67,9 +64,6 @@ public static class DependencyInjection
         services.AddScoped<SchemaValidationService>();
         services.AddScoped<ScreeningService>();
         services.AddScoped<SecurityDepositService>();
-        services.AddScoped<SMSService>();
-        services.AddScoped<ISMSService>(sp => sp.GetRequiredService<SMSService>());
-        services.AddScoped<SMSSettingsService>();
         services.AddScoped<TenantConversionService>();
         services.AddScoped<TenantService>();
         services.AddScoped<TourService>();

@@ -1,5 +1,5 @@
 <#
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 .SYNOPSIS
     Nine startup diagnostic (Windows). PLACEHOLDER, not implemented yet.
 

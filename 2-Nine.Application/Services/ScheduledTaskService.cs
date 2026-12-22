@@ -371,13 +371,8 @@ namespace Nine.Application.Services
                     await ProcessYearEndDividends(scope, today.Year - 1);
                 }
 
-                // Send daily digest emails to users who have opted in
-                var digestService = scope.ServiceProvider.GetRequiredService<DigestService>();
-                await digestService.SendDailyDigestsAsync();
-
                 // Additional daily tasks:
                 // - Generate daily reports
-                // - Send payment reminders
                 // - Check for overdue invoices
                 // - Archive old records
             }
@@ -400,9 +395,7 @@ namespace Nine.Application.Services
                 var documentNotificationService = scope.ServiceProvider.GetRequiredService<DocumentNotificationService>();
                 var maintenanceNotificationService = scope.ServiceProvider.GetRequiredService<MaintenanceNotificationService>();
 
-                await digestService.SendWeeklyDigestsAsync();
                 await documentNotificationService.CheckDocumentExpirationsAsync();
-                await maintenanceNotificationService.SendMaintenanceStatusSummaryAsync();
             }
             catch (Exception ex)
             {

@@ -2,14 +2,50 @@
 
 # Nine Semantic Version Bumper
 # Usage:
-#   ./bump-version.sh [major|minor|patch] [--bump-db]
+#   ./bump-version.sh [major|minor|patch] [--include-db]
+#   ./bump-version.sh [major|minor] --db-only
+#   ./bump-version.sh --db-only                 # Defaults to a minor database bump
 #   ./bump-version.sh dotnet --sync
 #
 # App version and database schema version are independent.
-# Pass --bump-db only when this release includes a schema change.
-# Without --bump-db the DatabaseFileName in appsettings.json is left unchanged.
+# Pass --include-db only when this release includes a schema change.
+# Without --include-db the DatabaseFileName in appsettings.json is left unchanged.
 
 set -e
+
+usage() {
+    cat <<'EOF'
+Usage:
+  ./bump-version.sh [major|minor|patch] [--include-db]
+  ./bump-version.sh [major|minor] --db-only
+  ./bump-version.sh --db-only
+  ./bump-version.sh dotnet --sync
+
+Options:
+  major          Increment the application major version; reset minor/patch.
+  minor          Increment the application minor version; reset patch.
+  patch          Increment only the application patch version (default).
+  --include-db   Also derive the database version from the new application
+                 major/minor version. Ignored for patch releases.
+  --db-only      Change only the database version. Defaults to a minor database
+                 bump and can be combined with major or minor.
+  dotnet --sync  Pin global.json to the installed .NET SDK after the target
+                 framework has been updated and tested.
+  -h, --help     Show this help.
+
+Examples:
+  ./bump-version.sh minor
+  ./bump-version.sh minor --include-db
+  ./bump-version.sh patch --include-db
+  ./bump-version.sh --db-only
+  ./bump-version.sh major --db-only
+EOF
+}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    usage
+    exit 0
+fi
 
 SYNC_DOTNET=false
 if [ "${1:-}" = "dotnet" ]; then
@@ -55,12 +91,34 @@ EOF
 fi
 
 VERSION_TYPE="${1:-patch}"
-BUMP_DB=false
+INCLUDE_DB=false
+DB_ONLY=false
 for arg in "$@"; do
-    if [ "$arg" == "--bump-db" ]; then
-        BUMP_DB=true
-    fi
+    case "$arg" in
+        major|minor|patch) ;;
+        --include-db)
+            INCLUDE_DB=true
+            ;;
+        --db-only)
+            DB_ONLY=true
+            INCLUDE_DB=true
+            ;;
+        *)
+            echo "Error: unknown argument '$arg'."
+            usage >&2
+            exit 1
+            ;;
+    esac
 done
+if [ "$DB_ONLY" = "true" ]; then
+    if [ "$VERSION_TYPE" = "--db-only" ]; then
+        VERSION_TYPE="minor"
+    fi
+    if [ "$VERSION_TYPE" = "patch" ]; then
+        echo "Error: database schema changes are major or minor releases, not patch releases."
+        exit 1
+    fi
+fi
 CSPROJ_FILE="4-Nine/Nine.csproj"
 APPSETTINGS_FILE="4-Nine/appsettings.json"
 ELECTRON_BUILDER_FILE="4-Nine/Properties/electron-builder.json"
@@ -82,26 +140,54 @@ if [ -z "$CURRENT_VERSION" ]; then
     exit 1
 fi
 
+CURRENT_DB="$(sed -n -E 's/.*"DatabaseFileName"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' "$APPSETTINGS_FILE" | head -n 1)"
+CURRENT_SCHEMA_VERSION="$(sed -n -E 's/.*"SchemaVersion"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' "$APPSETTINGS_FILE" | head -n 1)"
+PREVIOUS_DB="$(sed -n -E 's/.*"PreviousDatabaseFileName"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' "$APPSETTINGS_FILE" | head -n 1)"
+
+if [ -z "$CURRENT_DB" ] || [ -z "$CURRENT_SCHEMA_VERSION" ]; then
+    echo -e "${RED}Error: could not determine DatabaseFileName and SchemaVersion from $APPSETTINGS_FILE${NC}"
+    exit 1
+fi
+if [ "$CURRENT_DB" != "app_v${CURRENT_SCHEMA_VERSION}.db" ]; then
+    echo -e "${RED}Error: DatabaseFileName ($CURRENT_DB) does not match SchemaVersion ($CURRENT_SCHEMA_VERSION).${NC}"
+    exit 1
+fi
+
 echo -e "Current Version: ${GREEN}$CURRENT_VERSION${NC}"
+echo -e "Current Database: ${GREEN}$CURRENT_DB (schema $CURRENT_SCHEMA_VERSION)${NC}"
+if [ -n "$PREVIOUS_DB" ]; then
+    echo -e "Previous Database: ${GREEN}$PREVIOUS_DB${NC}"
+fi
 
 # Parse version components
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+IFS='.' read -r DB_MAJOR DB_MINOR DB_PATCH <<< "$CURRENT_SCHEMA_VERSION"
 
 # Increment based on type
 case "$VERSION_TYPE" in
     major)
-        MAJOR=$((MAJOR + 1))
-        MINOR=0
-        PATCH=0
-        echo -e "Bump Type: ${YELLOW}MAJOR${NC} (breaking changes)"
+        if [ "$DB_ONLY" = "true" ]; then
+            echo -e "Bump Type: ${YELLOW}DATABASE MAJOR${NC} (application version remains unchanged)"
+        else
+            MAJOR=$((MAJOR + 1))
+            MINOR=0
+            PATCH=0
+            echo -e "Bump Type: ${YELLOW}MAJOR${NC} (breaking changes)"
+        fi
         ;;
     minor)
-        MINOR=$((MINOR + 1))
-        PATCH=0
-        echo -e "Bump Type: ${YELLOW}MINOR${NC} (new features, backward compatible)"
+        if [ "$DB_ONLY" = "true" ]; then
+            echo -e "Bump Type: ${YELLOW}DATABASE MINOR${NC} (application version remains unchanged)"
+        else
+            MINOR=$((MINOR + 1))
+            PATCH=0
+            echo -e "Bump Type: ${YELLOW}MINOR${NC} (new features, backward compatible)"
+        fi
         ;;
     patch)
-        PATCH=$((PATCH + 1))
+        if [ "$DB_ONLY" = "false" ]; then
+            PATCH=$((PATCH + 1))
+        fi
         echo -e "Bump Type: ${YELLOW}PATCH${NC} (bug fixes, no DB changes)"
         ;;
     *)
@@ -111,11 +197,41 @@ case "$VERSION_TYPE" in
 esac
 
 NEW_VERSION="$MAJOR.$MINOR.$PATCH"
-echo -e "New Version: ${GREEN}$NEW_VERSION${NC}"
-echo ""
+if [ "$DB_ONLY" = "false" ]; then
+    echo -e "New Version: ${GREEN}$NEW_VERSION${NC}"
+fi
 
-# Determine database version (ignores PATCH for DB filename)
-DB_VERSION="$MAJOR.$MINOR.0"
+# Calculate database-only bumps independently from SchemaVersion. For an
+# application major/minor bump, the included database version follows the new
+# application's major/minor version. Patch bumps do not change the database.
+DB_VERSION="$CURRENT_SCHEMA_VERSION"
+if [ "$INCLUDE_DB" = "true" ] && [ "$VERSION_TYPE" != "patch" ]; then
+    case "$VERSION_TYPE" in
+        major)
+            if [ "$DB_ONLY" = "true" ]; then
+                DB_MAJOR=$((DB_MAJOR + 1))
+                DB_MINOR=0
+                DB_PATCH=0
+                DB_VERSION="$DB_MAJOR.$DB_MINOR.$DB_PATCH"
+            else
+                DB_VERSION="$MAJOR.$MINOR.0"
+            fi
+            ;;
+        minor)
+            if [ "$DB_ONLY" = "true" ]; then
+                DB_MINOR=$((DB_MINOR + 1))
+                DB_PATCH=0
+                DB_VERSION="$DB_MAJOR.$DB_MINOR.$DB_PATCH"
+            else
+                DB_VERSION="$MAJOR.$MINOR.0"
+            fi
+            ;;
+    esac
+    echo -e "New Database Version: ${GREEN}$DB_VERSION${NC}"
+elif [ "$INCLUDE_DB" = "true" ]; then
+    echo -e "${GREEN}Database version unchanged for PATCH update; --include-db ignored.${NC}"
+fi
+echo ""
 
 # Ask for confirmation
 read -p "Continue with version bump? (y/n) " -n 1 -r
@@ -125,70 +241,105 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     exit 1
 fi
 
-# Update .csproj file
-echo -e "${YELLOW}📝 Updating $CSPROJ_FILE...${NC}"
-sed -i "s|<Version>$CURRENT_VERSION</Version>|<Version>$NEW_VERSION</Version>|g" "$CSPROJ_FILE"
-sed -i "s|<AssemblyVersion>$CURRENT_VERSION.0</AssemblyVersion>|<AssemblyVersion>$NEW_VERSION.0</AssemblyVersion>|g" "$CSPROJ_FILE"
-sed -i "s|<FileVersion>$CURRENT_VERSION.0</FileVersion>|<FileVersion>$NEW_VERSION.0</FileVersion>|g" "$CSPROJ_FILE"
-sed -i "s|<InformationalVersion>$CURRENT_VERSION</InformationalVersion>|<InformationalVersion>$NEW_VERSION</InformationalVersion>|g" "$CSPROJ_FILE"
+if [ "$DB_ONLY" = "false" ]; then
+    # Update the version metadata in every source project. Test projects without an
+    # existing Version block receive one so all compiled assemblies report the same release.
+    echo -e "${YELLOW}📝 Updating all project versions...${NC}"
+    while IFS= read -r project_file; do
+        [ -n "$project_file" ] || continue
 
-# Keep all release utility scripts synchronized with the application version.
-for utility_file in 4-Nine/Utilities/*.sh 4-Nine/Utilities/*.ps1; do
-    [ -f "$utility_file" ] || continue
-    if grep -q 'NINE_TOOLSET_VERSION=' "$utility_file"; then
-        sed -i "s|NINE_TOOLSET_VERSION=[0-9.]*|NINE_TOOLSET_VERSION=$NEW_VERSION|" "$utility_file"
+        if grep -q '<Version>' "$project_file"; then
+            sed -i "s|<Version>[^<]*</Version>|<Version>$NEW_VERSION</Version>|" "$project_file"
+        else
+            sed -i "0,/<PropertyGroup>/s||<PropertyGroup>\n    <!-- Semantic Versioning -->\n    <Version>$NEW_VERSION</Version>\n    <AssemblyVersion>$NEW_VERSION.0</AssemblyVersion>\n    <FileVersion>$NEW_VERSION.0</FileVersion>\n    <InformationalVersion>$NEW_VERSION</InformationalVersion>\n|" "$project_file"
+        fi
+
+        if grep -q '<AssemblyVersion>' "$project_file"; then
+            sed -i "s|<AssemblyVersion>[^<]*</AssemblyVersion>|<AssemblyVersion>$NEW_VERSION.0</AssemblyVersion>|" "$project_file"
+        fi
+        if grep -q '<FileVersion>' "$project_file"; then
+            sed -i "s|<FileVersion>[^<]*</FileVersion>|<FileVersion>$NEW_VERSION.0</FileVersion>|" "$project_file"
+        fi
+        if grep -q '<InformationalVersion>' "$project_file"; then
+            sed -i "s|<InformationalVersion>[^<]*</InformationalVersion>|<InformationalVersion>$NEW_VERSION</InformationalVersion>|" "$project_file"
+        fi
+    done < <(find . -type f -name '*.csproj' \
+        -not -path './.git/*' \
+        -not -path '*/bin/*' \
+        -not -path '*/obj/*' \
+        | sort)
+
+    # Keep all release utility scripts synchronized with the application version.
+    for utility_file in 4-Nine/Utilities/*.sh 4-Nine/Utilities/*.ps1; do
+        [ -f "$utility_file" ] || continue
+        if grep -q 'NINE_TOOLSET_VERSION=' "$utility_file"; then
+            sed -i "s|NINE_TOOLSET_VERSION=[0-9.]*|NINE_TOOLSET_VERSION=$NEW_VERSION|" "$utility_file"
+        fi
+    done
+
+    echo -e "${YELLOW}📝 Updating $APPSETTINGS_FILE application version...${NC}"
+    sed -i -E "s|(\"Version\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1$NEW_VERSION\2|" "$APPSETTINGS_FILE"
+
+    # Update electron-builder buildVersion (AppImageHub requires it to match the app version).
+    # Matches any existing value so it also corrects a value that has drifted.
+    echo -e "${YELLOW}📝 Updating $ELECTRON_BUILDER_FILE...${NC}"
+    if grep -q '"buildVersion"' "$ELECTRON_BUILDER_FILE"; then
+        sed -i "s|\"buildVersion\": \"[^\"]*\"|\"buildVersion\": \"$NEW_VERSION\"|" "$ELECTRON_BUILDER_FILE"
+    else
+        echo -e "${RED}⚠️  No buildVersion found in $ELECTRON_BUILDER_FILE - add it manually${NC}"
     fi
-done
-
-# Update appsettings.json
-echo -e "${YELLOW}📝 Updating $APPSETTINGS_FILE...${NC}"
-sed -i "s|\"Version\": \"$CURRENT_VERSION\"|\"Version\": \"$NEW_VERSION\"|g" "$APPSETTINGS_FILE"
-
-# Update electron-builder buildVersion (AppImageHub requires it to match the app version).
-# Matches any existing value so it also corrects a value that has drifted.
-echo -e "${YELLOW}📝 Updating $ELECTRON_BUILDER_FILE...${NC}"
-if grep -q '"buildVersion"' "$ELECTRON_BUILDER_FILE"; then
-    sed -i "s|\"buildVersion\": \"[^\"]*\"|\"buildVersion\": \"$NEW_VERSION\"|" "$ELECTRON_BUILDER_FILE"
-else
-    echo -e "${RED}⚠️  No buildVersion found in $ELECTRON_BUILDER_FILE - add it manually${NC}"
 fi
 
-# Update database settings only when --bump-db is explicitly passed
-if [ "$BUMP_DB" == "true" ]; then
+# Update database settings only when --include-db is explicitly passed
+if [ "$INCLUDE_DB" == "true" ] && [ "$VERSION_TYPE" != "patch" ]; then
     echo -e "${YELLOW}📝 Updating database version to app_v${DB_VERSION}.db...${NC}"
-    
-    # Get current database filename
-    CURRENT_DB=$(grep -oP '"DatabaseFileName": "\K[^"]+' "$APPSETTINGS_FILE")
     NEW_DB="app_v${DB_VERSION}.db"
-    
-    # Update DatabaseFileName and PreviousDatabaseFileName
-    sed -i "s|\"DatabaseFileName\": \"$CURRENT_DB\"|\"DatabaseFileName\": \"$NEW_DB\"|g" "$APPSETTINGS_FILE"
-    sed -i "s|\"PreviousDatabaseFileName\": \"[^\"]*\"|\"PreviousDatabaseFileName\": \"$CURRENT_DB\"|g" "$APPSETTINGS_FILE"
-    sed -i "s|\"SchemaVersion\": \"[^\"]*\"|\"SchemaVersion\": \"$DB_VERSION\"|g" "$APPSETTINGS_FILE"
-    
-    # Update connection string
-    sed -i "s|DataSource=Infrastructure/Data/$CURRENT_DB|DataSource=Infrastructure/Data/$NEW_DB|g" "$APPSETTINGS_FILE"
-    
-    echo -e "${YELLOW}⚠️  Database version changed!${NC}"
-    echo -e "   - New DB file: ${GREEN}$NEW_DB${NC}"
-    echo -e "   - Previous DB: ${GREEN}$CURRENT_DB${NC}"
-    echo -e "   - ${RED}You may need to create a migration or copy the old database${NC}"
+
+    if [ "$CURRENT_DB" = "$NEW_DB" ]; then
+        echo -e "${GREEN}✓ Database version already matches $NEW_DB${NC}"
+    else
+        # Update the connection string before changing DatabaseFileName, so the old
+        # name remains available in PreviousDatabaseFileName.
+        sed -i "/DataSource=/ s|$CURRENT_DB|$NEW_DB|g" "$APPSETTINGS_FILE"
+
+        sed -i -E "s|(\"DatabaseFileName\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1$NEW_DB\2|" "$APPSETTINGS_FILE"
+        sed -i -E "s|(\"PreviousDatabaseFileName\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1$CURRENT_DB\2|" "$APPSETTINGS_FILE"
+        sed -i -E "s|(\"SchemaVersion\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1$DB_VERSION\2|" "$APPSETTINGS_FILE"
+
+        echo -e "${YELLOW}⚠️  Database version changed!${NC}"
+        echo -e "   - New DB file: ${GREEN}$NEW_DB${NC}"
+        echo -e "   - Previous DB: ${GREEN}$CURRENT_DB${NC}"
+        echo -e "   - ${RED}You may need to create a migration or copy the old database${NC}"
+    fi
 else
     if [ "$VERSION_TYPE" == "patch" ]; then
         echo -e "${GREEN}✓ Database version unchanged (PATCH update)${NC}"
     else
-        echo -e "${GREEN}✓ Database version unchanged (no --bump-db flag)${NC}"
-        echo -e "   DatabaseFileName stays: ${GREEN}$(grep -oP '"DatabaseFileName": "\K[^"]+' "$APPSETTINGS_FILE")${NC}"
+        echo -e "${GREEN}✓ Database version unchanged (no --include-db flag)${NC}"
+        echo -e "   DatabaseFileName stays: ${GREEN}$CURRENT_DB${NC}"
     fi
 fi
 
 echo ""
 echo -e "${GREEN}✅ Version bump complete!${NC}"
-echo -e "   $CURRENT_VERSION → ${GREEN}$NEW_VERSION${NC}"
+if [ "$DB_ONLY" = "true" ]; then
+    echo -e "   Application version unchanged: ${GREEN}$CURRENT_VERSION${NC}"
+    echo -e "   Database: $CURRENT_SCHEMA_VERSION → ${GREEN}$DB_VERSION${NC}"
+else
+    echo -e "   Application: $CURRENT_VERSION → ${GREEN}$NEW_VERSION${NC}"
+    if [ "$INCLUDE_DB" = "true" ]; then
+        echo -e "   Database: $CURRENT_SCHEMA_VERSION → ${GREEN}$DB_VERSION${NC}"
+    fi
+fi
 echo ""
 echo -e "${YELLOW}Next steps:${NC}"
 echo "   1. Review changes: git diff"
 echo "   2. Build and test: dotnet build Nine.sln"
-echo "   3. Commit: git add . && git commit -m 'chore: bump version to $NEW_VERSION'"
-echo "   4. Tag: git tag v$NEW_VERSION"
-echo "   5. Push: git push && git push --tags"
+if [ "$DB_ONLY" = "true" ]; then
+    echo "   3. Add and verify the matching EF migration/compiled model"
+    echo "   4. Commit the database version changes with the schema change"
+else
+    echo "   3. Commit: git add . && git commit -m 'chore: bump version to $NEW_VERSION'"
+    echo "   4. Tag: git tag v$NEW_VERSION"
+    echo "   5. Push: git push && git push --tags"
+fi

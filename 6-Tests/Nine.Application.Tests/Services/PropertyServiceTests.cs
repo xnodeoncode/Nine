@@ -92,14 +92,10 @@ namespace Nine.Application.Tests
             
             // Create real NotificationService with mocked email/SMS dependencies
             var mockNotificationLogger = new Mock<ILogger<NotificationService>>();
-            var mockEmailService = new Mock<IEmailService>();
-            var mockSMSService = new Mock<ISMSService>();
             
             var notificationService = new NotificationService(
                 _context,
                 _mockUserContext.Object,
-                mockEmailService.Object,
-                mockSMSService.Object,
                 mockSettings,
                 Mock.Of<IHubContext<NotificationHub>>(),
                 mockNotificationLogger.Object
