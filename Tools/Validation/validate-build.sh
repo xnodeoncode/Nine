@@ -10,6 +10,8 @@ CONFIGURATION="${CONFIGURATION:-Debug}"
 RUNTIME="linux-x64"
 PUBLISH=false
 PUBLISH_DEBUG=false
+LOG_DIR="${NINE_LOG_DIR:-$HOME/Downloads/Nine/Logs}"
+LOG_FILE="$LOG_DIR/validation-$(date +%Y%m%dT%H%M%S).log"
 
 usage() {
     cat <<'EOF'
@@ -22,6 +24,10 @@ Options:
   --publish             Publish Nine after validation; implies Release.
   --publish-debug       Publish Nine in Debug after validation.
   -h, --help            Show this help.
+
+Output is written to:
+  ~/Downloads/Nine/Logs/validation-<timestamp>.log
+Set NINE_LOG_DIR to override the log directory.
 
 The default always performs a deep, clean validation:
   1. Remove 4-Nine/bin and 4-Nine/obj
@@ -76,6 +82,12 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
+
+mkdir -p "$LOG_DIR"
+exec > >(tee "$LOG_FILE") 2>&1
+
+echo "Validation log: $LOG_FILE"
+echo "Override the log directory with NINE_LOG_DIR."
 
 require_command() {
     command -v "$1" >/dev/null 2>&1 || {

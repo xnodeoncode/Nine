@@ -103,13 +103,16 @@ Common examples:
 ./nt.sh watch
 ```
 
-Development runs use:
+Development runs and validation use timestamped logs:
 
 ```text
 ~/Downloads/Nine/Logs/app-development-<timestamp>.log
+~/Downloads/Nine/Logs/validation-<timestamp>.log
 ```
 
-Set `NINE_LOG_DIR` to override the log directory.
+Set `NINE_LOG_DIR` to override the log directory. Each command prints the full
+log path to the terminal before streaming output so the path can be opened in
+VS Code.
 
 Primary day-to-day workflow:
 
@@ -180,6 +183,8 @@ Default validation and publishing behavior:
 - `./nt.sh validate --publish` implies Release, validates it, then publishes.
 - `./nt.sh validate --release --publish` is accepted but redundant.
 - `./nt.sh validate --publish-debug` intentionally publishes Debug.
+- Validation output is streamed to the terminal and saved to a timestamped
+  `validation-<timestamp>.log` file in the shared log directory.
 
 Temporary compatibility commands:
 
