@@ -291,7 +291,7 @@ using (var scope = app.Services.CreateScope())
             }
             
             // ✅ v2.0.0+: Automatic migration when DatabaseFileName version changes (e.g., app_v1.0.0.db → app_v2.0.0.db)
-            // When bump-version.sh updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
+            // When the version tool updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
             // Without this block the app would not find the new filename and create a blank database,
             // losing all user data. This copies the old file to the new name so that EF's normal
             // pending-migration path can then apply any schema changes on top of the real data.

@@ -52,7 +52,7 @@
     <!-- Ship the Nine scripts (bash and PowerShell: install, removal, tool, diagnostics and build
          verification) inside the package so it is self-contained. Normal installs use the copies
          distributed alongside the release. Only scripts in the Utilities folder are packaged;
-         maintainer tools such as Assets\prepare-appimage-hub-submission.sh stay out. -->
+         maintainer tools such as Tools/AppImage/prepare-appimage-hub-submission.sh stay out. -->
     <None Update="Utilities\*.sh">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -117,13 +117,13 @@
   <Target Name="ConfigureElectronNpmPackages"
           BeforeTargets="ElectronConfigureApp"
           DependsOnTargets="ElectronCreatePackageJson">
-    <Exec Command="node &quot;$(MSBuildProjectDirectory)/Build/configure-electron-npm.cjs&quot; package &quot;$(ElectronIntermediatePackageJson)&quot;" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)/../Tools/Build/configure-electron-npm.cjs&quot; package &quot;$(ElectronIntermediatePackageJson)&quot;" />
   </Target>
 
   <Target Name="PatchElectronHostCompatibility"
           BeforeTargets="ElectronConfigureApp"
           AfterTargets="CopyFilesToOutputDirectory">
-    <Exec Command="node &quot;$(MSBuildProjectDirectory)/Build/configure-electron-npm.cjs&quot; host &quot;$(OutDir).electron/main.js&quot;" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)/../Tools/Build/configure-electron-npm.cjs&quot; host &quot;$(OutDir).electron/main.js&quot;" />
   </Target>
 
   <!--
