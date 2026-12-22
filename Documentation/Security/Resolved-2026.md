@@ -34,6 +34,7 @@ for current status, user actions, and private vulnerability-reporting guidance.
 | [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | Electron updater | `semver` 7.0.0-7.8.5 | `semver` 7.8.6 override | Through v1.2.3 | v1.3.0 | Resolved |
 | [GHSA-334f-vvp4-7g6p](#ghsa-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.2 | v1.2.2 | Resolved |
 | [GHSA-2m69-gcr7-jv3q](#ghsa-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1 | Before v1.2.1 | v1.2.1 and later | Resolved |
+| [GHSA-2m69-gcr7-jv3q](#ghsa-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 | Before v1.2.1 | v1.3.0 and later | Resolved |
 
 ## Microsoft Identity and Validation Advisories
 
