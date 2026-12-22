@@ -16,20 +16,14 @@ receipts, inspections, checklists and reports). QuestPDF is NOT covered by
 Nine's MIT license. It is used under QuestPDF's own license terms, and YOU ARE
 RESPONSIBLE FOR CONFIRMING THAT YOU ARE ELIGIBLE TO USE IT.
 
-In summary, the QuestPDF Community License is free for:
-  - individuals and organizations with annual gross revenue under USD 1,000,000
-  - charitable organizations and qualifying academic institutions
-  - open-source projects distributed under an OSI-approved license
-Government and public-sector organizations and publicly traded companies
-require a paid QuestPDF license.
+QuestPDF is distributed under its own license terms. Confirm that your use is
+permitted by the versioned license supplied with the shipped package and the
+current vendor terms.
 
   Bundled version:      QuestPDF 2025.12.1
   License text (local): questpdf/QuestPDF-PackageLicense.txt
   Current terms:        https://www.questpdf.com/license/community.html
   Selection guide:      https://www.questpdf.com/license/guide.html
-
-The license shipped with a release governs that release; the website may show
-newer terms. Review both before relying on them.
 
 QuestPDF includes additional components under their own licenses. Their texts
 are in the questpdf folder: Skia, HarfBuzz, ICU, libjpeg-turbo, libpng,
@@ -50,15 +44,22 @@ Microsoft.AspNetCore.*, Microsoft.EntityFrameworkCore.*,
   System.Security.Cryptography.*             MIT           dotnet/LICENSE.txt
 SQLCipher (database encryption)             BSD-style     SQLCipher-LICENSE.txt
 SQLitePCLRaw (SQLite/SQLCipher bindings)    Apache-2.0    SQLitePCLRaw-LICENSE.txt
+SQLite native library                       Public Domain SQLite-LICENSE.txt
 Electron.NET (ElectronNET.Core)             MIT           ElectronNET-LICENSE.txt
 SocketIOClient                              MIT           SocketIOClient-LICENSE.txt
 Newtonsoft.Json                             MIT           Newtonsoft.Json-LICENSE.txt
 SendGrid                                    MIT           SendGrid-LICENSE.txt
 Twilio                                      MIT           Twilio-LICENSE.txt
 starkbank-ecdsa                             MIT           starkbank-ecdsa-LICENSE.txt
-Bootstrap 5                                 MIT           Bootstrap-LICENSE.txt
-Bootstrap Icons                             MIT           BootstrapIcons-LICENSE.txt
+Bootstrap 5.3.9                             MIT           Bootstrap-LICENSE.txt
+Bootstrap Icons 1.13.2                      MIT           BootstrapIcons-LICENSE.txt
 QuestPDF                                    See above     questpdf/QuestPDF-PackageLicense.txt
+
+SQLitePCLRaw.bundle_e_sqlite3 2.1.11 remains in the application dependency graph. Its declared
+SQLitePCLRaw.lib.e_sqlite3 2.1.11 dependency is overridden by the patched native package
+SQLitePCLRaw.lib.e_sqlite3 3.53.4.1-pre1. The resolved package's license file identifies SQLite
+as public domain. The separate SQLCipher native library remains at version 2.1.11 and is covered
+by SQLCipher-LICENSE.txt.
 
 Electron and Chromium: the desktop shell is built on Electron (MIT) and
 Chromium and their bundled components. Their license texts are installed with
@@ -66,5 +67,5 @@ the application as LICENSE.electron.txt and LICENSES.chromium.html in the
 application folder.
 
 SendGrid, Twilio and starkbank-ecdsa are present only for integrations that
-are being phased out; the application does not make outbound internet
-connections.
+are being phased out. No current user workflow uses these providers to send
+data. The main application workflow operates offline.

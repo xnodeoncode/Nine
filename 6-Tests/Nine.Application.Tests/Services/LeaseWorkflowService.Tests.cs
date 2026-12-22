@@ -56,6 +56,9 @@ public class LeaseWorkflowServiceTests
         mockUserContext.Setup(x => x.GetOrganizationIdAsync())
             .ReturnsAsync(orgId);
 
+        // Mock Logger for LeaseWorkflowService
+        var mockLogger = new Mock<ILogger<LeaseWorkflowService>>();
+
         TestApplicationDbContext context = new TestApplicationDbContext(options);
         await context.Database.EnsureCreatedAsync();
 
@@ -83,7 +86,8 @@ public class LeaseWorkflowServiceTests
 
         var workflowService = new LeaseWorkflowService(
             context, 
-            mockUserContext.Object, 
+            mockUserContext.Object,
+            mockLogger.Object,
             noteService,
             notificationService
         );
@@ -1088,7 +1092,7 @@ public class LeaseWorkflowServiceTests
     private static LeaseWorkflowService CreateWorkflowServiceForStateMachineTests()
     {
         // Create minimal dependencies for state machine tests (doesn't need DB)
-        return new LeaseWorkflowService(null!, null!, null!, null!);
+        return new LeaseWorkflowService(null!, null!, null!,null!, null!);
     }
 
     #endregion

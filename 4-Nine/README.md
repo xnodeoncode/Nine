@@ -1,4 +1,4 @@
-# Nine. Property Management System
+# Nine. - Residential Rental Property Management System
 
 ![.NET 10.0](https://img.shields.io/badge/.NET-10.0-blue)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-10.0-blueviolet)
@@ -6,11 +6,11 @@
 ![Entity Framework](https://img.shields.io/badge/Entity%20Framework-10.0-green)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-lightblue)
 
-A comprehensive property management solution built with ASP.NET Core and Blazor Server. Nine streamlines rental property management for property owners and managers with an intuitive interface and robust feature set.
+A property management solution built with ASP.NET Core and Blazor Server. Nine streamlines rental property management for property owners and managers with an intuitive interface and robust feature set.
 
 ## Overview
 
-Nine. is designed to simplify property management operations through a centralized platform that handles everything from property, tenant, and lease tracking to document storage and rental invoice and expense tracking. Built with modern web technologies including AI (GitHub Copilot and Claude Sonnet), it provides a responsive, secure, and scalable solution for DIY landlords and property managers.
+Nine is designed to replace spreadsheet based rental property tracking with a centralized platform that handles everything from property, tenant, and lease tracking to document storage and rental invoice and expense tracking. Built with modern web technologies including AI coding tools, it provides a responsive, secure, and scalable solution for landlords and property managers.
 
 ## Key Features
 
@@ -117,7 +117,12 @@ Nine. is designed to simplify property management operations through a centraliz
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/xnodeoncode/Nine.git
+# Main is a release only branch and is locked with branch protection. All development is done on the development branch and
+# merged into main via PR which triggers the CI tests.
+# From your Projects/Source directory, clone the development branch
+git clone --branch development --single-branch https://github.com/xnodeoncode/Nine.git
+
+# From within VSCode, open the project folder and a terminal at the root.
 cd Nine
 ```
 
@@ -138,6 +143,15 @@ dotnet build
 
 The exact folder is shown in the warning message. The downloaded Electron binary is cached in `~/.cache/electron` on Linux and `%LOCALAPPDATA%\electron\Cache` (`C:\Users\<username>\AppData\Local\electron\Cache`) on Windows, so later builds reuse it.
 
+The generated Electron `package.json` explicitly approves only the Electron and
+electron-winstaller install scripts required for packaging. Other dependency
+install scripts remain blocked by npm's default policy.
+
+Nine explicitly initializes `SQLite3Provider_e_sqlcipher` before EF Core opens
+the database. This is required because EF Core's SQLite package also contributes
+the standard SQLite bundle; provider selection must not depend on package asset
+resolution order.
+
 ### 3. Start the Electron application
 
 ```bash
@@ -151,17 +165,18 @@ The database is created and migrated automatically on first run.
 
 The Electron splash screen, and then the application window, should load automatically. A new database opens to the home page, where you log in or register an account. The [Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md) walks through creating your first organization, property and lease.
 
-To start over with a clean database, close Nine and delete the database file (`~/.config/Nine/app_v1.2.0.db` on Linux, `%APPDATA%\Nine\app_v1.2.0.db` on Windows, which is `C:\Users\<username>\AppData\Roaming\Nine`), or use **Reset Database** on the Manage Database page.
+To start over with a clean database, close Nine and delete the database file (`~/.config/Nine/app_<schema-version>.db` on Linux, `%APPDATA%\Nine\app_<schema-version>.db` on Windows, which is `C:\Users\<username>\AppData\Roaming\Nine`), or use **Reset Database** on the Manage Database page.
 
 ### 5. Testing
 
 ```bash
+# Be sure that you are at the Nine root folder
 dotnet test Nine.sln
 ```
 
 ### Changing the database schema
 
-If you change an entity, you must add a migration, update the database, and regenerate the compiled model. Skipping the last step causes a runtime error. See **Schema Migrations & Model Optimization** in the [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md) for the commands.
+If you change an entity, you must add a migration, update the database, and regenerate the compiled model. Skipping the last step causes a runtime error. See the **Maintainer Reference** in the [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md#maintainer-reference-schema-migrations-and-model-optimization) for the commands.
 
 ## Project Structure
 
@@ -311,11 +326,9 @@ This lasts until the next reboot. To make it permanent, add `fs.inotify.max_user
 
 [Semantic Versioning](https://semver.org/):
 
-- **MAJOR** = breaking/schema changes
-- **MINOR** = new features
-- **PATCH** = bug fixes
-
-**Current version:** 1.2.0 · **Database schema:** 1.2.0
+- **MAJOR** = breaking changes or database conversions requiring manual intervention
+- **MINOR** = new features, significant UI changes, or automatic schema migrations
+- **PATCH** = bug fixes and safe updates with no schema change
 
 ## License
 
@@ -323,11 +336,11 @@ Copyright © 2026 CIS Guru. Licensed under the **MIT License** — see [LICENSE]
 
 ### Third-Party Licenses
 
-Nine. includes third-party components that are licensed separately. The full list, with the license text for each
+Nine includes third-party components that are licensed separately. The full list, with the license text for each
 component, is in [Documentation/Third-Party-Licensing-Notices.md](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Third-Party-Licensing-Notices.md), and the
 license texts are also installed with the application (see the About page, "Third-Party Licenses").
 
-**QuestPDF (PDF generation).** Nine. uses [QuestPDF](https://www.questpdf.com) to generate its PDF documents (leases,
+**QuestPDF (PDF generation).** Nine uses [QuestPDF](https://www.questpdf.com) to generate its PDF documents (leases,
 invoices, receipts, inspections, checklists and reports). QuestPDF is not covered by Nine's MIT license and has its own
 [license terms](https://www.questpdf.com/license/community.html). In summary, QuestPDF is free for organizations and
 individuals with annual gross revenue under USD 1,000,000, for charitable and qualifying academic organizations, and for

@@ -18,19 +18,6 @@
       "type": "process",
       "args": ["build", "${workspaceFolder}/Nine.sln"],
       "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "git: stage all and commit",
-      "type": "shell",
-      "command": "git add . && git commit -m 'See REVISIONS.md for details' && git push",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "commitMessage",
-      "type": "promptString",
-      "description": "Commit message"
     }
   ]
 }

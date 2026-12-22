@@ -26,16 +26,9 @@
             and reports). QuestPDF is <strong>not</strong> covered by Nine's MIT license. It is used under QuestPDF's own
             license terms:
         </p>
-        <ul class="mb-2">
-            <li>Free for individuals and organizations with annual gross revenue under USD 1,000,000.</li>
-            <li>Free for charitable organizations, qualifying academic institutions and open-source projects.</li>
-            <li>
-                Government and public-sector organizations and publicly traded companies require a paid QuestPDF
-                license.
-            </li>
-        </ul>
         <p class="mb-2">
-            <strong>You are responsible for confirming that you are eligible to use QuestPDF.</strong>
+            <strong>You are responsible for confirming that your use is permitted by the applicable QuestPDF
+            license terms.</strong>
         </p>
         <p class="mb-0">
             <a href="licenses/questpdf/QuestPDF-PackageLicense.txt" target="_blank">QuestPDF license (version @QuestPdfVersion)</a>
@@ -131,7 +124,7 @@
     {
         new("Nine", ApplicationService.ApplicationSettings.Version, "MIT", "This application",
             new[] { new LicenseText("MIT License", "licenses/Nine-LICENSE.txt") }),
-        new(".NET runtime and ASP.NET Core", "10.0.12", "MIT", "Application runtime",
+        new(".NET runtime and ASP.NET Core", "10.0.x", "MIT", "Application runtime",
             new[]
             {
                 new LicenseText("License", "licenses/dotnet/LICENSE.txt"),
@@ -143,10 +136,12 @@
             new[] { new LicenseText("License", "licenses/dotnet/LICENSE.txt") }),
         new("SQLCipher", "via SQLitePCLRaw 2.1.11", "BSD-style", "Database encryption",
             new[] { new LicenseText("License", "licenses/SQLCipher-LICENSE.txt") }),
+        new("SQLitePCLRaw.bundle_e_sqlite3", "2.1.11", "Apache-2.0", "SQLite provider bundle",
+            new[] { new LicenseText("License", "licenses/SQLitePCLRaw-LICENSE.txt") }),
         new("SQLitePCLRaw.bundle_e_sqlcipher", "2.1.11", "Apache-2.0", "SQLite / SQLCipher bindings",
             new[] { new LicenseText("License", "licenses/SQLitePCLRaw-LICENSE.txt") }),
-        new ComponentLicense(Name:"SQLitePCLRaw.lib.e_sqlite3", Version:"3.53.4.1-pre1", License:"Apache-2.0", Purpose:"SQLite / SQLCipher core library",
-            new[] { new LicenseText("License", "licenses/SQLitePCLRaw-LICENSE.txt") }),
+        new ComponentLicense(Name:"SQLitePCLRaw.lib.e_sqlite3", Version:"3.53.4.1-pre1", License:"Public Domain", Purpose:"Patched native SQLite library",
+            new[] { new LicenseText("License", "licenses/SQLite-LICENSE.txt") }),
         new("Electron", "30.4.0", "MIT", "Desktop shell (with Chromium)", Array.Empty<LicenseText>()),
         new("Electron.NET (ElectronNET.Core)", "0.4.1", "MIT", "Connects the application to Electron",
             new[] { new LicenseText("License", "licenses/ElectronNET-LICENSE.txt") }),
@@ -160,9 +155,9 @@
             new[] { new LicenseText("License", "licenses/Twilio-LICENSE.txt") }),
         new("starkbank-ecdsa", "1.3.3", "MIT", "Used by SendGrid",
             new[] { new LicenseText("License", "licenses/starkbank-ecdsa-LICENSE.txt") }),
-        new("Bootstrap", "5.3.3", "MIT", "User interface styling",
+        new("Bootstrap", "5.3.9", "MIT", "User interface styling",
             new[] { new LicenseText("License", "licenses/Bootstrap-LICENSE.txt") }),
-        new("Bootstrap Icons", "1.13.1", "MIT", "User interface icons",
+        new("Bootstrap Icons", "1.13.2", "MIT", "User interface icons",
             new[] { new LicenseText("License", "licenses/BootstrapIcons-LICENSE.txt") }),
         new("QuestPDF", QuestPdfVersion, "See notice above", "PDF generation",
             new[] { new LicenseText("License", "licenses/questpdf/QuestPDF-PackageLicense.txt") })

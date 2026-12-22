@@ -1,4 +1,5 @@
 #!/bin/bash
+# NINE_TOOLSET_VERSION=1.2.2
 #
 # Nine Build Verification
 # Runs the packaged Linux AppImage and checks the behavior that matters after every build:
@@ -166,13 +167,27 @@ if [ $INNER -eq 0 ]; then
         read -r -p "Proceed? [y/N] " reply; [[ "$reply" =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 0; }
     fi
 
+    APPIMAGE_SOURCE="$APPIMAGE"
+    if [ "${APPIMAGE_SOURCE#/}" = "$APPIMAGE_SOURCE" ]; then
+        APPIMAGE_SOURCE="$PWD/$APPIMAGE_SOURCE"
+    fi
+    if [ ! -f "$APPIMAGE_SOURCE" ]; then
+        echo -e "${RED}Error: AppImage not found: $APPIMAGE_SOURCE${NC}"; exit 1
+    fi
+
     WORK="$(mktemp -d)"
     ROOT="$WORK/squashfs-root"
     cleanup() { [ $KEEP -eq 1 ] && echo "Kept: $WORK" || rm -rf "$WORK"; }
     trap cleanup EXIT
 
     echo; echo "Extracting the AppImage (no FUSE needed)..."
-    (cd "$WORK" && "$APPIMAGE" --appimage-extract > /dev/null 2>&1)
+    cp -- "$APPIMAGE_SOURCE" "$WORK/Nine-verification.AppImage" || {
+        echo -e "${RED}Could not create a temporary AppImage copy${NC}"; exit 1
+    }
+    chmod 0700 "$WORK/Nine-verification.AppImage" || {
+        echo -e "${RED}Could not prepare the temporary AppImage copy${NC}"; exit 1
+    }
+    (cd "$WORK" && ./Nine-verification.AppImage --appimage-extract > /dev/null 2>&1)
     [ -x "$ROOT/AppRun" ] || { echo -e "${RED}Extraction failed${NC}"; exit 1; }
 
     export ROOT WORK

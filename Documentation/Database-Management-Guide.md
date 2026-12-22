@@ -1,8 +1,11 @@
 # Nine. - Database Management Guide
 
-**Version:** 1.2.1  
-**Last Updated:** November 26, 2026  
+**Application Version:** 1.2.2  
+**Database Schema Version:** v1.2.0  
+**Last Updated:** 2026-12-16  
 **Audience:** Administrators and Power Users
+
+**Note:** The `<application-version>` and `<schema-version>` placeholders found in the application file names and database file names should be **replaced with the information for the specific versions that you are working with or with the latest versions referenced above**.
 
 ---
 
@@ -16,11 +19,11 @@
 6. [Database Health Checks](#database-health-checks)
 7. [Troubleshooting](#troubleshooting)
 8. [Advanced Topics](#advanced-topics)
-   - [Schema Migrations & Model Optimization](#schema-migrations--model-optimization)
+   - [Maintainer Reference](#maintainer-reference-schema-migrations-and-model-optimization)
 9. [Best Practices](#best-practices)
 10. [FAQ](#faq)
-
----
+11. [Support](#support)
+12. [Summary](#summary)
 
 ## Overview
 
@@ -53,8 +56,6 @@ Your database contains **all your property management data:**
 - Ransomware or malware
 - Natural disasters or theft
 
----
-
 ## Database Location & Structure
 
 ### Database File Location
@@ -62,23 +63,24 @@ Your database contains **all your property management data:**
 **Linux:**
 
 ```bash
-~/.config/Nine/app_v1.2.0.db
+${XDG_CONFIG_HOME:-$HOME/.config}/Nine/app_<schema-version>.db
 ```
 
 **Windows:**
 
 ```
-%APPDATA%\Nine\app_v1.2.0.db
+%APPDATA%\Nine\app_<schema-version>.db
 ```
 
 **Full path examples:**
 
-- **Linux:** `/home/username/.config/Nine/app_v1.2.0.db`
-- **Windows:** `C:\Users\YourName\AppData\Roaming\Nine\app_v1.2.0.db`
+- **Linux:** `/home/username/.config/Nine/app_<schema-version>.db` by default; a
+  custom `XDG_CONFIG_HOME` changes the parent directory
+- **Windows:** `C:\Users\YourName\AppData\Roaming\Nine\app_<schema-version>.db`
 
 ### Database Structure
 
-The database file is a **single SQLite file** containing:
+The database is a **SQLite database** containing:
 
 - All tables and indexes
 - All data (properties, tenants, leases, etc.)
@@ -93,32 +95,32 @@ The database file is a **single SQLite file** containing:
 
 ### Schema Version
 
-Nine v1.2.1 uses schema version `1.2.0`. This tracks the database structure and ensures compatibility.
+The schema version tracks the database structure at the time of the release and ensures compatibility across application versions.
 
 **Check your schema version:**
 
 1. Navigate to **Application**
-2. View **"Database Information"** panel
-3. See **"Schema Version: 1.2.0"**
+2. View **"Application Information"** panel
+3. See **"Database Version: <schema-version> (refer to the database schema version at the top of this page)"**
 
 ### Auto-Migration/Upgrade
 
 When you upgrade Nine to a new version:
 
-1. Application detects current schema version
-2. Compares with required schema version
+1. The application detects the current schema version
+2. Compares it with the required schema version
 3. Creates a backup of the existing database if needed
 4. Automatically applies migrations/upgrade if needed
-5. Updates schema version in database
+5. Updates schema version information in database
 6. Application starts normally
 7. All data is preserved
 
-**No manual intervention required** - migrations are automatic and seamless!
+No manual database migration is normally required when the source and target
+versions are compatible. Create a backup before upgrading and review the
+compatibility table for supported upgrade paths.
 
 **Version Upgrade Compatibility:**  
 Not all version upgrades are supported automatically. Check the **[Compatibility Matrix](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Compatibility-Matrix.md)** before upgrading to see if your current version can auto-migrate to the target version, or if manual steps are required.
-
----
 
 ## Backup Procedures
 
@@ -153,7 +155,7 @@ Not all version upgrades are supported automatically. Check the **[Compatibility
 - **Filename:** `Nine_Backup_<Reason>_YYYYMMDD_HHMMSS.db`
   - Example: `Nine_Backup_Manual_20260218_143022.db` (February 18, 2026 at 2:30:22 PM)
 - **Location:** `Backups/` folder
-  - Linux: `~/.config/Nine/Backups/`
+  - Linux: `${XDG_CONFIG_HOME:-$HOME/.config}/Nine/Backups/`
   - Windows: `%APPDATA%\Nine\Backups\`
 - **Size:** Same as database file (~5-200 MB)
 - **Retention:** Nine keeps the **10 most recent** backups and deletes older ones automatically. Copy backups you want to keep elsewhere (see Method 3).
@@ -183,16 +185,21 @@ To see them, go to **Application → Manage Database** and look in the **Availab
 
 For **maximum protection**, copy backups to multiple locations.
 
-**Note:** Nine never uploads your backups. Where you store them (USB drive, external disk, cloud storage service) and who can access that storage is your decision and your responsibility. See [Your Responsibilities](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Privacy.md#your-responsibilities) in the Privacy Statement. Consider enabling database encryption (Application → Manage Database → Database Encryption) before copying backups to storage you don't physically control.
+**Note:** Nine never uploads your backups. Where you store them (USB drive,
+external disk, or cloud storage service) and who can access that storage is your
+decision and responsibility. See
+[User Responsibilities and Data Deletion](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Privacy.md#user-responsibilities-and-data-deletion)
+in the Privacy Statement. Consider enabling database encryption before copying
+backups to storage you do not physically control.
 
 **Within the application (recommended):**
 
 1. **Navigate to:** Application → Manage Database
 2. **Click** **Create Manual Backup** in the **Backup Actions** pane, or use an existing backup in the **Available Backups** list.
 3. **Click** **Copy To** next to the backup you want to copy.
-4. In the Save dialog, choose a location and click **Save**.
+4. In the File Save dialog, choose a location and click **Save**.
 
-**Note:** If the database is encrypted, you need the password to open the backup. You can create an unencrypted copy if needed:
+**Note:** If the database is encrypted, you will need the password to open the backup. You can create an unencrypted copy if needed:
 
 1. **Navigate to:** Application → Manage Database
 2. **Click** **Export Unencrypted Backup** in the **Database Encryption** pane.
@@ -205,10 +212,10 @@ For **maximum protection**, copy backups to multiple locations.
 
 ```bash
 # Copy all backups to USB drive
-cp ~/.config/Nine/Backups/*.db /media/usb/NineBackups/
+cp "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/Backups/"*.db /media/usb/NineBackups/
 
 # Or use rsync for incremental backups
-rsync -av ~/.config/Nine/Backups/ /media/usb/NineBackups/
+rsync -av "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/Backups/" /media/usb/NineBackups/
 ```
 
 **Windows:**
@@ -218,8 +225,6 @@ rsync -av ~/.config/Nine/Backups/ /media/usb/NineBackups/
 # Replace E: with the actual drive letter for your USB drive.
 Copy-Item "$env:APPDATA\Nine\Backups\*.db" "E:\NineBackups\" -Recurse
 ```
-
----
 
 ## Restore Procedures
 
@@ -268,6 +273,8 @@ Restore from backup when:
 
    This will replace your current database and the application will restart automatically.
 
+   Your log in credentials will be the credentials saved along with the backup.
+
    Current database will be saved as .beforeRestore backup.
    ```
 
@@ -299,19 +306,18 @@ If the application won't start or database UI is unavailable:
 
 ```bash
 # Stop the application first
-pkill Nine
+# Close all Nine windows and confirm that no Nine process remains.
 
 # Navigate to data directory
-cd ~/.config/Nine/
+cd "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/"
 
 # Backup current (corrupted) database
-mv app_v1.2.0.db app_v1.2.0.db.corrupted
+mv app_<schema-version>.db app_<schema-version>.db.corrupted
 
 # Copy backup to main database
-cp Backups/Nine_Backup_Manual_20260218_143022.db app_v1.2.0.db
+cp Backups/Nine_Backup_Manual_20260218_143022.db app_<schema-version>.db
 
-# Restart application
-./Nine-1.2.0-x86_64.AppImage
+# Restart Nine from its launcher or by running the installed AppImage.
 ```
 
 **Windows:**
@@ -323,10 +329,10 @@ cp Backups/Nine_Backup_Manual_20260218_143022.db app_v1.2.0.db
 cd $env:APPDATA\Nine
 
 # Backup current (corrupted) database
-Move-Item app_v1.2.0.db app_v1.2.0.db.corrupted
+Move-Item app_<schema-version>.db app_<schema-version>.db.corrupted
 
 # Copy backup to main database
-Copy-Item Backups\Nine_Backup_Manual_20260218_143022.db app_v1.2.0.db
+Copy-Item Backups\Nine_Backup_Manual_20260218_143022.db app_<schema-version>.db
 
 # Restart application (Start Menu or double-click icon)
 ```
@@ -337,8 +343,6 @@ Copy-Item Backups\Nine_Backup_Manual_20260218_143022.db app_v1.2.0.db
 2. Login works normally
 3. Data appears correct (check critical records)
 4. No error messages in logs
-
----
 
 ## Database Reset
 
@@ -401,8 +405,6 @@ If you reset by mistake, **immediately restore** from the pre-reset backup:
 3. Use the restore procedure (Method 1 or 2 above)
 4. Your data will be recovered
 
----
-
 ## Database Health Checks
 
 ### Automatic Health Checks
@@ -427,8 +429,8 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    ```
    Database Health Check: PASSED
 
-   Database file: app_v1.2.0.db
-   Location: /home/user/.config/Nine/app_v1.2.0.db
+   Database file: app_<schema-version>.db
+   Location: /home/user/.config/Nine/app_<schema-version>.db
    File size: 47.3 MB
    Schema version: 1.2.0
    Connection status: Connected
@@ -445,7 +447,8 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    ```
 
    **Notes:**
-   - **Location** is the full path of the active database file (on Linux typically under `~/.config/Nine/`, on Windows under `%APPDATA%\Nine\`).
+   - **Location** is the full path of the active database file (on Linux under
+     `${XDG_CONFIG_HOME:-$HOME/.config}/Nine/`, on Windows under `%APPDATA%\Nine\`).
    - Record counts are for the active organization only and include records that are not deleted and not archived. The `IsActive` flag is not used.
    - **Last backup** is the newest file in the Backups folder, based on the timestamp in the backup file name (falling back to the file's modified time).
 
@@ -455,7 +458,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Connection status: Connected** - Database accessible
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Integrity check: PASSED** - No corruption detected
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.2.0** - Matches application version
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.2.0** - Matches the application's configured schema version
 
 **Yellow indicators (warning):**
 
@@ -468,8 +471,6 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt=""> **Integrity check: FAILED** - Corruption detected
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt=""> **Schema mismatch** - Version incompatibility
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/x-circle-fill.svg" width="16" height="16" alt=""> **File locked** - Another process using the database (reported as a connection failure)
-
----
 
 ## Troubleshooting
 
@@ -515,18 +516,10 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    - Last resort if file locks persist
    - Clears all locks and processes
 
-5. **Manual lock file removal (advanced):**
-
-   ```bash
-   # Only if application is definitely closed
-   # Linux
-   rm ~/.config/Nine/app_v1.2.0.db-wal
-   rm ~/.config/Nine/app_v1.2.0.db-shm
-
-   # Windows
-   del %APPDATA%\Nine\app_v1.2.0.db-wal
-   del %APPDATA%\Nine\app_v1.2.0.db-shm
-   ```
+5. **Do not delete WAL or SHM files manually.**
+   - They can contain committed data that has not yet been checkpointed.
+   - If locks persist after Nine is closed and the computer is restarted, copy
+     the entire Nine data folder and contact support before removing files.
 
 ### Issue 2: Database Corruption
 
@@ -555,11 +548,11 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
    ```bash
    # Attempt to dump and rebuild database
-   sqlite3 app_v1.2.0.db ".dump" | sqlite3 app_v1.2.0_recovered.db
+   sqlite3 app_<schema-version>.db ".dump" | sqlite3 app_<schema-version>_recovered.db
 
    # Replace corrupted database with recovered one
-   mv app_v1.2.0.db app_v1.2.0.db.corrupted
-   mv app_v1.2.0_recovered.db app_v1.2.0.db
+   mv app_<schema-version>.db app_<schema-version>.db.corrupted
+   mv app_<schema-version>_recovered.db app_<schema-version>.db
    ```
 
 3. **Professional data recovery:**
@@ -643,7 +636,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
 2. **Check system resources:**
    - Close other applications
-   - Increase RAM if below minimum (2 GB)
+   - Increase RAM if below the documented 8 GB minimum
    - Use SSD instead of HDD for data folder
 
 3. **Split database (advanced):**
@@ -670,7 +663,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
    ```bash
    # Linux
-   ls -la ~/.config/Nine/
+   ls -la "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/"
 
    # Windows
    dir %APPDATA%\Nine
@@ -680,24 +673,22 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
    ```bash
    # Linux
-   find ~ -name "app_v1.2.0.db" 2>/dev/null
+   find ~ -name "app_<schema-version>.db" 2>/dev/null
 
    # Windows (PowerShell)
-   Get-ChildItem -Path C:\ -Filter "app_v1.2.0.db" -Recurse -ErrorAction SilentlyContinue
+   Get-ChildItem -Path C:\ -Filter "app_<schema-version>.db" -Recurse -ErrorAction SilentlyContinue
    ```
 
 3. **Restore from backup:**
    - If original database lost
    - Copy backup to correct location
-   - Rename to `app_v1.2.0.db`
+   - Rename to `app_<schema-version>.db`
 
 4. **Fix permissions (Linux):**
    ```bash
-   chmod 644 ~/.config/Nine/app_v1.2.0.db
-   chown $USER:$USER ~/.config/Nine/app_v1.2.0.db
+   chmod 600 "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/app_<schema-version>.db"
+   chown "$USER:$USER" "${XDG_CONFIG_HOME:-$HOME/.config}/Nine/app_<schema-version>.db"
    ```
-
----
 
 ## Advanced Topics
 
@@ -712,9 +703,9 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
 You may notice these files alongside the database:
 
-- `app_v1.2.0.db` - Main database file
-- `app_v1.2.0.db-wal` - Write-Ahead Log (temporary)
-- `app_v1.2.0.db-shm` - Shared Memory file (temporary)
+- `app_<schema-version>.db` - Main database file
+- `app_<schema-version>.db-wal` - Write-Ahead Log (temporary)
+- `app_<schema-version>.db-shm` - Shared Memory file (temporary)
 
 **WAL benefits:**
 
@@ -722,7 +713,11 @@ You may notice these files alongside the database:
 - Faster writes
 - Atomic commits
 
-**Important:** When backing up, include **only** `.db` file (not WAL/SHM). Application will recreate WAL files automatically.
+**Important:** Use Nine's backup feature whenever possible. It performs a WAL
+checkpoint before copying the main `.db` file. For a manual file copy, close
+Nine first and copy the complete database consistently; do not separately copy
+`-wal` or `-shm` files from a live application. SQLite recreates temporary
+WAL/SHM files as needed.
 
 ### Direct Database Access (Advanced Users)
 
@@ -734,6 +729,9 @@ You can query the database directly using SQLite tools:
 - DB Browser for SQLite (GUI)
 - SQLiteStudio
 - DBeaver
+
+The examples below are for the current schema and may need adjustment after a
+schema change.
 
 **Example queries:**
 
@@ -790,11 +788,13 @@ GROUP BY l.PropertyId, p.Address;
 
 SQLite databases are **not encrypted** by default. Nine includes database encryption using **SQLCipher**:
 
-**Option 1: Built-in encryption (SQLCipher)**
+#### Built-in Encryption
 
 - **Enable encryption:** Application → Manage Database → Database Encryption pane → **Enable Database Encryption**
 - **AES-256 encryption** of the entire database file
-- **Master password** required to unlock the database (cached in your system keychain for convenience)
+- **Database password** required to unlock the database
+- On Windows, the password is protected by DPAPI and stored under `%APPDATA%\Nine`;
+  on Linux, it is stored in the user's desktop keychain
 - **Encryption state** tracked in the DatabaseSettings table
 - A backup is created automatically before encryption or decryption (`BeforeEncryption` / `BeforeDecryption`)
 
@@ -804,18 +804,77 @@ SQLite databases are **not encrypted** by default. Nine includes database encryp
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Encrypted backups require the password. Use **Export Unencrypted Backup** if you need a portable copy (see Backup Procedures, Method 3)
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Transparent to the application once enabled
 
-**Option 2: File-system encryption**
+##### Enable Encryption
 
-- **Linux:** LUKS encrypted partition or eCryptfs home folder
+1. Open **Application → Manage Database**.
+2. Find the **Database Encryption** pane.
+3. Turn on **Enable Database Encryption**.
+4. In the password dialog, enter and confirm a strong database password.
+5. Wait for Nine to create the `BeforeEncryption` backup and encrypt the
+   database.
+6. When the process completes, Nine closes automatically.
+7. Relaunch Nine. The database unlocks automatically from the password stored in
+   the operating-system credential store.
+8. Confirm that the pane reports **Encryption Active** (Application -> Manage Database).
+
+If credential retrieval is unavailable, Nine will prompt for the database password when it
+next starts.
+
+Do not close Nine during the encryption operation. Keep the password in a secure
+location outside the application.
+
+##### Disable Encryption
+
+1. Open **Application → Manage Database**.
+2. Turn off **Enable Database Encryption**.
+3. Enter the current database password in the confirmation dialog.
+4. Wait for Nine to create the `BeforeDecryption` backup and write an unencrypted
+   database.
+5. When the process completes, Nine closes automatically.
+6. Relaunch Nine and confirm that the pane reports **Encryption Disabled** (Application -> Manage Database).
+
+Disabling encryption makes the database readable by anyone who can access the
+database file with an SQLite-compatible tool. Use operating-system disk
+protection for the data folder.
+
+##### Change the Encryption Password
+
+1. Open **Application → Manage Database** while encryption is active.
+2. Select **Change Password**.
+3. In the dialog, enter the current password, then enter and confirm the new
+   password.
+4. Wait for the operation to finish.
+5. Nine closes automatically after the password change completes.
+6. Relaunch Nine. It should use the updated value stored in the operating-system
+   credential store.
+
+Keep the new password even if Nine successfully caches it. A cached credential is
+not a substitute for a recoverable copy of the password.
+
+##### Export an Unencrypted Backup
+
+1. Open **Application → Manage Database** while encryption is active.
+2. Select **Export Unencrypted Backup**.
+3. Enter the current database password in the dialog.
+4. Wait for `Nine_Unencrypted_Backup_...db` to appear in **Available Backups**.
+5. Select **Copy To** and store the file in a protected location.
+
+An unencrypted export contains the same sensitive data as the live database but
+without database-level encryption. Protect it with an encrypted drive, encrypted
+archive, or another approved secure storage method.
+
+#### File-System Encryption
+
+- **Linux:** LUKS-encrypted partition or home directory
 - **Windows:** BitLocker drive encryption
-- **macOS:** FileVault
 
-**Option 3: Third-party encryption tools**
+#### Other Encrypted Storage
 
 - VeraCrypt (cross-platform encrypted volumes)
 - 7-Zip (password-protected archives)
 
-**Recommendation:** Use full-disk encryption (LUKS, BitLocker, FileVault) for simplicity.
+**Recommendation:** Use full-disk encryption (LUKS or BitLocker) where available,
+or enable Nine's database encryption for an additional database-level boundary.
 
 ### Multi-Computer Sync
 
@@ -829,7 +888,11 @@ Nine is designed as a single-computer desktop application. Multi-computer sync i
 
 **Recommendation:** Use one computer as primary. To move your data to another computer, use a backup and **Upload Backup File** (see the FAQ: "How do I migrate to a new computer?").
 
-### Schema Migrations & Model Optimization
+### Maintainer Reference: Schema Migrations and Model Optimization
+
+> **Audience:** Contributors and maintainers only. Application users should use
+> the migration behavior described under Database Location & Structure and do not
+> need to run these commands.
 
 Nine uses **EF Core migrations** to manage schema changes and a **compiled model** to eliminate EF's runtime model-build cost.
 
@@ -879,8 +942,6 @@ Keep the EF CLI tool current with the runtime version:
 ```bash
 dotnet tool update dotnet-ef -g
 ```
-
----
 
 ## Best Practices
 
@@ -944,8 +1005,6 @@ dotnet tool update dotnet-ef -g
    - Duplicate database
    - Test update on copy first
 
----
-
 ## FAQ
 
 ### Q: How often should I back up my database?
@@ -960,7 +1019,7 @@ dotnet tool update dotnet-ef -g
 
 **A:**
 
-- **Linux:** `~/.config/Nine/Backups/`
+- **Linux:** `${XDG_CONFIG_HOME:-$HOME/.config}/Nine/Backups/`
 - **Windows:** `%APPDATA%\Nine\Backups\`
 
 ### Q: Can I restore a backup from an older version?
@@ -980,25 +1039,28 @@ dotnet tool update dotnet-ef -g
 **A:**
 
 1. **Old computer:** Application → Manage Database → **Create Manual Backup**, then **Copy To** next to the new backup and save it to a USB drive or cloud storage.
-2. **New computer:** Install Nine.
+2. **New computer:** Install Nine, create an account, and log in.
 3. Go to Application → Manage Database and click **Upload Backup File**, then choose the `.db` file (500 MB maximum). Nine copies it into the `Backups/` folder and lists it in **Available Backups** as `Nine_Backup_Uploaded_…`. You don't need to copy files into the folder yourself.
 4. Choose how to bring the data in:
-   - **Restore** - Replaces the new computer's database with the backup, including user accounts. Best for a full migration.
-   - **Preview → Import All Data** - Brings the records into the existing database and keeps its current accounts, including your log-in.
+   - **Preview → Import All Data** - Brings the backup records into the newly
+     created database while retaining its user accounts, including your new login.
+   - **Restore** - Replaces the newly created database with the backup, including the user accounts (you will need to know the existing credentials). Best for a full migration.
 
 **Note:** If the database is encrypted, you need the password on the new computer. Alternatively, use **Export Unencrypted Backup** on the old computer (see Backup Procedures, Method 3).
 
 ### Q: Can I use my database on both Windows and Linux?
 
-**A:** YES! SQLite databases are cross-platform. Copy the `.db` file between systems freely.
+**A:** Yes, the SQLite database format is cross-platform. Copy it through Nine's
+backup and upload workflow rather than while it is in use. An encrypted database
+still requires its password on the destination computer.
 
 ### Q: What happens if my hard drive fails?
 
-**A:** If you have **off-site backups** (USB drive, cloud storage), you can recover your data. If not, data is **permanently lost** (professional data recovery may be possible but expensive and not guaranteed).
+**A:** If you have **off-site backups** (USB drive, cloud storage), you can recover your data. If not, data is **permanently lost** (professional data recovery may be possible but not guaranteed).
 
 ### Q: Should I backup the WAL files too?
 
-**A:** NO. Only backup the main `.db` file. WAL and SHM files are temporary and recreated automatically.
+**A:** No. Only backup the main `.db` file. WAL and SHM files are temporary and recreated automatically.
 
 ### Q: Can I edit the database directly instead of using the application?
 
@@ -1013,13 +1075,11 @@ Use application UI for all changes.
 
 ### Q: How large can the database get?
 
-**A:** SQLite theoretical limit is **281 TB**. Practical limit for Nine: **2-4 GB** (depends on available RAM). A typical small landlord database: **50-200 MB** after 5 years.
+**A:** SQLite theoretical limit is **281 TB**. Practical limit for Nine: **2-4 GB** (depends on available RAM). A typical small landlord database: **~50-200 MB** after 5 years.
 
 ### Q: Can I have multiple databases?
 
-**A:** Not directly supported. You can manually swap database files, but only one can be active at a time. For multi-organization use, wait for Nine Professional.
-
----
+**A:** Not directly supported. You can manually swap database files, but only one can be active at a time.
 
 ## Support
 
@@ -1036,8 +1096,6 @@ Need help with database management? We're here for you!
 4. **Last successful backup** (date/time)
 5. **Recent changes** (upgrades, bulk operations, etc.)
 6. **Console output**, if launched from a terminal
-
----
 
 ## Summary
 
@@ -1058,3 +1116,5 @@ Need help with database management? We're here for you!
 **With good database management practices, your data is safe and your business runs smoothly!** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">
 
 ---
+
+**Start with Nine.** <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/house.svg" width="16" height="16" alt="">

@@ -13,7 +13,7 @@
         @if (!isReadOnlyUser)
         {
             <button class="btn btn-primary" @onclick="CreateTenant">
-                <i class="bi bi-plus-lg"></i> Add Tenant
+                <i class="bi bi-plus-lg"></i> New Tenant
             </button>
         }
     </div>
@@ -95,7 +95,7 @@ else
         <div class="col-md-2">
             <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" id="groupByPropertyTenants"
-                       @bind="_groupByProperty" @bind:after="FilterTenants" />
+                       @bind="_groupByProperty" @bind:after="SaveGroupByAndFilterTenants" />
                 <label class="form-check-label" for="groupByPropertyTenants">Group By Property</label>
             </div>
             <div class="form-check form-switch pt-1">
@@ -516,6 +516,25 @@ else
         CalculateMetrics();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
+            "localStorage.getItem",
+            "tenantListGroupByProperty");
+
+        if (savedGroupByProperty == "true" && !_groupByProperty)
+        {
+            _groupByProperty = true;
+            FilterTenants();
+            StateHasChanged();
+        }
+    }
+
     private async Task LoadTenants()
     {
         tenants = _showArchived
@@ -643,6 +662,15 @@ else
         {
             _groupedTenants = Enumerable.Empty<IGrouping<string, Tenant>>();
         }
+    }
+
+    private async Task SaveGroupByAndFilterTenants()
+    {
+        FilterTenants();
+        await JSRuntime.InvokeVoidAsync(
+            "localStorage.setItem",
+            "tenantListGroupByProperty",
+            _groupByProperty ? "true" : "false");
     }
 
     private string GetTenantLeaseStatus(Tenant tenant)

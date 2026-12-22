@@ -95,7 +95,7 @@
     </div>
     <div class="col-md-3">
         <div class="form-check form-switch pt-2">
-            <input class="form-check-input" type="checkbox" id="groupByProperty" @bind="groupByProperty" @bind:after="ApplyFilters">
+            <input class="form-check-input" type="checkbox" id="groupByProperty" @bind="groupByProperty" @bind:after="SaveGroupByAndApplyFilters">
             <label class="form-check-label" for="groupByProperty">
                 Group by Property
             </label>
@@ -431,6 +431,29 @@ else
         await LoadDocuments();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
+            "localStorage.getItem",
+            "documentListGroupByProperty");
+
+        if (!string.IsNullOrEmpty(savedGroupByProperty))
+        {
+            bool savedValue = savedGroupByProperty == "true";
+            if (savedValue != groupByProperty)
+            {
+                groupByProperty = savedValue;
+                ApplyFilters();
+                StateHasChanged();
+            }
+        }
+    }
+
     private async Task LoadDocuments()
     {
         isLoading = true;
@@ -533,6 +556,15 @@ else
         StateHasChanged();
     }
 
+    private async Task SaveGroupByAndApplyFilters()
+    {
+        ApplyFilters();
+        await JSRuntime.InvokeVoidAsync(
+            "localStorage.setItem",
+            "documentListGroupByProperty",
+            groupByProperty ? "true" : "false");
+    }
+
     private void ApplySorting()
     {
         filteredDocuments = sortColumn switch
@@ -581,13 +613,17 @@ else
         UpdatePagedDocuments();
     }
 
-    private void ClearFilters()
+    private async Task ClearFilters()
     {
         searchTerm = string.Empty;
         selectedDocumentType = string.Empty;
         groupByProperty = false;
         PropertyId = null;
         ApplyFilters();
+        await JSRuntime.InvokeVoidAsync(
+            "localStorage.setItem",
+            "documentListGroupByProperty",
+            "false");
     }
 
     private void TogglePropertyGroup(Guid propertyId)

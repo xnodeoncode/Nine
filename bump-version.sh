@@ -1,13 +1,58 @@
 #!/bin/bash
 
 # Nine Semantic Version Bumper
-# Usage: ./bump-version.sh [major|minor|patch] [--bump-db]
+# Usage:
+#   ./bump-version.sh [major|minor|patch] [--bump-db]
+#   ./bump-version.sh dotnet --sync
 #
 # App version and database schema version are independent.
 # Pass --bump-db only when this release includes a schema change.
 # Without --bump-db the DatabaseFileName in appsettings.json is left unchanged.
 
 set -e
+
+SYNC_DOTNET=false
+if [ "${1:-}" = "dotnet" ]; then
+    if [ "${2:-}" != "--sync" ] || [ "$#" -ne 2 ]; then
+        echo "Usage: ./bump-version.sh dotnet --sync"
+        exit 1
+    fi
+    SYNC_DOTNET=true
+fi
+
+if [ "$SYNC_DOTNET" = "true" ]; then
+    GLOBAL_JSON_FILE="global.json"
+    CSPROJ_FILE="4-Nine/Nine.csproj"
+
+    SDK_VERSION="$(dotnet --version)"
+    TARGET_FRAMEWORK="$(sed -n 's/.*<TargetFramework>net\([0-9]\+\)\.0<\/TargetFramework>.*/net\1.0/p' "$CSPROJ_FILE" | head -n 1)"
+    SDK_MAJOR="${SDK_VERSION%%.*}"
+    TARGET_MAJOR="$(printf '%s\n' "$TARGET_FRAMEWORK" | sed -n 's/^net\([0-9]\+\)\.0$/\1/p')"
+
+    if [ -z "$TARGET_FRAMEWORK" ]; then
+        echo "Error: could not determine TargetFramework from $CSPROJ_FILE"
+        exit 1
+    fi
+    if [ "$SDK_MAJOR" != "$TARGET_MAJOR" ]; then
+        echo "Error: SDK $SDK_VERSION targets .NET $SDK_MAJOR, but $CSPROJ_FILE targets $TARGET_FRAMEWORK."
+        echo "Update and test the project framework/packages first; --sync will not change them."
+        exit 1
+    fi
+
+    cat > "$GLOBAL_JSON_FILE" <<EOF
+{
+  "sdk": {
+    "version": "$SDK_VERSION",
+    "rollForward": "disable",
+    "allowPrerelease": false
+  }
+}
+EOF
+
+    echo "Synchronized $GLOBAL_JSON_FILE to SDK $SDK_VERSION for $TARGET_FRAMEWORK."
+    echo "Review: git diff -- $GLOBAL_JSON_FILE"
+    exit 0
+fi
 
 VERSION_TYPE="${1:-patch}"
 BUMP_DB=false
@@ -86,6 +131,14 @@ sed -i "s|<Version>$CURRENT_VERSION</Version>|<Version>$NEW_VERSION</Version>|g"
 sed -i "s|<AssemblyVersion>$CURRENT_VERSION.0</AssemblyVersion>|<AssemblyVersion>$NEW_VERSION.0</AssemblyVersion>|g" "$CSPROJ_FILE"
 sed -i "s|<FileVersion>$CURRENT_VERSION.0</FileVersion>|<FileVersion>$NEW_VERSION.0</FileVersion>|g" "$CSPROJ_FILE"
 sed -i "s|<InformationalVersion>$CURRENT_VERSION</InformationalVersion>|<InformationalVersion>$NEW_VERSION</InformationalVersion>|g" "$CSPROJ_FILE"
+
+# Keep all release utility scripts synchronized with the application version.
+for utility_file in 4-Nine/Utilities/*.sh 4-Nine/Utilities/*.ps1; do
+    [ -f "$utility_file" ] || continue
+    if grep -q 'NINE_TOOLSET_VERSION=' "$utility_file"; then
+        sed -i "s|NINE_TOOLSET_VERSION=[0-9.]*|NINE_TOOLSET_VERSION=$NEW_VERSION|" "$utility_file"
+    fi
+done
 
 # Update appsettings.json
 echo -e "${YELLOW}📝 Updating $APPSETTINGS_FILE...${NC}"

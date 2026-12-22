@@ -6,13 +6,11 @@
 @inject NavigationManager NavigationManager
 @rendermode InteractiveServer
 
-<h3>Create Tenant</h3>
-
 <div class="row">
     <div class="col-md-8">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title mb-0">Add New Tenant</h3>
+                <h3 class="card-title mb-0">Add Tenant</h3>
             </div>
             <div class="card-body">
                 <Microsoft.AspNetCore.Components.Forms.EditForm Model="tenantModel" OnValidSubmit="SaveTenant" FormName="create-tenant">
@@ -183,7 +181,9 @@
 
     private void Cancel()
     {
-        NavigationManager.NavigateTo("/propertymanagement/leases/create/?PropertyId=" + (PropertyId.HasValue ? PropertyId.ToString() : ""));
+        @* NavigationManager.NavigateTo("/propertymanagement/leases/create/?PropertyId=" + (PropertyId.HasValue ? PropertyId.ToString() : "")); *@
+        NavigationManager.NavigateTo("/propertymanagement/tenants/");
+
     }
 
     public class TenantModel

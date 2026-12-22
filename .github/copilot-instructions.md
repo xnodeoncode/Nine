@@ -119,7 +119,7 @@ Workflow Services                       (2-Nine.Application/Services/Workflows/)
   └─ AccountWorkflowService             (User account workflows)
 
 Legacy:
-  └─ PropertyManagementService          (Being phased out - do not extend)
+  └─ PropertyManagementService          (DEPRECATED - Legacy service, no longer maintained, replaced by entity-specific services, - do not extend)
 ```
 
 **BaseService<TEntity> Pattern:**
@@ -863,8 +863,8 @@ The project maintains comprehensive documentation organized by implementation st
 
 The project follows **Semantic Versioning (MAJOR.MINOR.PATCH)**:
 
-- **MAJOR** version (X.0.0): Breaking changes that trigger database schema updates
-- **MINOR** version (0.X.0): Significant UI changes or new features (backward compatible)
+- **MAJOR** version (X.0.0): Breaking changes, including schema migrations that require manual intervention or are not backward-recoverable
+- **MINOR** version (0.X.0): Significant UI changes, new features, or any automatic EF Core schema migration
 - **PATCH** version (0.0.X): Bug fixes, minor updates, safe application updates
 
 **Current Development Status:**
@@ -911,9 +911,21 @@ The database filename and schema version are tracked separately from the applica
    - Indicates entity models have stabilized
 
 4. **Migration triggers**:
-   - MAJOR version bump → Database schema migration required
-   - MINOR version bump → Database filename updates (new .db file)
-   - PATCH version bump → No database changes (application updates only)
+   - MAJOR version bump → Breaking/manual database migration or schema conversion
+   - MINOR version bump → Automatic schema migration and new database filename
+   - PATCH version bump → No database schema changes
+
+**SQLite migration rule:**
+
+- Any entity/model schema change requires at least a MINOR release.
+- EF Core's SQLite provider may implement column, type, constraint, or foreign-key
+  changes by rebuilding a table rather than using direct `ALTER TABLE` SQL.
+- Some EF Core SQLite operations can require reviewed raw SQL or a custom
+  create-copy-migrate-drop migration. Confirm the generated migration before
+  applying it.
+- Rebuild or custom-SQL requirements are classified as MAJOR only when the
+  migration cannot be completed automatically and safely, loses data semantics,
+  or requires manual user intervention. Otherwise they remain MINOR.
 
 **Example Version Progression:**
 
@@ -949,8 +961,10 @@ The database filename and schema version are tracked separately from the applica
 - At v1.0.0 release, formalize database versioning with `app_v1.0.0.db`
 
 <!-- mermaid-ai-skills:start -->
+
 ## Mermaid Diagrams
 
 When the user asks to create, edit, or visualize a diagram, follow the
 instructions in `.github/instructions/mermaid.instructions.md`.
+
 <!-- mermaid-ai-skills:end -->
