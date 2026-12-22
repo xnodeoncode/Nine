@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Tool
 # One entry point for the Nine install and removal scripts.
@@ -202,7 +202,7 @@ supports_online_install() {
 read_toolset_version() {
     local script_path="$1"
     local version
-    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=1.3.0//p' "$script_path" 2>/dev/null | head -n 1)"
     echo "${version:-0}"
 }
 
@@ -845,7 +845,7 @@ case "$COMMAND" in
             -h|--help)
                 echo "Usage: nine-tool.sh install [<version> | --latest | --local path-to-release-directory]"
                 echo "With no source, downloads and installs the latest GitHub release."
-                echo "A version such as 1.2.3 selects that GitHub release."
+                echo "A version such as 1.2.2 selects that GitHub release."
                 echo "--local installs from an extracted release directory."
                 exit 0
                 ;;

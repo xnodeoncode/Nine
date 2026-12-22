@@ -155,15 +155,9 @@ namespace Nine.Application.Tests
                 SoftDeleteEnabled = true
             });
 
-            // In CreateTestContextAsync()
-            var mockEmailService = new Mock<IEmailService>();
-            var mockSmsService = new Mock<ISMSService>();
-
             var notificationService = new NotificationService(
                 _context,
                 _mockUserContext.Object,
-                mockEmailService.Object,
-                mockSmsService.Object,
                 Options.Create(new ApplicationSettings { SoftDeleteEnabled = true }),
                 Mock.Of<IHubContext<NotificationHub>>(),
                 Mock.Of<ILogger<NotificationService>>()

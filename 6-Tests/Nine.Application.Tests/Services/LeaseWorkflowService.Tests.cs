@@ -71,14 +71,10 @@ public class LeaseWorkflowServiceTests
 
         var noteService = new Application.Services.NoteService(context, mockUserContext.Object);
         // In CreateTestContextAsync()
-        var mockEmailService = new Mock<IEmailService>();
-        var mockSmsService = new Mock<ISMSService>();
 
         var notificationService = new NotificationService(
             context,
             mockUserContext.Object,
-            mockEmailService.Object,
-            mockSmsService.Object,
             Options.Create(new ApplicationSettings { SoftDeleteEnabled = true }),
             Mock.Of<IHubContext<NotificationHub>>(),
             Mock.Of<ILogger<NotificationService>>()

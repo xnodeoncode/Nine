@@ -11,22 +11,16 @@ using Nine.Infrastructure.Hubs;
 namespace Nine.Application.Services;
 public class NotificationService : BaseService<Notification>
 {
-    private readonly IEmailService _emailService;
-    private readonly ISMSService _smsService;
     private readonly IHubContext<NotificationHub> _hubContext;
 
     public NotificationService(
         ApplicationDbContext context,
         IUserContextService userContext,
-        IEmailService emailService,
-        ISMSService smsService,
         IOptions<ApplicationSettings> appSettings,
         IHubContext<NotificationHub> hubContext,
         ILogger<NotificationService> logger)
         : base(context, logger, userContext, appSettings)
     {
-        _emailService = emailService;
-        _smsService = smsService;
         _hubContext = hubContext;
     }
 
@@ -78,52 +72,11 @@ public class NotificationService : BaseService<Notification>
             SentOn = DateTime.UtcNow,
             IsRead = false,
             SendInApp = preferences.EnableInAppNotifications,
-            SendEmail = preferences.EnableEmailNotifications && ShouldSendEmail(category, preferences),
-            SendSMS = preferences.EnableSMSNotifications && ShouldSendSMS(category, preferences),
             CreatedBy = resolvedSenderUserId
         };
 
         // Save in-app notification
         await CreateAsync(notification);
-
-        // Send email if enabled
-        if (notification.SendEmail && !string.IsNullOrEmpty(preferences.EmailAddress))
-        {
-            try
-            {
-                await _emailService.SendEmailAsync(
-                    preferences.EmailAddress,
-                    title,
-                    message);
-
-                notification.EmailSent = true;
-                notification.EmailSentOn = DateTime.UtcNow;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Failed to send email notification to {recipientUserId}");
-                notification.EmailError = ex.Message;
-            }
-        }
-
-        // Send SMS if enabled
-        if (notification.SendSMS && !string.IsNullOrEmpty(preferences.PhoneNumber))
-        {
-            try
-            {
-                await _smsService.SendSMSAsync(
-                    preferences.PhoneNumber,
-                    $"{title}: {message}");
-
-                notification.SMSSent = true;
-                notification.SMSSentOn = DateTime.UtcNow;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Failed to send SMS notification to {recipientUserId}");
-                notification.SMSError = ex.Message;
-            }
-        }
 
         notification.LastModifiedBy = resolvedSenderUserId;
         await UpdateAsync(notification);
@@ -320,14 +273,6 @@ public class NotificationService : BaseService<Notification>
                 OrganizationId = organizationId!.Value,
                 UserId = userId,
                 EnableInAppNotifications = true,
-                EnableEmailNotifications = true,
-                EnableSMSNotifications = false,
-                EmailLeaseExpiring = true,
-                EmailPaymentDue = true,
-                EmailPaymentReceived = true,
-                EmailApplicationStatusChange = true,
-                EmailMaintenanceUpdate = true,
-                EmailInspectionScheduled = true
             };
 
             _context.NotificationPreferences.Add(preferences);
@@ -335,39 +280,6 @@ public class NotificationService : BaseService<Notification>
         }
 
         return preferences;
-    }
-
-    private bool ShouldSendEmail(string category, NotificationPreferences prefs)
-    {
-        return category switch
-        {
-            NotificationConstants.Categories.Lease => prefs.EmailLeaseExpiring,
-            NotificationConstants.Categories.Payment => prefs.EmailPaymentDue,
-            NotificationConstants.Categories.Application => prefs.EmailApplicationStatusChange,
-            NotificationConstants.Categories.Maintenance => prefs.EmailMaintenanceUpdate,
-            NotificationConstants.Categories.Inspection => prefs.EmailInspectionScheduled,
-            _ => true
-        };
-    }
-
-    private bool ShouldSendSMS(string category, NotificationPreferences prefs)
-    {
-        return category switch
-        {
-            NotificationConstants.Categories.Payment => prefs.SMSPaymentDue,
-            NotificationConstants.Categories.Maintenance => prefs.SMSMaintenanceEmergency,
-            NotificationConstants.Categories.Lease => prefs.SMSLeaseExpiringUrgent,
-            _ => false
-        };
-    }
-
-    /// <summary>
-    /// Sends an email directly without creating a notification record.
-    /// Useful for digest emails and system notifications.
-    /// </summary>
-    public async Task SendEmailDirectAsync(string to, string subject, string body, string? fromName = null)
-    {
-        await _emailService.SendEmailAsync(to, subject, body, fromName);
     }
 
     /// <summary>

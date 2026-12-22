@@ -87,8 +87,10 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 - **IDE**: Visual Studio Code with C# extension
 - **Database Tools**: Entity Framework Core Tools
 - **Version Control**: Git with GitHub integration
-- **Package Management**: NuGet, libman
+- **Package Management**: NuGet, npm, libman
 - **Build System**: .NET SDK build system
+- **Maintainer Tooling**: Bash/PowerShell and Python 3.10+ for selected
+  repository and license-generation scripts (not required by the application)
 - **AI Assisted Coding**: GitHub Copilot, Claude Sonnet, GPT
 
 ### Distribution Channels
@@ -100,7 +102,7 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 
 ## Prerequisites
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - [Node.js](https://nodejs.org/) (LTS) and npm, used once to download the Electron binary (see step 2)
 - [Git](https://git-scm.com/)
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or Visual Studio 2022
@@ -108,7 +110,13 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 - A graphical desktop session. Nine runs in an Electron window and cannot run headless.
 - Development is supported on **Linux x64** and **Windows x64**.
 
-**Optional tools:** [`dotnet-ef`](https://learn.microsoft.com/ef/core/cli/dotnet) (`dotnet tool install --global dotnet-ef`), only needed to change the database schema.
+**Maintainer-only tools:**
+
+- [Python 3.10 or newer](https://www.python.org/) for dependency/license inventory
+  generation. Python is not required to build or run the application.
+- [`dotnet-ef`](https://learn.microsoft.com/ef/core/cli/dotnet)
+  (`dotnet tool install --global dotnet-ef`), only needed to change the database
+  schema.
 
 ---
 

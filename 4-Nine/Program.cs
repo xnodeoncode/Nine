@@ -18,8 +18,10 @@ using Microsoft.Extensions.Options;
 using Nine.Application.Services.PdfGenerators;
 using Nine.Shared.Components.Account;
 
-// Initialize SQLCipher before any database operations
-SQLitePCL.Batteries_V2.Init();
+// EF Core 11 also includes the standard e_sqlite3 bundle. Select SQLCipher explicitly
+// before EF or any other component can initialize the global SQLitePCL provider.
+SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_e_sqlcipher());
+SQLitePCL.raw.FreezeProvider();
 SQLitePCL.raw.sqlite3_initialize();
 
 WebApplication app = null!;
@@ -85,7 +87,6 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, OrganizationPolicyPr
 builder.Services.AddScoped<IAuthorizationHandler, OrganizationRoleAuthorizationHandler>();
 
 builder.Services.Configure<ApplicationSettings>(builder.Configuration.GetSection("ApplicationSettings"));
-builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 // Configure cookie authentication events (cookie lifetime already configured in extension methods)
 builder.Services.ConfigureApplicationCookie(options =>
@@ -149,8 +150,6 @@ builder.Services.AddScoped<IUserContextService>(sp => sp.GetRequiredService<User
 builder.Services.AddScoped<NoteService>();
 // Add to service registration section
 builder.Services.AddScoped<NotificationService>();
-
-// Email/SMS not used in desktop app (available in Professional product via Infrastructure layer)
 
 // Workflow services
 builder.Services.AddScoped<ApplicationWorkflowService>();
@@ -292,7 +291,7 @@ using (var scope = app.Services.CreateScope())
             }
             
             // ✅ v2.0.0+: Automatic migration when DatabaseFileName version changes (e.g., app_v1.0.0.db → app_v2.0.0.db)
-            // When bump-version.sh updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
+            // When the version tool updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
             // Without this block the app would not find the new filename and create a blank database,
             // losing all user data. This copies the old file to the new name so that EF's normal
             // pending-migration path can then apply any schema changes on top of the real data.

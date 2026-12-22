@@ -2,7 +2,7 @@
   "appId": "co.nineapp.nine",
   "productName": "Nine",
   "copyright": "Copyright © 2026",
-  "buildVersion": "1.2.3",
+  "buildVersion": "1.3.0",
   "compression": "normal",
   "files": ["**/*"],
   "mac": {

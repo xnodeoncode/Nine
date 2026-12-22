@@ -106,7 +106,7 @@
 </div>
 
 @code {
-    private const string QuestPdfVersion = "2025.12.1";
+    private const string QuestPdfVersion = "2026.9.2";
 
     private record LicenseText(string Label, string Path);
 
@@ -124,37 +124,28 @@
     {
         new("Nine", ApplicationService.ApplicationSettings.Version, "MIT", "This application",
             new[] { new LicenseText("MIT License", "licenses/Nine-LICENSE.txt") }),
-        new(".NET runtime and ASP.NET Core", "10.0.x", "MIT", "Application runtime",
+        new(".NET runtime and ASP.NET Core", "11.0.x", "MIT", "Application runtime",
             new[]
             {
                 new LicenseText("License", "licenses/dotnet/LICENSE.txt"),
-                new LicenseText(".NET notices", "licenses/dotnet/THIRD-PARTY-NOTICES-NETCore.txt"),
-                new LicenseText("ASP.NET Core notices", "licenses/dotnet/THIRD-PARTY-NOTICES-AspNetCore.txt")
+                new LicenseText(".NET and ASP.NET Core notices", "licenses/dotnet/ThirdPartyNotices.txt")
             }),
         new("ASP.NET Core Identity, Entity Framework Core, Microsoft.Data.Sqlite, Microsoft.Extensions.*, System.Security.Cryptography.*",
-            "9.0 - 10.0", "MIT", "Accounts, data access, logging and security",
+            "11.0.1", "MIT", "Accounts, data access, logging and security",
             new[] { new LicenseText("License", "licenses/dotnet/LICENSE.txt") }),
         new("SQLCipher", "via SQLitePCLRaw 2.1.11", "BSD-style", "Database encryption",
             new[] { new LicenseText("License", "licenses/SQLCipher-LICENSE.txt") }),
-        new("SQLitePCLRaw.bundle_e_sqlite3", "2.1.11", "Apache-2.0", "SQLite provider bundle",
+        new("SQLitePCLRaw.bundle_e_sqlite3", "3.0.5", "Apache-2.0", "SQLite provider bundle",
             new[] { new LicenseText("License", "licenses/SQLitePCLRaw-LICENSE.txt") }),
         new("SQLitePCLRaw.bundle_e_sqlcipher", "2.1.11", "Apache-2.0", "SQLite / SQLCipher bindings",
             new[] { new LicenseText("License", "licenses/SQLitePCLRaw-LICENSE.txt") }),
-        new ComponentLicense(Name:"SQLitePCLRaw.lib.e_sqlite3", Version:"3.53.4.1-pre1", License:"Public Domain", Purpose:"Patched native SQLite library",
+        new ComponentLicense(Name:"SQLite", Version:"3.53.4", License:"Public Domain", Purpose:"Native SQLite library",
             new[] { new LicenseText("License", "licenses/SQLite-LICENSE.txt") }),
-        new("Electron", "30.4.0", "MIT", "Desktop shell (with Chromium)", Array.Empty<LicenseText>()),
-        new("Electron.NET (ElectronNET.Core)", "0.4.1", "MIT", "Connects the application to Electron",
+        new("Electron", "45.5.0", "MIT", "Desktop shell (with Chromium)", Array.Empty<LicenseText>()),
+        new("Electron.NET (ElectronNET.Core)", "0.7.0", "MIT", "Connects the application to Electron",
             new[] { new LicenseText("License", "licenses/ElectronNET-LICENSE.txt") }),
         new("SocketIOClient", "3.1.2", "MIT", "Used by Electron.NET",
             new[] { new LicenseText("License", "licenses/SocketIOClient-LICENSE.txt") }),
-        new("Newtonsoft.Json", "13.0.3", "MIT", "JSON handling",
-            new[] { new LicenseText("License", "licenses/Newtonsoft.Json-LICENSE.txt") }),
-        new("SendGrid", "9.29.3", "MIT", "Email integration (being phased out)",
-            new[] { new LicenseText("License", "licenses/SendGrid-LICENSE.txt") }),
-        new("Twilio", "7.14.0", "MIT", "SMS integration (being phased out)",
-            new[] { new LicenseText("License", "licenses/Twilio-LICENSE.txt") }),
-        new("starkbank-ecdsa", "1.3.3", "MIT", "Used by SendGrid",
-            new[] { new LicenseText("License", "licenses/starkbank-ecdsa-LICENSE.txt") }),
         new("Bootstrap", "5.3.9", "MIT", "User interface styling",
             new[] { new LicenseText("License", "licenses/Bootstrap-LICENSE.txt") }),
         new("Bootstrap Icons", "1.13.2", "MIT", "User interface icons",
@@ -167,6 +158,8 @@
     {
         new("Skia", "licenses/questpdf/third-party-skia.txt"),
         new("HarfBuzz", "licenses/questpdf/third-party-harfbuzz.txt"),
+        new("FreeType", "licenses/questpdf/third-party-freetype.txt"),
+        new("libgrapheme", "licenses/questpdf/third-party-libgrapheme.txt"),
         new("ICU", "licenses/questpdf/third-party-icu.txt"),
         new("libjpeg-turbo", "licenses/questpdf/third-party-libjpeg-turbo.txt"),
         new("libpng", "licenses/questpdf/third-party-libpng.txt"),

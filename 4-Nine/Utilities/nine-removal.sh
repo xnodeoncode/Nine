@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Removal Script
 # Undoes install-desktop-integration.sh and, only when asked, also removes Nine's data

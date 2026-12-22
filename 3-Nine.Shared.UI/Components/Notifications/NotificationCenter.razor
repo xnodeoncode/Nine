@@ -286,22 +286,10 @@
                     <div class="mb-3">
                         <h6>Delivery Status</h6>
                         <div class="row g-2">
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <div class="d-flex align-items-center">
                                     <i class="bi bi-app-indicator @(selectedNotification.SendInApp ? "text-success" : "text-muted") me-2"></i>
                                     <span>In-App</span>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="d-flex align-items-center">
-                                    <i class="bi bi-envelope @(selectedNotification.EmailSent ? "text-success" : "text-muted") me-2"></i>
-                                    <span>Email @(selectedNotification.EmailSent ? "✓" : "")</span>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="d-flex align-items-center">
-                                    <i class="bi bi-phone @(selectedNotification.SMSSent ? "text-success" : "text-muted") me-2"></i>
-                                    <span>SMS @(selectedNotification.SMSSent ? "✓" : "")</span>
                                 </div>
                             </div>
                         </div>

@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Desktop Integration Installer
 # Adds Nine to the application launcher for the Nine Property Management AppImage:
@@ -121,7 +121,7 @@ mkdir -p "$APP_INSTALL_DIR" "$UTILITIES_DIR" "$USER_BIN_DIR"
 read_toolset_version() {
     local script_path="$1"
     local version
-    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=1.3.0//p' "$script_path" 2>/dev/null | head -n 1)"
     echo "${version:-0}"
 }
 
