@@ -67,7 +67,8 @@ Download the latest version of Nine, and earlier versions, from the [Releases](h
 ## Getting Started
 
 **New to Nine?**  
-Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md)**, then continue to the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** after Nine launches.
+Start with the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)**. It provides guidance on installing Nine, creating your account, logging in and adding your first property.  
+For advanced installations, refer to the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md)**.
 
 ---
 
@@ -81,11 +82,9 @@ Start with the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/m
 | **Disk**    | 2 GB                          | 4 GB            |
 | **Display** | 1280x800                      | 1920x1080       |
 
-Nine. is distributed as an **AppImage** on Linux and a **self-contained, portable .exe** on Windows. No installation is required for either.  
-Nine is also distributed with an **install script** to automate the install and provide system integration on Linux, and a **Windows Installer** file to do the same on Windows.
-See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md) for instructions on how to get started with Nine.
-
-See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md) for tested platforms, package requirements, and installation prerequisites.
+Nine is distributed as an **AppImage** on Linux, and a **self-contained, portable .exe** on Windows. Windows portable.exe requires no installation.  
+The AppImage for Linux, is distributed with an **installation script (and other tools)** to automate the integration with your Desktop Environment (GNOME, KDE Plasma).  
+The **Windows Installer** .msi file provides the full install experience or the current user only or all login users.
 
 ---
 
@@ -95,29 +94,6 @@ See the [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Docum
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/database.svg" width="16" height="16" alt=""> **[Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)** — Backup, restore, troubleshooting
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/table.svg" width="16" height="16" alt=""> **[Compatibility Matrix](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Compatibility-Matrix.md)** — Version compatibility and upgrade paths
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/shield-lock.svg" width="16" height="16" alt=""> **[Privacy Statement](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Privacy.md)** — What Nine stores and what it does not collect
-
----
-
-## Application Limits
-
-Nine. is intentionally constrained for an optimal user experience:
-
-| Items             | Limit                          | Reason                                |
-| ----------------- | ------------------------------ | ------------------------------------- |
-| **Properties**    | Maximum 9                      | Focused workflows — it's our identity |
-| **Users**         | Maximum 4 (1 system + 3 login) | Simplified access control             |
-| **Organizations** | 1                              | Desktop application scope             |
-| **File uploads**  | 10 MB per file                 | Performance management                |
-
----
-
-## Technology Stack
-
-- **Framework:** ASP.NET Core 10.0 + Blazor Server
-- **Desktop:** ElectronNET.Core 0.4.1
-- **Database:** SQLite with SQLCipher AES-256 encryption
-- **PDF Generation:** QuestPDF, used under its own license (not Nine's MIT license) — see [Third-Party Licenses](#third-party-licenses)
-- **UI:** Bootstrap 5.3.9, Bootstrap Icons
 
 ---
 

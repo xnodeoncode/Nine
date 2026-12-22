@@ -10,7 +10,7 @@ A property management solution built with ASP.NET Core and Blazor Server. Nine s
 
 ## Overview
 
-Nine is designed to simplify property management operations through a centralized platform that handles everything from property, tenant, and lease tracking to document storage and rental invoice and expense tracking. Built with modern web technologies including AI (GitHub Copilot and Claude Sonnet), it provides a responsive, secure, and scalable solution for landlords and property managers.
+Nine is designed to replace spreadsheet based rental property tracking with a centralized platform that handles everything from property, tenant, and lease tracking to document storage and rental invoice and expense tracking. Built with modern web technologies including AI coding tools, it provides a responsive, secure, and scalable solution for landlords and property managers.
 
 ## Key Features
 
@@ -117,7 +117,12 @@ Nine is designed to simplify property management operations through a centralize
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/xnodeoncode/Nine.git
+# Main is a release only branch and is locked with branch protection. All development is done on the development branch and
+# merged into main via PR which triggers the CI tests.
+# From your Projects/Source directory, clone the development branch
+git clone --branch development --single-branch https://github.com/xnodeoncode/Nine.git
+
+# From within VSCode, open the project folder and a terminal at the root.
 cd Nine
 ```
 
@@ -165,6 +170,7 @@ To start over with a clean database, close Nine and delete the database file (`~
 ### 5. Testing
 
 ```bash
+# Be sure that you are at the Nine root folder
 dotnet test Nine.sln
 ```
 
@@ -334,7 +340,7 @@ Nine includes third-party components that are licensed separately. The full list
 component, is in [Documentation/Third-Party-Licensing-Notices.md](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Third-Party-Licensing-Notices.md), and the
 license texts are also installed with the application (see the About page, "Third-Party Licenses").
 
-**QuestPDF (PDF generation).** Nine. uses [QuestPDF](https://www.questpdf.com) to generate its PDF documents (leases,
+**QuestPDF (PDF generation).** Nine uses [QuestPDF](https://www.questpdf.com) to generate its PDF documents (leases,
 invoices, receipts, inspections, checklists and reports). QuestPDF is not covered by Nine's MIT license and has its own
 [license terms](https://www.questpdf.com/license/community.html). In summary, QuestPDF is free for organizations and
 individuals with annual gross revenue under USD 1,000,000, for charitable and qualifying academic organizations, and for
