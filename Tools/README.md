@@ -111,8 +111,9 @@ Development runs and validation use timestamped logs:
 ```
 
 Set `NINE_LOG_DIR` to override the log directory. Each command prints the full
-log path to the terminal before streaming output so the path can be opened in
-VS Code.
+log path to the terminal so the path can be opened in VS Code. Validation
+prints its path at the end of the run, including failed runs, where it remains
+easy to reach after the console fills.
 
 Primary day-to-day workflow:
 

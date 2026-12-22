@@ -86,8 +86,14 @@ done
 mkdir -p "$LOG_DIR"
 exec > >(tee "$LOG_FILE") 2>&1
 
-echo "Validation log: $LOG_FILE"
-echo "Override the log directory with NINE_LOG_DIR."
+on_exit() {
+    local exit_code=$?
+    echo
+    echo "Validation log: $LOG_FILE"
+    return "$exit_code"
+}
+
+trap on_exit EXIT
 
 require_command() {
     command -v "$1" >/dev/null 2>&1 || {
