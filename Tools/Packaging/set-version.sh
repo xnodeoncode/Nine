@@ -28,6 +28,7 @@ usage() {
     cat <<'EOF'
 Usage:
   ./Tools/Packaging/set-version.sh set <version> [--include-db] [--prev-db <version>] [--csproj <path>]
+  ./Tools/Packaging/set-version.sh <major|minor|patch> [--include-db]
   ./Tools/Packaging/set-version.sh bump [major|minor|patch] [--include-db]
   ./Tools/Packaging/set-version.sh bump [major|minor] --db-only
   ./Tools/Packaging/set-version.sh dotnet --sync
@@ -54,6 +55,8 @@ Bump options:
                        database version. Defaults to a minor database bump.
 
 Examples:
+  ./Tools/Packaging/set-version.sh minor
+  ./Tools/Packaging/set-version.sh patch
   ./Tools/Packaging/set-version.sh bump minor
   ./Tools/Packaging/set-version.sh bump minor --include-db
   ./Tools/Packaging/set-version.sh bump --db-only
@@ -205,7 +208,10 @@ case "${1:-}" in
         MODE="set"
         ;;
     major|minor|patch)
-        MODE="set"
+        MODE="bump"
+        VERSION_TYPE="$1"
+        shift
+        set -- "$VERSION_TYPE" "$@"
         ;;
     *)
         MODE="set"

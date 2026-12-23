@@ -87,8 +87,8 @@ Common examples:
 
 ```bash
 ./nt.sh package --help
-./nt.sh version bump minor
-./nt.sh version bump minor --include-db
+./nt.sh version minor
+./nt.sh version minor --include-db
 ./nt.sh version bump --db-only
 ./nt.sh version set 1.3.0
 ./nt.sh version set 1.3.0 --include-db
@@ -157,7 +157,8 @@ The wrapper can also be invoked by absolute path from another directory:
 `version bump` and `version set` are operations of the same version
 synchronization tool. The unified commands are:
 
-- `version bump` increments the current version.
+- `version patch`, `version minor`, and `version major` increment the current
+  version. `version bump ...` remains a compatibility form.
 - `version set` replaces the version exactly, including rollbacks or correction
   after version drift.
 - `version dotnet --sync` synchronizes `global.json` with the installed SDK for
@@ -176,7 +177,7 @@ and existing maintainers have migrated.
 Preferred commands:
 
 ```bash
-./nt.sh version bump minor
+./nt.sh version minor
 ./nt.sh version set 1.3.0
 ./nt.sh version dotnet --sync
 ./nt.sh validate
