@@ -223,7 +223,7 @@ install_online_release() {
     fi
 
     temporary_dir="$(mktemp -d)"
-    trap 'rm -rf -- "$temporary_dir"' RETURN
+    trap 'rm -rf -- "${temporary_dir:-}"' RETURN
 
     if [ -n "$requested_version" ]; then
         version="${requested_version#v}"
@@ -303,6 +303,21 @@ install_online_release() {
     prepare_toolset_restore "$temporary_dir/toolset-backup"
     bash "$installer_path" "$appimage_path"
     restore_current_tool "$temporary_dir/toolset-backup"
+}
+
+repair_online_release() {
+    local requested_version="${1#v}"
+    local target_appimage="$DEFAULT_APPIMAGE_DIR/Nine-$requested_version-x86_64.AppImage"
+
+    if [ -f "$target_appimage" ]; then
+        echo "Repairing integration for: $target_appimage"
+        NINE_INSTALL_CONTEXT=repair run_script install-desktop-integration.sh "$target_appimage"
+        return
+    fi
+
+    echo "Nine $requested_version is missing from $DEFAULT_APPIMAGE_DIR."
+    echo "Downloading and validating its matching release for recovery..."
+    NINE_INSTALL_CONTEXT=repair install_online_release "$requested_version"
 }
 
 install_latest_release() {
@@ -884,6 +899,7 @@ case "$COMMAND" in
             -h|--help)
                 echo "Usage: nine-tool.sh repair [<version>]"
                 echo "Repairs desktop integration, command symlinks, utilities, and manifest."
+                echo "With an explicit version, a missing AppImage is restored from its verified release."
                 echo "When omitted, the newest installed version is used."
                 exit 0
                 ;;
@@ -891,8 +907,8 @@ case "$COMMAND" in
         if [ "$#" -eq 0 ]; then
             DEFAULT_APPIMAGE="$(find_latest_installed_appimage || true)"
             if [ -z "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: no installed AppImage was found in $DEFAULT_APPIMAGE_DIR.${NC}" >&2
-                echo "Provide the AppImage path explicitly."
+                echo -e "${RED}Error: no installed AppImage was found to identify a repair target.${NC}" >&2
+                echo "Provide an explicit version, for example: nine-tool repair 1.3.0" >&2
                 exit 1
             fi
             echo "Repairing integration for: $DEFAULT_APPIMAGE"
@@ -900,12 +916,8 @@ case "$COMMAND" in
         elif [ "$#" -eq 1 ] &&
              [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
             DEFAULT_APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-${1#v}-x86_64.AppImage"
-            if [ ! -f "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: installed version was not found: $DEFAULT_APPIMAGE${NC}" >&2
-                exit 1
-            fi
-            echo "Repairing integration for: $DEFAULT_APPIMAGE"
-            set -- "$DEFAULT_APPIMAGE"
+            repair_online_release "$1"
+            exit $?
         else
             echo -e "${RED}Error: repair accepts at most one installed version.${NC}" >&2
             exit 1

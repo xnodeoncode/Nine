@@ -122,6 +122,15 @@ NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
 bash "$SCRIPT_DIR/nine-tool.sh" install 9.9.9
 
 rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
+rm -f "$TEST_ROOT/home/Applications/Nine/Nine-9.9.9-x86_64.AppImage"
+HOME="$TEST_ROOT/home" \
+NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+bash "$SCRIPT_DIR/nine-tool.sh" repair 9.9.9
+grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \
+    "$TEST_ROOT/home/nine-bootstrap-test.txt"
+[ -f "$TEST_ROOT/home/Applications/Nine/Nine-9.9.9-x86_64.AppImage" ]
+
+rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
 grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \

@@ -76,7 +76,7 @@ previous_manifest_value() {
     ' "$PREVIOUS_MANIFEST"
 }
 
-if [ "$NINE_INSTALL_CONTEXT" = "install" ]; then
+if [ "$NINE_INSTALL_CONTEXT" = "install" ] || [ "$NINE_INSTALL_CONTEXT" = "repair" ]; then
     DATA_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Nine"
     EXISTING_DATABASE="$(find "$DATA_DIR" -maxdepth 1 -type f -name 'app_v*.db' -print 2>/dev/null | sort -V | tail -n 1)"
     if [ -n "$EXISTING_DATABASE" ]; then
