@@ -20,6 +20,7 @@ Commands:
   licenses [options]      Generate dependency and license inventories.
   validate [options]      Run a deep clean, restore, build, and test.
   verify-release [opts]   Verify complete packaged release artifacts.
+  release-draft [opts]    Create a GitHub draft from verified assets.
   run [options]           Incrementally run Nine in Debug.
   run --no-build          Start the existing build without validation.
   run --release           Incrementally run Nine in Release.
@@ -37,6 +38,7 @@ Examples:
   ./nt.sh licenses --help
   ./nt.sh validate
   ./nt.sh verify-release --network
+  ./nt.sh release-draft
   ./nt.sh run --clean
   ./nt.sh run --release --no-build
 EOF
@@ -88,6 +90,9 @@ case "$command_name" in
         ;;
     verify-release)
         exec "$REPOSITORY_ROOT/Tools/Validation/verify-release.sh" "$@"
+        ;;
+    release-draft)
+        exec "$REPOSITORY_ROOT/Tools/Packaging/release-draft.sh" "$@"
         ;;
     run)
         CLEAN_RUN=false

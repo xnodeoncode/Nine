@@ -76,6 +76,7 @@ Run help to list supported commands:
 | `licenses` | `Tools/Licensing/generate-license-inventory.py` |
 | `validate` | `Tools/Validation/validate-build.sh` |
 | `verify-release` | `Tools/Validation/verify-release.sh` |
+| `release-draft` | `Tools/Packaging/release-draft.sh` |
 | `run` | `Tools/Development/run.sh` |
 | `watch` | `Tools/Development/watch.sh` |
 | `appimage` | `Tools/AppImage/prepare-appimage-hub-submission.sh` |
@@ -98,6 +99,7 @@ Common examples:
 ./nt.sh validate --publish-debug
 ./nt.sh verify-release
 ./nt.sh verify-release --network
+./nt.sh release-draft
 ./nt.sh run
 ./nt.sh run --no-build
 ./nt.sh run --release
