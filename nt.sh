@@ -17,6 +17,7 @@ Description:
   and tools within the repository.
 
   Some commands map directly to underlying scripts, and passes any additional arguments directly to them.
+  More details are in Tools/README.md.
 Usage:
   ./nt.sh <command> [options]
 
@@ -58,6 +59,9 @@ Examples:
   ./nt.sh run --clean
   ./nt.sh run --release --no-build
 EOF
+    echo
+    echo "Documentation file:"
+    echo "  $REPOSITORY_ROOT/Tools/README.md"
 }
 
 command_name="${1:-help}"
