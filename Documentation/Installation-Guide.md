@@ -1,8 +1,8 @@
 # Nine. - Installation Guide
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16
+**Application Version:** v1.3.0
+**Database Schema Version:** v1.3.0
+**Last Updated:** 2026-12-23
 
 This guide contains the installation requirements, platform-specific installation
 steps, removal instructions, and common troubleshooting steps for Nine.
@@ -40,6 +40,70 @@ Choose the appropriate platform section:
 
 The Windows installer is per-user and normally does not require administrator
 rights.
+
+### Online Install and Validation
+
+Download the standalone `nine-tool.ps1` from the GitHub Release, then run the
+Windows public release flow:
+
+```powershell
+# Validate the latest public release without installing it
+.\nine-tool.ps1 validate -CiMode
+
+# Validate a specific version, with an optional installation prompt
+.\nine-tool.ps1 validate 1.3.0
+
+# Download, validate, and install the latest public release directly
+.\nine-tool.ps1 install
+```
+
+The release also provides `Nine-<app-version>-Windows-Utilities.zip`. Save it
+beside `nine-tool.ps1` for offline/first-time toolset installation, or allow the
+command to download the matching verified utility bundle from GitHub. The utility
+bundle contains the synchronized PowerShell scripts used for install, removal,
+diagnostics, and command registration.
+
+`nine-tool.ps1` downloads the version's Windows ZIP and release checksum from
+GitHub, validates the ZIP against SHA-256, rejects unsafe archive paths, checks
+the packaged `Install/CHECKSUMS.sha256`, and then runs the NSIS setup.
+Draft releases are excluded from this public flow. When a newer `nine-tool.ps1`
+installs an older verified release, it preserves the newer installed toolset in
+the same way as the Linux tool. The new tool remains available after the older
+application version's setup completes. The standalone command downloads the
+Windows ZIP containing the complete synchronized PowerShell utility set, so
+`nine-tool.ps1`, installer integration, removal, and diagnostics are installed
+as one toolset.
+
+The installer registers per-user `nine-tool` and `nine` command wrappers under
+`%LOCALAPPDATA%\Nine\Utilities` and adds that directory to the user's `PATH`.
+Open a new terminal after installation, then use:
+
+```powershell
+nine-tool validate -CiMode
+nine-tool install 1.3.0
+nine-tool status
+nine-tool start
+```
+
+The commands are registered through `.cmd` wrappers on the current user's
+`PATH`, so the following work in Command Prompt, Windows PowerShell, PowerShell
+7, and Windows Terminal profiles:
+
+```text
+nine-tool validate -CiMode
+nine-tool install 1.3.0
+nine
+```
+
+An already-open terminal must be restarted before the updated user `PATH` is
+visible.
+
+For a downloaded local ZIP:
+
+```powershell
+.\nine-tool.ps1 validate -Local C:\Downloads\Nine-1.3.0-Windows-x64.zip -CiMode
+.\nine-tool.ps1 install -Local C:\Downloads\Nine-1.3.0-Windows-x64.zip
+```
 
 ### Tested Versions
 

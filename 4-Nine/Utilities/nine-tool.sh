@@ -202,7 +202,7 @@ supports_online_install() {
 read_toolset_version() {
     local script_path="$1"
     local version
-    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=1.3.0//p' "$script_path" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
     echo "${version:-0}"
 }
 

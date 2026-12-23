@@ -1,31 +1,24 @@
 <#
 # NINE_TOOLSET_VERSION=1.3.0
 .SYNOPSIS
-    Nine Tool (Windows). One entry point for the Nine install and clean-up scripts.
+    Download, validate, install, and manage Nine on Windows.
 
 .DESCRIPTION
-    PLACEHOLDER. This is the initial wrapper for the Windows scripts. It mirrors nine-tool.sh. The scripts it
-    calls (install-desktop-integration.ps1, nine-removal.ps1, diagnose-startup.ps1) are placeholders too, so the
-    plumbing is in place and the code is still to be written. None of it has been tested on Windows; it is meant
-    to be completed and tested on a Windows computer.
-
-    Commands:
-      install   Runs install-desktop-integration.ps1 from the same folder (placeholder for now).
-                On Windows you can also use the installer (Nine-<version>-x64-Setup.exe) or run the
-                portable executable (Nine-<version>-x64-Portable.exe) directly.
-      remove    Runs nine-removal.ps1 from the same folder, passing every option through (placeholder for now).
-      diagnose  Runs diagnose-startup.ps1 from the same folder (placeholder for now).
-      help      Show this help.
-
-    Planned options for nine-removal.ps1 (same meaning as the bash script's switches):
-      -All -RemoveData -RemoveKeychain -RemoveKeychainOnly -RemoveRegistry -KeepExecutables
-      -Only <file> -WhatIf -Force
+    Uses the public GitHub Releases Windows ZIP and its checksum manifest. Draft
+    releases are intentionally excluded. A completed validation may optionally
+    continue into the setup executable; install runs that flow directly.
 
 .EXAMPLE
-    .\nine-tool.ps1 help
+    .\nine-tool.ps1 validate
 
 .EXAMPLE
-    .\nine-tool.ps1 remove -WhatIf
+    .\nine-tool.ps1 validate 1.3.0 -CiMode
+
+.EXAMPLE
+    .\nine-tool.ps1 install
+
+.EXAMPLE
+    .\nine-tool.ps1 install -Local C:\Downloads\Nine-1.3.0-Windows-x64.zip
 #>
 [CmdletBinding()]
 param(
@@ -33,39 +26,629 @@ param(
     [string]$Command,
 
     [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]]$Rest
+    [string[]]$Arguments
 )
 
-$scriptDir = Split-Path -Parent $PSCommandPath
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$ScriptDirectory = Split-Path -Parent $PSCommandPath
+$Repository = if ($env:NINE_RELEASE_REPOSITORY) {
+    $env:NINE_RELEASE_REPOSITORY
+} else {
+    'xnodeoncode/Nine'
+}
+$ReleaseApi = "https://api.github.com/repos/$Repository/releases"
+$InstallRoot = if ($env:LOCALAPPDATA) {
+    Join-Path $env:LOCALAPPDATA 'Nine'
+} else {
+    Join-Path $HOME 'AppData\Local\Nine'
+}
+$UtilitiesDirectory = Join-Path $InstallRoot 'Utilities'
+$ManifestDirectory = $InstallRoot
+$LogDirectory = Join-Path $HOME 'Downloads/Nine/Logs'
 
 function Show-Usage {
-    Get-Help $PSCommandPath -Detailed | Out-String | Write-Host
+    @'
+Usage:
+  nine-tool.ps1 install [version] [-Local <zip-or-directory>] [-Force]
+  nine-tool.ps1 validate [version] [-Local <zip-or-directory>] [-CiMode]
+  nine-tool.ps1 start [path-to-Nine.exe]
+  nine-tool.ps1 status
+  nine-tool.ps1 remove [options]
+  nine-tool.ps1 diagnose [path-to-Nine.exe]
+  nine-tool.ps1 help
+
+Without a version, install and validate use the latest public GitHub release.
+Validation checks the Windows ZIP checksum, archive paths, required files, and
+the packaged Install/CHECKSUMS.sha256 manifest. Draft releases are never used.
+'@ | Write-Host
 }
 
-function Write-Failure([string]$Message) {
-    Write-Host "Error: $Message" -ForegroundColor Red
+function Get-CurrentToolsetSource {
+    param([string]$PreferredDirectory)
+
+    $toolsetVersion = (Get-ToolsetVersion $PSCommandPath).ToString()
+    if ($env:NINE_TOOLSET_DIRECTORY -and
+        (Test-Path -LiteralPath (Join-Path $env:NINE_TOOLSET_DIRECTORY 'nine-tool.ps1') -PathType Leaf) -and
+        (Get-ToolsetVersion (Join-Path $env:NINE_TOOLSET_DIRECTORY 'nine-tool.ps1')) -ge (Get-ToolsetVersion $PSCommandPath)) {
+        Install-CurrentToolset -SourceDirectory $env:NINE_TOOLSET_DIRECTORY
+        return $env:NINE_TOOLSET_DIRECTORY
+    }
+    if ($PreferredDirectory -and
+        (Test-Path -LiteralPath (Join-Path $PreferredDirectory 'nine-tool.ps1') -PathType Leaf) -and
+        (Get-ToolsetVersion (Join-Path $PreferredDirectory 'nine-tool.ps1')) -ge (Get-ToolsetVersion $PSCommandPath)) {
+        Install-CurrentToolset -SourceDirectory $PreferredDirectory
+        return $PreferredDirectory
+    }
+
+    $adjacentBundle = Join-Path $ScriptDirectory "Nine-$toolsetVersion-Windows-Utilities.zip"
+    $adjacentChecksums = Join-Path $ScriptDirectory 'CHECKSUMS.sha256'
+    $temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("Nine-toolset-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
+    try {
+        $bundlePath = $adjacentBundle
+        $checksumPath = $adjacentChecksums
+        if (-not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) {
+            $release = Get-PublishedRelease -Version $toolsetVersion
+            $bundleAsset = Find-ReleaseAsset -Release $release -Name "Nine-$toolsetVersion-Windows-Utilities.zip"
+            $checksumAsset = Find-ReleaseAsset -Release $release -Name 'CHECKSUMS.sha256'
+            $bundlePath = Join-Path $temporaryDirectory ([IO.Path]::GetFileName($bundleAsset.name))
+            $checksumPath = Join-Path $temporaryDirectory 'CHECKSUMS.sha256'
+            Invoke-Web -Uri $checksumAsset.browser_download_url -OutFile $checksumPath
+            Invoke-Web -Uri $bundleAsset.browser_download_url -OutFile $bundlePath
+        }
+        Assert-FileChecksum -FilePath $bundlePath -ManifestPath $checksumPath
+        Assert-ZipPaths -ZipPath $bundlePath
+        $extractDirectory = Join-Path $temporaryDirectory 'extracted'
+        Expand-Archive -LiteralPath $bundlePath -DestinationPath $extractDirectory -Force
+        $utilities = Join-Path $extractDirectory 'Install\Utilities'
+        if ((Get-ToolsetVersion (Join-Path $utilities 'nine-tool.ps1')) -lt (Get-ToolsetVersion $PSCommandPath)) {
+            throw "Downloaded utility bundle is older than the running toolset."
+        }
+        Install-CurrentToolset -SourceDirectory $utilities
+        return $utilities
+    } finally {
+        Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
-# Runs a sibling script in a child PowerShell so that -Switch style options pass through unchanged.
-function Invoke-Sibling([string]$Name, [string[]]$Arguments) {
-    $path = Join-Path $scriptDir $Name
-    if (-not (Test-Path -LiteralPath $path)) {
-        Write-Failure "$Name was not found in $scriptDir (not written yet)."
-        exit 1
+function Get-ReleaseVersion {
+    param([string]$Tag)
+    if ($Tag.StartsWith('v')) {
+        return $Tag.Substring(1)
+    }
+    return $Tag
+}
+
+function Get-ToolsetVersion {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return [version]'0.0.0'
+    }
+    $line = Get-Content -LiteralPath $Path | Where-Object {
+        $_ -match '^# NINE_TOOLSET_VERSION='
+    } | Select-Object -First 1
+    if ($line -match '^# NINE_TOOLSET_VERSION=(.+)$') {
+        try {
+            return [version]$Matches[1]
+        } catch {
+            return [version]'0.0.0'
+        }
+    }
+    return [version]'0.0.0'
+}
+
+function Invoke-Web {
+    param(
+        [Parameter(Mandatory)]
+        [uri]$Uri,
+        [string]$OutFile
+    )
+
+    $headers = @{
+        'User-Agent' = 'Nine-Release-Tool'
+        'Accept' = 'application/vnd.github+json'
+    }
+    if ($env:GH_TOKEN) {
+        $headers.Authorization = "Bearer $($env:GH_TOKEN)"
+    }
+
+    if ($OutFile) {
+        Invoke-WebRequest -Uri $Uri -Headers $headers -OutFile $OutFile
+        return
+    }
+    Invoke-RestMethod -Uri $Uri -Headers $headers
+}
+
+function Find-ReleaseAsset {
+    param(
+        [Parameter(Mandatory)]
+        $Release,
+        [Parameter(Mandatory)]
+        [string]$Name
+    )
+
+    $asset = @($Release.assets | Where-Object { $_.name -eq $Name } | Select-Object -First 1)
+    if (-not $asset) {
+        throw "Release v$($Release.tag_name.TrimStart('v')) is missing required asset: $Name"
+    }
+    return $asset
+}
+
+function Get-PublishedRelease {
+    param([string]$Version)
+
+    $uri = if ($Version) {
+        "$ReleaseApi/tags/v$(Get-ReleaseVersion $Version)"
+    } else {
+        "$ReleaseApi/latest"
+    }
+    $release = Invoke-Web -Uri $uri
+    if ($release.draft -eq $true) {
+        throw "Draft releases cannot be used by the public install flow."
+    }
+    if ($release.prerelease -eq $true -and -not $Version) {
+        throw "The latest release unexpectedly resolved to a prerelease."
+    }
+    return $release
+}
+
+function Get-ChecksumEntry {
+    param(
+        [Parameter(Mandatory)]
+        [string]$ManifestPath,
+        [Parameter(Mandatory)]
+        [string]$FileName
+    )
+
+    foreach ($line in Get-Content -LiteralPath $ManifestPath) {
+        if ($line -match '^([0-9a-fA-F]{64})\s+\*?(?:\.\/)?(.+)$') {
+            $candidate = $Matches[2].Replace('\', '/')
+            if ($candidate -eq $FileName -or [IO.Path]::GetFileName($candidate) -eq $FileName) {
+                return $Matches[1].ToLowerInvariant()
+            }
+        }
+    }
+    throw "Checksum entry was not found for $FileName in $ManifestPath"
+}
+
+function Assert-FileChecksum {
+    param(
+        [Parameter(Mandatory)]
+        [string]$FilePath,
+        [Parameter(Mandatory)]
+        [string]$ManifestPath
+    )
+
+    $expected = Get-ChecksumEntry -ManifestPath $ManifestPath -FileName ([IO.Path]::GetFileName($FilePath))
+    $actual = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -ne $expected) {
+        throw "SHA-256 mismatch for $([IO.Path]::GetFileName($FilePath))."
+    }
+    Write-Host "  PASS  SHA-256 $([IO.Path]::GetFileName($FilePath))"
+}
+
+function Assert-ZipPaths {
+    param([Parameter(Mandatory)][string]$ZipPath)
+
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try {
+        foreach ($entry in $archive.Entries) {
+            $name = $entry.FullName.Replace('\', '/')
+            $segments = @($name -split '/')
+            if ([string]::IsNullOrWhiteSpace($name) -or
+                $name.StartsWith('/') -or
+                ($segments -contains '..') -or
+                $name -match '^[A-Za-z]:') {
+                throw "Unsafe ZIP path detected: $($entry.FullName)"
+            }
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    Write-Host '  PASS  ZIP paths'
+}
+
+function Assert-InstallChecksums {
+    param([Parameter(Mandatory)][string]$InstallDirectory)
+
+    $manifest = Join-Path $InstallDirectory 'CHECKSUMS.sha256'
+    if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) {
+        throw "Install checksum manifest was not found: $manifest"
+    }
+    foreach ($line in Get-Content -LiteralPath $manifest) {
+        if ($line -notmatch '^([0-9a-fA-F]{64})\s+\*?(?:\.\/)?(.+)$') {
+            if ($line.Trim()) { throw "Invalid checksum manifest entry: $line" }
+            continue
+        }
+        $relative = $Matches[2].Replace('\', '/')
+        $expected = $Matches[1].ToLowerInvariant()
+        $file = Join-Path $InstallDirectory $relative
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            if ($relative -like '*.AppImage' -or
+                ($relative -like 'Utilities/*.sh')) {
+                continue
+            }
+            throw "Checksum target is missing from the release: $relative"
+        }
+        $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected) {
+            throw "SHA-256 mismatch in Install manifest: $relative"
+        }
+    }
+    Write-Host '  PASS  Install/CHECKSUMS.sha256'
+}
+
+function Resolve-Release {
+    param(
+        [string]$Version,
+        [string]$LocalSource,
+        [switch]$KeepDownload
+    )
+
+    $temporaryDirectory = $null
+    $releaseDirectory = $null
+    $archivePath = $null
+    $checksumPath = $null
+
+    try {
+        if ($LocalSource) {
+            if (Test-Path -LiteralPath $LocalSource -PathType Container) {
+                $releaseDirectory = (Resolve-Path -LiteralPath $LocalSource).Path
+            } elseif (Test-Path -LiteralPath $LocalSource -PathType Leaf) {
+                $archivePath = (Resolve-Path -LiteralPath $LocalSource).Path
+                $checksumPath = Join-Path (Split-Path -Parent $archivePath) 'CHECKSUMS.sha256'
+                if (-not (Test-Path -LiteralPath $checksumPath -PathType Leaf)) {
+                    $checksumPath = Join-Path (Split-Path -Parent $archivePath) 'CHECKSUMS.txt'
+                }
+                if (-not (Test-Path -LiteralPath $checksumPath -PathType Leaf)) {
+                    throw 'A CHECKSUMS.sha256 or CHECKSUMS.txt file is required beside a local archive.'
+                }
+            } else {
+                throw "Local release source was not found: $LocalSource"
+            }
+        } else {
+            $release = Get-PublishedRelease -Version $Version
+            $Version = Get-ReleaseVersion $release.tag_name
+            $archiveName = "Nine-$Version-Windows-x64.zip"
+            $checksumAsset = Find-ReleaseAsset -Release $release -Name 'CHECKSUMS.sha256'
+            $archiveAsset = Find-ReleaseAsset -Release $release -Name $archiveName
+            $temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("Nine-release-" + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
+            $archivePath = Join-Path $temporaryDirectory $archiveName
+            $checksumPath = Join-Path $temporaryDirectory 'CHECKSUMS.sha256'
+            Invoke-Web -Uri $checksumAsset.browser_download_url -OutFile $checksumPath
+            Write-Host "Downloading Nine $Version Windows release..."
+            Invoke-Web -Uri $archiveAsset.browser_download_url -OutFile $archivePath
+        }
+
+        if ($archivePath) {
+            Assert-FileChecksum -FilePath $archivePath -ManifestPath $checksumPath
+            Assert-ZipPaths -ZipPath $archivePath
+            if (-not $temporaryDirectory) {
+                $temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("Nine-release-" + [guid]::NewGuid().ToString('N'))
+                New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
+            }
+            $extractDirectory = Join-Path $temporaryDirectory 'extracted'
+            if (Test-Path -LiteralPath $extractDirectory) {
+                Remove-Item -LiteralPath $extractDirectory -Recurse -Force
+            }
+            Expand-Archive -LiteralPath $archivePath -DestinationPath $extractDirectory -Force
+            $releaseDirectory = $extractDirectory
+        }
+
+        $installDirectory = Join-Path $releaseDirectory 'Install'
+        if (-not (Test-Path -LiteralPath $installDirectory -PathType Container)) {
+            $installDirectory = Get-ChildItem -LiteralPath $releaseDirectory -Directory -Filter 'Install' -Recurse |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+        if (-not $installDirectory) {
+            throw "The release does not contain an Install directory."
+        }
+
+        Assert-InstallChecksums -InstallDirectory $installDirectory
+
+        if (-not $Version) {
+            $portable = Get-ChildItem -LiteralPath $installDirectory -File -Filter 'Nine-*-Portable.exe' |
+                Select-Object -First 1
+            if ($portable -and $portable.Name -match '^Nine-(.+)-x64-Portable\.exe$') {
+                $Version = $Matches[1]
+            }
+        }
+        if (-not $Version) {
+            throw 'Could not determine the release version.'
+        }
+
+        $setup = Get-ChildItem -LiteralPath $installDirectory -File -Filter "Nine-$Version-x64-Setup.exe"
+        $portable = Get-ChildItem -LiteralPath $installDirectory -File -Filter "Nine-$Version-x64-Portable.exe"
+        $utilities = Join-Path $installDirectory 'Utilities'
+        if (-not $setup -or -not $portable) {
+            throw "The release is missing Nine-$Version Windows setup or portable executables."
+        }
+        foreach ($required in @('nine-tool.ps1', 'install-desktop-integration.ps1')) {
+            $requiredPath = Join-Path $utilities $required
+            if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+                throw "The release is missing Install/Utilities/$required."
+            }
+        }
+
+        return @{
+            Version = $Version
+            ReleaseDirectory = $releaseDirectory
+            InstallDirectory = $installDirectory
+            TemporaryDirectory = $temporaryDirectory
+        }
+    } catch {
+        if ($temporaryDirectory -and -not $KeepDownload) {
+            Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        throw
+    }
+}
+
+function Read-InstallArguments {
+    param([string[]]$InputArguments)
+
+    $result = @{
+        Version = $null
+        Local = $null
+        CiMode = $false
+        Force = $false
+        KeepDownload = $false
+    }
+    for ($index = 0; $index -lt $InputArguments.Count; $index++) {
+        switch ($InputArguments[$index]) {
+            '--local' {
+                if ($index + 1 -ge $InputArguments.Count) { throw '--local requires a ZIP or directory path.' }
+                $result.Local = $InputArguments[++$index]
+            }
+            '-Local' {
+                if ($index + 1 -ge $InputArguments.Count) { throw '-Local requires a ZIP or directory path.' }
+                $result.Local = $InputArguments[++$index]
+            }
+            { $_ -in @('--ci-mode', '-CiMode') } { $result.CiMode = $true }
+            { $_ -in @('-Force', '--force') } { $result.Force = $true }
+            '--latest' { $result.Version = $null }
+            '--keep-download' { $result.KeepDownload = $true }
+            default {
+                if ($_.StartsWith('-')) { throw "Unknown option: $_" }
+                if ($result.Version) { throw 'Only one release version may be supplied.' }
+                $result.Version = $_
+            }
+        }
+    }
+    return $result
+}
+
+function Invoke-ReleaseInstall {
+    param(
+        [Parameter(Mandatory)]
+        $Resolved,
+        [switch]$Force
+    )
+
+    $runningToolsetVersion = Get-ToolsetVersion $PSCommandPath
+    $installedTool = Join-Path $InstallRoot 'Utilities\nine-tool.ps1'
+    $installedToolsetVersion = Get-ToolsetVersion $installedTool
+    if ($installedToolsetVersion -lt $runningToolsetVersion) {
+        Write-Host "Installing current Nine toolset $runningToolsetVersion before application version $($Resolved.Version)..."
+        Get-CurrentToolsetSource -PreferredDirectory (Join-Path $Resolved.InstallDirectory 'Utilities') | Out-Null
+    }
+
+    $packagedInstaller = Join-Path $Resolved.InstallDirectory 'Utilities\install-desktop-integration.ps1'
+    $installer = $packagedInstaller
+    if ((Get-Content -LiteralPath $packagedInstaller -Raw) -match 'PLACEHOLDER|not implemented yet') {
+        $installer = $null
+    }
+
+    if (-not $installer) {
+        $currentInstaller = Join-Path $ScriptDirectory 'install-desktop-integration.ps1'
+        if ((Test-Path -LiteralPath $currentInstaller -PathType Leaf) -and
+            (Get-Content -LiteralPath $currentInstaller -Raw) -notmatch 'PLACEHOLDER|not implemented yet') {
+            $installer = $currentInstaller
+        }
+    }
+
+    if (-not $installer) {
+        $setup = Get-ChildItem -LiteralPath $Resolved.InstallDirectory -File -Filter "Nine-$($Resolved.Version)-x64-Setup.exe" |
+            Select-Object -First 1
+        if (-not $setup) {
+            throw "The release is missing Nine-$($Resolved.Version) setup and has no usable installer helper."
+        }
+        Write-Host "Installing $($setup.Name) with current toolset..."
+        $process = Start-Process -FilePath $setup.FullName -Wait -PassThru
+        if ($process.ExitCode -ne 0) {
+            throw "Nine installer exited with code $($process.ExitCode)."
+        }
+        return
+    }
+
+    $hostExe = (Get-Process -Id $PID).Path
+    & $hostExe -NoProfile -ExecutionPolicy Bypass -File $installer `
+        -ReleaseDirectory $Resolved.ReleaseDirectory -Force:$Force
+    if ($LASTEXITCODE -ne 0) {
+        throw "Installation failed with exit code $LASTEXITCODE."
+    }
+
+}
+
+function Install-CurrentToolset {
+    param(
+        [string]$SourceDirectory = $ScriptDirectory
+    )
+
+    $toolDirectory = Join-Path $InstallRoot 'Utilities'
+    New-Item -ItemType Directory -Force -Path $toolDirectory | Out-Null
+    $sourceVersion = Get-ToolsetVersion $PSCommandPath
+    $installedVersion = Get-ToolsetVersion (Join-Path $toolDirectory 'nine-tool.ps1')
+    $candidateVersion = Get-ToolsetVersion (Join-Path $SourceDirectory 'nine-tool.ps1')
+    $useSourceSet = $candidateVersion -ge $sourceVersion -and
+        $candidateVersion -ge $installedVersion
+
+    if ($useSourceSet) {
+        Get-ChildItem -LiteralPath $SourceDirectory -File -Filter '*.ps1' |
+            ForEach-Object {
+                $installedPath = Join-Path $toolDirectory $_.Name
+                if ((Get-ToolsetVersion $_.FullName) -ge (Get-ToolsetVersion $installedPath)) {
+                    Copy-Item -LiteralPath $_.FullName -Destination $installedPath -Force
+                }
+            }
+    } elseif ($sourceVersion -ge $installedVersion) {
+        Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $toolDirectory 'nine-tool.ps1') -Force
+    }
+
+    $toolCommand = @'
+@echo off
+set "NINE_TOOL=%LOCALAPPDATA%\Nine\Utilities\nine-tool.ps1"
+where pwsh >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+  pwsh -NoProfile -ExecutionPolicy Bypass -File "%NINE_TOOL%" %*
+) else (
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NINE_TOOL%" %*
+)
+'@
+    $nineCommand = @'
+@echo off
+set "NINE_TOOL=%LOCALAPPDATA%\Nine\Utilities\nine-tool.ps1"
+where pwsh >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+  pwsh -NoProfile -ExecutionPolicy Bypass -File "%NINE_TOOL%" start %*
+) else (
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%NINE_TOOL%" start %*
+)
+'@
+    Set-Content -LiteralPath (Join-Path $toolDirectory 'nine-tool.cmd') -Value $toolCommand -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $toolDirectory 'nine.cmd') -Value $nineCommand -Encoding ascii
+
+    $currentPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if (-not (($currentPath -split ';') -contains $toolDirectory)) {
+        [Environment]::SetEnvironmentVariable(
+            'Path',
+            (($currentPath -split ';' | Where-Object { $_ }) + $toolDirectory -join ';'),
+            'User'
+        )
+    }
+    if (-not (($env:Path -split ';') -contains $toolDirectory)) {
+        $env:Path += ";$toolDirectory"
+    }
+}
+
+function Invoke-Validation {
+    param(
+        [string]$Version,
+        [string]$Local,
+        [switch]$CiMode,
+        [switch]$Force,
+        [switch]$KeepDownload
+    )
+
+    $resolved = Resolve-Release -Version $Version -LocalSource $Local -KeepDownload:$KeepDownload
+    try {
+        $logPath = Join-Path $LogDirectory ("nine-$($resolved.Version)-validation.log")
+        New-Item -ItemType Directory -Force -Path $LogDirectory | Out-Null
+        $result = @(
+            "Validated Nine $($resolved.Version) Windows release."
+            "Release directory: $($resolved.ReleaseDirectory)"
+            'Overall: READY TO INSTALL'
+        )
+        $result | Set-Content -LiteralPath $logPath
+        $result | Write-Host
+
+        if (-not $CiMode) {
+            $reply = Read-Host 'Install now? [y/N]'
+            if ($reply -match '^[Yy]$') {
+                Invoke-ReleaseInstall -Resolved $resolved -Force:$Force
+            }
+        }
+        Write-Host "Validation log: $logPath"
+    } finally {
+        if ($resolved.TemporaryDirectory -and -not $KeepDownload) {
+            Remove-Item -LiteralPath $resolved.TemporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Get-InstalledNine {
+    $registryPaths = @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )
+    $candidates = foreach ($path in $registryPaths) {
+        Get-ItemProperty -Path $path -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Nine' -and $_.InstallLocation }
+    }
+    foreach ($candidate in $candidates | Sort-Object DisplayVersion -Descending) {
+        $exe = Get-ChildItem -LiteralPath $candidate.InstallLocation -File -Filter 'Nine.exe' -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($exe) {
+            return @{
+                Version = $candidate.DisplayVersion
+                Path = $exe.FullName
+                InstallLocation = $candidate.InstallLocation
+            }
+        }
+    }
+    $portable = Get-ChildItem -LiteralPath $HOME -File -Filter 'Nine-*-x64-Portable.exe' -Recurse -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if ($portable) {
+        return @{ Version = $null; Path = $portable.FullName; InstallLocation = $portable.DirectoryName }
+    }
+    throw 'Nine is not installed and no portable executable was found under the user profile.'
+}
+
+function Invoke-Sibling {
+    param([string]$Name, [string[]]$SiblingArguments)
+    $path = Join-Path $ScriptDirectory $Name
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "$Name was not found in $ScriptDirectory."
     }
     $hostExe = (Get-Process -Id $PID).Path
-    & $hostExe -NoProfile -ExecutionPolicy Bypass -File $path @Arguments
+    & $hostExe -NoProfile -ExecutionPolicy Bypass -File $path @SiblingArguments
     exit $LASTEXITCODE
 }
 
-switch ($Command) {
-    'install' { Invoke-Sibling 'install-desktop-integration.ps1' $Rest }
-    'remove' { Invoke-Sibling 'nine-removal.ps1' $Rest }
-    'diagnose' { Invoke-Sibling 'diagnose-startup.ps1' $Rest }
-    { $_ -in @('help', '-h', '--help') } { Show-Usage; exit 0 }
-    default {
-        if ($Command) { Write-Failure "Unknown command: $Command" }
-        Show-Usage
-        exit 1
+try {
+    switch ($Command) {
+        'install' {
+            $options = Read-InstallArguments $Arguments
+            $resolved = Resolve-Release -Version $options.Version -LocalSource $options.Local -KeepDownload:$options.KeepDownload
+            try {
+                Invoke-ReleaseInstall -Resolved $resolved -Force:$options.Force
+            } finally {
+                if ($resolved.TemporaryDirectory -and -not $options.KeepDownload) {
+                    Remove-Item -LiteralPath $resolved.TemporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+        'validate' {
+            $options = Read-InstallArguments $Arguments
+            Invoke-Validation -Version $options.Version -Local $options.Local -CiMode:$options.CiMode `
+                -Force:$options.Force -KeepDownload:$options.KeepDownload
+        }
+        'start' {
+            if ($Arguments.Count -gt 1) { throw 'start accepts at most one executable path.' }
+            $path = if ($Arguments.Count -eq 1) { (Resolve-Path -LiteralPath $Arguments[0]).Path } else { (Get-InstalledNine).Path }
+            Start-Process -FilePath $path
+        }
+        'status' {
+            $installed = Get-InstalledNine
+            Write-Host "Nine version: $($installed.Version)"
+            Write-Host "Executable: $($installed.Path)"
+            $manifest = Get-ChildItem -LiteralPath $ManifestDirectory -File -Filter 'install-*.manifest' -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+            if ($manifest) {
+                Write-Host "Manifest: $($manifest.FullName)"
+                Get-Content -LiteralPath $manifest.FullName | Write-Host
+            }
+        }
+        'remove' { Invoke-Sibling 'nine-removal.ps1' $Arguments }
+        'diagnose' { Invoke-Sibling 'diagnose-startup.ps1' $Arguments }
+        { $_ -in @('help', '-h', '--help', $null) } { Show-Usage }
+        default { throw "Unknown command: $Command" }
     }
+} catch {
+    Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
 }

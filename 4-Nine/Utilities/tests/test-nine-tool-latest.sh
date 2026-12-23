@@ -105,7 +105,7 @@ grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/not-executable.out"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
 [ -x "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh" ]
-grep -q 'NINE_TOOLSET_VERSION=1.2.3' \
+grep -q 'NINE_TOOLSET_VERSION=1.3.0' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 
 HOME="$TEST_ROOT/home" \
@@ -126,10 +126,10 @@ HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
 grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \
     "$TEST_ROOT/home/nine-bootstrap-test.txt"
-grep -q 'NINE_TOOLSET_VERSION=1.2.3' \
+grep -q 'NINE_TOOLSET_VERSION=1.3.0' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 
-sed -i 's/NINE_TOOLSET_VERSION=1.2.3/NINE_TOOLSET_VERSION=2.0.0/' \
+sed -i 's/NINE_TOOLSET_VERSION=1.3.0/NINE_TOOLSET_VERSION=2.0.0/' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
