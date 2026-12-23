@@ -1,6 +1,6 @@
 # Nine. - Compatibility Matrix
 
-**Application Version:** v1.2.2  
+**Application Version:** v1.2.3  
 **Database Schema Version:** v1.2.0  
 **Last Updated:** 2026-12-16
 
@@ -33,7 +33,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes | Status        | Download                                                               |
 | ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ---------------- | ------------- | ---------------------------------------------------------------------- |
-| 2026-12-18   | Nine    | **1.2.2**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.2)     |
+| 2026-12-18   | Nine    | **1.2.3**   | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.3)     |
 | 2026-11-26   | Nine    | 1.2.1       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
 | 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols  | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
 | 2026-04-04   | Nine    | 1.1.0       | v1.1.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Auto (EF migrations) | No               | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.1.0)     |
@@ -168,7 +168,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | From Application Version | To Application Version | Migration Type | Breaking Changes | Database Schema | Notes                                                |
 | ------------------------ | ---------------------- | -------------- | ---------------- | --------------- | ---------------------------------------------------- |
-| v1.2.1                   | v1.2.2                 | None           | No               | v1.2.0          | No schema changes                                    |
+| v1.2.1                   | v1.2.3                 | None           | No               | v1.2.0          | No schema changes                                    |
 | v1.2.0                   | v1.2.1                 | None           | No               | v1.2.0          | No schema changes                                    |
 | v1.1.0                   | v1.2.0                 | Automatic      | No               | v1.2.0          | New tables, new columns, dropped columns and indexes |
 | v1.0.1                   | v1.1.0                 | Automatic      | No               | v1.1.0          | New DatabaseSettings table, IsSampleData columns     |
@@ -181,7 +181,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ## Platform Support
 
-| Platform | v1.0.0 | v1.0.1 | v1.1.0 | v1.2.0 | v1.2.1 | v1.2.2 | Notes |
+| Platform | v1.0.0 | v1.0.1 | v1.1.0 | v1.2.0 | v1.2.1 | v1.2.3 | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Linux (AppImage)** | Yes | Yes | Yes | Yes | Yes | Yes | Tested on RHEL, Ubuntu, Arch Linux, and EndeavourOS; see the Installation Guide for prerequisites |
 | **Windows 10/11 (x64)** | Yes | Yes | Yes | Yes | Yes | Yes | Windows installer and portable executable; Windows 11 Pro tested |
@@ -197,7 +197,7 @@ prerequisites, see the
 
 | Application Version | Database Schema Version | Database Filename | Forward Compatible  | Backward Compatible | Notes                                                             |
 | ------------------- | ----------------------- | ----------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
-| v1.2.2              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
+| v1.2.3              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.1              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.0              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.1.0              | v1.1.0                  | app_v1.1.0.db     | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |

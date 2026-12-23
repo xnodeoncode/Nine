@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.2
+# NINE_TOOLSET_VERSION=1.2.3
 #
 # Nine Tool
 # One entry point for the Nine install and removal scripts.
@@ -845,7 +845,7 @@ case "$COMMAND" in
             -h|--help)
                 echo "Usage: nine-tool.sh install [<version> | --latest | --local path-to-release-directory]"
                 echo "With no source, downloads and installs the latest GitHub release."
-                echo "A version such as 1.2.2 selects that GitHub release."
+                echo "A version such as 1.2.3 selects that GitHub release."
                 echo "--local installs from an extracted release directory."
                 exit 0
                 ;;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.2
+# NINE_TOOLSET_VERSION=1.2.3
 #
 # Nine Startup Performance Diagnostic Tool
 # Profiles AppImage startup to identify bottlenecks

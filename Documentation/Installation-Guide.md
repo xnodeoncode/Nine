@@ -1,6 +1,6 @@
 # Nine. - Installation Guide
 
-**Application Version:** v1.2.2  
+**Application Version:** v1.2.3  
 **Database Schema Version:** v1.2.0  
 **Last Updated:** 2026-12-16
 
@@ -8,8 +8,8 @@ This guide contains the installation requirements, platform-specific installatio
 steps, removal instructions, and common troubleshooting steps for Nine.
 
 The placeholder `<app-version>` represents the version being installed. For
-example, replace it with `1.2.2` in a filename such as
-`Nine-1.2.2-x64-Setup.exe`.
+example, replace it with `1.2.3` in a filename such as
+`Nine-1.2.3-x64-Setup.exe`.
 
 ## General Requirements
 
@@ -361,14 +361,14 @@ nine
 To select a specific installed version:
 
 ```bash
-nine 1.2.2
-nine v1.2.2
+nine 1.2.3
+nine v1.2.3
 ```
 
 If that version is unavailable, `nine` reports:
 
 ```text
-Nine 1.2.2 was not found in /home/user/Applications/Nine.
+Nine 1.2.3 was not found in /home/user/Applications/Nine.
 ```
 
 To select an external AppImage path:
@@ -405,19 +405,19 @@ To verify a release before installation:
 nine-tool validate
 
 # Validate a specific GitHub release; prompts before installation
-nine-tool validate 1.2.2
+nine-tool validate 1.2.3
 
 # Validate a local release directory or Linux archive
-nine-tool validate /path/to/v1.2.2
-nine-tool validate /path/to/v1.2.2/Install
-nine-tool validate /path/to/Nine-1.2.2-Linux-x86_64.tar.gz
+nine-tool validate /path/to/v1.2.3
+nine-tool validate /path/to/v1.2.3/Install
+nine-tool validate /path/to/Nine-1.2.3-Linux-x86_64.tar.gz
 
 # Validate without prompting in CI (primarily for use by Continuous Integration workflows)
-nine-tool validate 1.2.2 --ci-mode
+nine-tool validate 1.2.3 --ci-mode
 ```
 
 `validate` without a source means `--latest`. A version argument such as
-`1.2.2` or `v1.2.2` selects that release from GitHub. A local directory may be
+`1.2.3` or `v1.2.3` selects that release from GitHub. A local directory may be
 either the full release directory or its `Install` directory. Local directories
 must contain the versioned AppImage, `Utilities` scripts, and a valid
 `CHECKSUMS.sha256` manifest. Missing or invalid paths are
@@ -451,14 +451,14 @@ missing, the report identifies the **SYSTEM ACTION REQUIRED** state and links
 to the FUSE2 installation section below.
 
 With no argument, `nine-tool install` downloads and verifies the latest GitHub
-release. Supply a version such as `1.2.2` to install that online release, or use
+release. Supply a version such as `1.2.3` to install that online release, or use
 `--local /path/to/extracted-release` to install local release assets. Use
 `nine-tool repair` to reinstall desktop integration for the newest installed
 version, or supply a specific installed version:
 
 ```bash
 nine-tool repair
-nine-tool repair 1.2.2
+nine-tool repair 1.2.3
 ```
 
 The original downloaded AppImage is not removed. The installer does not silently
@@ -523,7 +523,7 @@ nine-tool remove --dry-run
 nine-tool remove
 
 # Remove one specific installed version and retain data
-nine-tool remove 1.2.2
+nine-tool remove 1.2.3
 
 # Permanently remove all versions, data, and the encryption key
 nine-tool remove --all
@@ -532,7 +532,7 @@ nine-tool remove --all
 nine-tool remove --keep-appimages
 
 # Perform a non-interactive removal; status output is still displayed
-nine-tool remove 1.2.2 --silent
+nine-tool remove 1.2.3 --silent
 ```
 
 `--dry-run` can be combined with no version, a specific version, `--all`,

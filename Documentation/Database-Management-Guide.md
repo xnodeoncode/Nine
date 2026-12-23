@@ -1,6 +1,6 @@
 # Nine. - Database Management Guide
 
-**Application Version:** 1.2.2  
+**Application Version:** 1.2.3  
 **Database Schema Version:** v1.2.0  
 **Last Updated:** 2026-12-16  
 **Audience:** Administrators and Power Users

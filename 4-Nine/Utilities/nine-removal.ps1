@@ -1,5 +1,5 @@
 <#
-# NINE_TOOLSET_VERSION=1.2.2
+# NINE_TOOLSET_VERSION=1.2.3
 .SYNOPSIS
     Nine removal and clean-up (Windows). PLACEHOLDER, not implemented yet.
 

@@ -1,6 +1,6 @@
 # Nine. - Resolved Security Advisories (2026)
 
-**Application Version:** v1.2.2  
+**Application Version:** v1.2.3  
 **Last Updated:** 2026-12-18
 
 ## Contents
@@ -24,7 +24,7 @@ for current status, user actions, and private vulnerability-reporting guidance.
 
 | Advisory | Component | Affected dependency | Fixed dependency | Affected Nine | Fixed Nine | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| [GHSA-334f-vvp4-7g6p](#ghsa-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.2 | v1.2.2 | Resolved |
+| [GHSA-334f-vvp4-7g6p](#ghsa-334f-vvp4-7g6p) | Microsoft SignalR | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 | SignalR client packages 10.0.13 | Before v1.2.3 | v1.2.3 | Resolved |
 | [GHSA-2m69-gcr7-jv3q](#ghsa-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1 | Before v1.2.1 | v1.2.1 and later | Resolved |
 
 ## GHSA-334f-vvp4-7g6p
@@ -34,8 +34,8 @@ for current status, user actions, and private vulnerability-reporting guidance.
 | Upstream advisory | [Microsoft.AspNetCore.SignalR.Common](https://github.com/advisories/GHSA-334f-vvp4-7g6p) |
 | Affected component | `Microsoft.AspNetCore.SignalR.Common` 10.0.1 |
 | Resolved components | `Microsoft.AspNetCore.SignalR.Client` and `Microsoft.AspNetCore.SignalR.Client.Core` 10.0.13 |
-| Affected Nine release | Before v1.2.2 |
-| Fixed Nine release | v1.2.2 |
+| Affected Nine release | Before v1.2.3 |
+| Fixed Nine release | v1.2.3 |
 | Status | Resolved |
 
 ### Resolution
@@ -46,7 +46,7 @@ client packages. The resolved application graph no longer lists
 
 ### User Action
 
-Update to Nine v1.2.2 or later. No additional configuration is required.
+Update to Nine v1.2.3 or later. No additional configuration is required.
 
 ## GHSA-2m69-gcr7-jv3q
 
