@@ -8,6 +8,15 @@ cd "$REPOSITORY_ROOT"
 
 usage() {
     cat <<'EOF'
+
+Description:
+  Nine release management helper script. It assists with packaging, versioning,
+  licensing, validation, and release management tasks.
+
+  The script provides a unified interface for several other release-related scripts
+  and tools within the repository.
+
+  Some commands map directly to underlying scripts, and passes any additional arguments directly to them.
 Usage:
   ./nt.sh <command> [options]
 
@@ -18,9 +27,15 @@ Commands:
   bump [options]          Compatibility alias for version bump.
   set <version> [options] Compatibility alias for version set.
   licenses [options]      Generate dependency and license inventories.
-  validate [options]      Run a deep clean, restore, build, and test.
+  validate [options]      Run a deep clean, restore, build, and test. Wrapper for validate-build.sh
+    --release             Build and test with Release configuration.
+    --runtime <RID>       Restore RID (default: linux-x64).
+    --publish             Publish Nine after validation; implies Release.
+    --publish-debug       Publish Nine in Debug after validation.
+    -h, --help            Show this help.
   verify-release [opts]   Verify complete packaged release artifacts.
   release-draft [opts]    Create a GitHub draft from verified assets.
+  install-nt              Install the user-local nt command wrapper.
   run [options]           Incrementally run Nine in Debug.
   run --no-build          Start the existing build without validation.
   run --release           Incrementally run Nine in Release.
@@ -39,6 +54,7 @@ Examples:
   ./nt.sh validate
   ./nt.sh verify-release --network
   ./nt.sh release-draft
+  ./nt.sh install-nt
   ./nt.sh run --clean
   ./nt.sh run --release --no-build
 EOF
@@ -93,6 +109,33 @@ case "$command_name" in
         ;;
     release-draft)
         exec "$REPOSITORY_ROOT/Tools/Packaging/release-draft.sh" "$@"
+        ;;
+    install-nt)
+        if [ "$#" -ne 0 ]; then
+            echo "Error: install-nt does not accept arguments." >&2
+            exit 1
+        fi
+        USER_BIN_DIR="$HOME/.local/bin"
+        NT_WRAPPER="$USER_BIN_DIR/nt"
+        mkdir -p "$USER_BIN_DIR"
+        cat > "$NT_WRAPPER" <<EOF
+#!/bin/bash
+exec "$REPOSITORY_ROOT/nt.sh" "\$@"
+EOF
+        chmod +x "$NT_WRAPPER"
+        echo "Installed nt wrapper: $NT_WRAPPER"
+        case ":$PATH:" in
+            *":$USER_BIN_DIR:"*)
+                echo "nt is ready to use:"
+                echo "  nt validate"
+                ;;
+            *)
+                echo "Add $USER_BIN_DIR to PATH, then open a new terminal:"
+                echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
+                echo "After that, use:"
+                echo "  nt validate"
+                ;;
+        esac
         ;;
     run)
         CLEAN_RUN=false

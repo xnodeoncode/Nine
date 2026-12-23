@@ -77,6 +77,7 @@ Run help to list supported commands:
 | `validate` | `Tools/Validation/validate-build.sh` |
 | `verify-release` | `Tools/Validation/verify-release.sh` |
 | `release-draft` | `Tools/Packaging/release-draft.sh` |
+| `install-nt` | Installs `~/.local/bin/nt` wrapper for `nt.sh` |
 | `run` | `Tools/Development/run.sh` |
 | `watch` | `Tools/Development/watch.sh` |
 | `appimage` | `Tools/AppImage/prepare-appimage-hub-submission.sh` |
@@ -100,6 +101,7 @@ Common examples:
 ./nt.sh verify-release
 ./nt.sh verify-release --network
 ./nt.sh release-draft
+./nt.sh install-nt
 ./nt.sh run
 ./nt.sh run --no-build
 ./nt.sh run --release
