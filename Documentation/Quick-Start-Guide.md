@@ -1,6 +1,6 @@
 # Nine. - Quick Start Guide
 
-**Application Version:** v1.2.2  
+**Application Version:** v1.2.3  
 **Database Schema Version:** v1.2.0  
 **Last Updated:** 2026-12-19
 

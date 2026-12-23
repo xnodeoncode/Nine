@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.2
+# NINE_TOOLSET_VERSION=1.2.3
 #
 # Nine Desktop Integration Installer
 # Adds Nine to the application launcher for the Nine Property Management AppImage:
