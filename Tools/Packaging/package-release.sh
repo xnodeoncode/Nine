@@ -21,6 +21,7 @@ PUBLISH_ROOT="${PUBLISH_ROOT:-$HOME/Downloads/Nine/Publish/Release/net11.0}"
 PUBLISH_CLEAN_ROOT="${PUBLISH_CLEAN_ROOT:-$HOME/Downloads/Nine/Publish}"
 LINUX_PUBLISH_DIR="$PUBLISH_ROOT/linux-x64"
 WINDOWS_DOWNLOAD_DIR="${WINDOWS_DOWNLOAD_DIR:-$HOME/Downloads}"
+GITHUB_ASSETS_DIRECTORY=""
 
 SKIP_BUILD=0
 ADD_WINDOWS=0
@@ -134,6 +135,37 @@ generate_checksums() {
             sort -z |
             xargs -0 sha256sum > "$output_name"
     )
+}
+
+stage_github_assets() {
+    [ -n "$GITHUB_ASSETS_DIRECTORY" ] ||
+        GITHUB_ASSETS_DIRECTORY="$RELEASE_DIR/GH/Assets"
+
+    rm -rf -- "$GITHUB_ASSETS_DIRECTORY"
+    mkdir -p "$GITHUB_ASSETS_DIRECTORY"
+
+    local -a assets=(
+        "$RELEASE_DIR/Install/Nine-$VERSION-x86_64.AppImage"
+        "$RELEASE_DIR/Install/Nine-$VERSION-x64-Setup.exe"
+        "$RELEASE_DIR/Install/Nine-$VERSION-x64-Portable.exe"
+        "$RELEASE_DIR/Nine-$VERSION-Linux-x86_64.tar.gz"
+        "$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
+        "$RELEASE_DIR/nine-tool.sh"
+        "$RELEASE_DIR/nine-tool.ps1"
+        "$RELEASE_DIR/CHECKSUMS.sha256"
+        "$RELEASE_DIR/Quick-Start-Guide.md"
+        "$RELEASE_DIR/v$VERSION-Build-Notes.md"
+        "$RELEASE_DIR/v$VERSION-Release-Notes.md"
+        "$RELEASE_DIR/v$VERSION-Release-Verification.md"
+    )
+
+    local asset
+    for asset in "${assets[@]}"; do
+        [ -f "$asset" ] || die "Cannot stage missing GitHub release asset: $asset"
+        cp -f "$asset" "$GITHUB_ASSETS_DIRECTORY/"
+    done
+
+    echo "GitHub assets staged at: $GITHUB_ASSETS_DIRECTORY"
 }
 
 require_clean_development() {
@@ -255,6 +287,9 @@ if [ "$ADD_WINDOWS" -eq 1 ]; then
         cd "$RELEASE_DIR"
         sha256sum -c CHECKSUMS.sha256
     )
+
+    log_step "Stage GitHub release assets"
+    stage_github_assets
 
     echo -e "${GREEN}Windows release assets added successfully.${NC}"
     echo "Location: $RELEASE_DIR"

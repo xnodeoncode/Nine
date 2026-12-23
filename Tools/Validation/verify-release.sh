@@ -123,6 +123,7 @@ SETUP_EXE="$RELEASE_DIR/Install/Nine-$VERSION-x64-Setup.exe"
 PORTABLE_EXE="$RELEASE_DIR/Install/Nine-$VERSION-x64-Portable.exe"
 LINUX_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Linux-x86_64.tar.gz"
 WINDOWS_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
+GITHUB_ASSETS_DIR="$RELEASE_DIR/GH/Assets"
 NINE_TOOL="$RELEASE_DIR/nine-tool.sh"
 
 echo "===== Release identity ====="
@@ -170,6 +171,32 @@ if [ -n "$unexpected_files" ]; then
     exit 1
 fi
 echo "PASS no stale-version installer artifacts"
+
+echo
+echo "===== GitHub release assets ====="
+[ -d "$GITHUB_ASSETS_DIR" ] ||
+    { echo "Error: GitHub assets directory is missing: $GITHUB_ASSETS_DIR" >&2; exit 1; }
+expected_assets=(
+    "CHECKSUMS.sha256"
+    "Nine-$VERSION-Linux-x86_64.tar.gz"
+    "Nine-$VERSION-Windows-x64.zip"
+    "Nine-$VERSION-x64-Portable.exe"
+    "Nine-$VERSION-x64-Setup.exe"
+    "Nine-$VERSION-x86_64.AppImage"
+    "Quick-Start-Guide.md"
+    "nine-tool.ps1"
+    "nine-tool.sh"
+    "v$VERSION-Build-Notes.md"
+    "v$VERSION-Release-Notes.md"
+    "v$VERSION-Release-Verification.md"
+)
+for expected_asset in "${expected_assets[@]}"; do
+    require_file "$GITHUB_ASSETS_DIR/$expected_asset"
+    echo "PASS GH/Assets/$expected_asset"
+done
+asset_count="$(find "$GITHUB_ASSETS_DIR" -maxdepth 1 -type f | wc -l)"
+[ "$asset_count" -eq 12 ] ||
+    { echo "Error: expected 12 GitHub assets, found $asset_count." >&2; exit 1; }
 
 echo
 verify_checksums "$RELEASE_DIR/Documentation"

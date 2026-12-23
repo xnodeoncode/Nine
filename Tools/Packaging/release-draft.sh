@@ -10,6 +10,7 @@ LOG_DIR="${NINE_LOG_DIR:-$HOME/Downloads/Nine/Logs}"
 VERSION=""
 RELEASE_DIR=""
 NOTES_FILE=""
+ASSETS_DIR=""
 TITLE=""
 REPOSITORY="${GITHUB_REPOSITORY:-xnodeoncode/Nine}"
 MARK_LATEST=true
@@ -24,6 +25,7 @@ Options:
   --version <version>       Use an explicit application version.
   --release-dir <path>      Use an explicit verified release directory.
   --notes-file <path>       Use an explicit release-notes Markdown file.
+  --assets-dir <path>       Upload every regular file from this directory.
   --title <title>           Set the GitHub Release title.
   --repository <owner/repo> Override the GitHub repository.
   --not-latest              Create the draft without marking it as latest.
@@ -36,15 +38,11 @@ The version defaults to 4-Nine/Nine.csproj and the release directory defaults
 to ~/Downloads/Nine/Releases/v<version>. The notes default to:
 ~/Documents/Orion/Projects/Nine/Release Documents/v<version>/v<version>-Release-Notes.md
 
-The required asset list is fixed:
-  - Nine-<version>-x86_64.AppImage
-  - Nine-<version>-x64-Setup.exe
-  - Nine-<version>-x64-Portable.exe
-  - Nine-<version>-Linux-x86_64.tar.gz
-  - Nine-<version>-Windows-x64.zip
-  - nine-tool.sh
-  - nine-tool.ps1
-  - CHECKSUMS.sha256
+The upload directory defaults to:
+~/Downloads/Nine/Releases/v<version>/GH/Assets
+
+Every regular file directly inside that directory is uploaded. Subdirectories
+are rejected so the staged asset list remains explicit and reviewable.
 EOF
 }
 
@@ -64,6 +62,11 @@ while [ "$#" -gt 0 ]; do
             shift
             [ "$#" -gt 0 ] || { echo "Error: --notes-file requires a path." >&2; exit 1; }
             NOTES_FILE="$1"
+            ;;
+        --assets-dir)
+            shift
+            [ "$#" -gt 0 ] || { echo "Error: --assets-dir requires a path." >&2; exit 1; }
+            ASSETS_DIR="$1"
             ;;
         --title)
             shift
@@ -143,20 +146,22 @@ RELEASE_DIR="$(cd "$RELEASE_DIR" 2>/dev/null && pwd)" || {
 }
 require_file "$NOTES_FILE"
 
-assets=(
-    "$RELEASE_DIR/Install/Nine-$VERSION-x86_64.AppImage"
-    "$RELEASE_DIR/Install/Nine-$VERSION-x64-Setup.exe"
-    "$RELEASE_DIR/Install/Nine-$VERSION-x64-Portable.exe"
-    "$RELEASE_DIR/Nine-$VERSION-Linux-x86_64.tar.gz"
-    "$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
-    "$RELEASE_DIR/nine-tool.sh"
-    "$RELEASE_DIR/nine-tool.ps1"
-    "$RELEASE_DIR/CHECKSUMS.sha256"
-)
+[ -n "$ASSETS_DIR" ] || ASSETS_DIR="$RELEASE_DIR/GH/Assets"
+ASSETS_DIR="$(cd "$ASSETS_DIR" 2>/dev/null && pwd)" || {
+    echo "Error: GitHub assets directory was not found: $ASSETS_DIR" >&2
+    exit 1
+}
 
-for asset in "${assets[@]}"; do
-    require_file "$asset"
-done
+if find "$ASSETS_DIR" -mindepth 1 -type d -print -quit | grep -q .; then
+    echo "Error: GitHub assets directory must not contain subdirectories: $ASSETS_DIR" >&2
+    exit 1
+fi
+
+mapfile -d '' assets < <(find "$ASSETS_DIR" -maxdepth 1 -type f -print0 | sort -z)
+[ "${#assets[@]}" -gt 0 ] || {
+    echo "Error: GitHub assets directory contains no files: $ASSETS_DIR" >&2
+    exit 1
+}
 
 mkdir -p "$LOG_DIR"
 exec > >(tee "$LOG_FILE") 2>&1
