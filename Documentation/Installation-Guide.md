@@ -57,12 +57,6 @@ Windows public release flow:
 .\nine-tool.ps1 install
 ```
 
-The release also provides `Nine-<app-version>-Windows-Utilities.zip`. Save it
-beside `nine-tool.ps1` for offline/first-time toolset installation, or allow the
-command to download the matching verified utility bundle from GitHub. The utility
-bundle contains the synchronized PowerShell scripts used for install, removal,
-diagnostics, and command registration.
-
 `nine-tool.ps1` downloads the version's Windows ZIP and release checksum from
 GitHub, validates the ZIP against SHA-256, rejects unsafe archive paths, checks
 the packaged `Install/CHECKSUMS.sha256`, and then runs the NSIS setup.

@@ -68,7 +68,6 @@ the packaged Install/CHECKSUMS.sha256 manifest. Draft releases are never used.
 function Get-CurrentToolsetSource {
     param([string]$PreferredDirectory)
 
-    $toolsetVersion = (Get-ToolsetVersion $PSCommandPath).ToString()
     if ($env:NINE_TOOLSET_DIRECTORY -and
         (Test-Path -LiteralPath (Join-Path $env:NINE_TOOLSET_DIRECTORY 'nine-tool.ps1') -PathType Leaf) -and
         (Get-ToolsetVersion (Join-Path $env:NINE_TOOLSET_DIRECTORY 'nine-tool.ps1')) -ge (Get-ToolsetVersion $PSCommandPath)) {
@@ -82,29 +81,25 @@ function Get-CurrentToolsetSource {
         return $PreferredDirectory
     }
 
-    $adjacentBundle = Join-Path $ScriptDirectory "Nine-$toolsetVersion-Windows-Utilities.zip"
-    $adjacentChecksums = Join-Path $ScriptDirectory 'CHECKSUMS.sha256'
+    $toolsetVersion = (Get-ToolsetVersion $PSCommandPath).ToString()
     $temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("Nine-toolset-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
     try {
-        $bundlePath = $adjacentBundle
-        $checksumPath = $adjacentChecksums
-        if (-not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) {
-            $release = Get-PublishedRelease -Version $toolsetVersion
-            $bundleAsset = Find-ReleaseAsset -Release $release -Name "Nine-$toolsetVersion-Windows-Utilities.zip"
-            $checksumAsset = Find-ReleaseAsset -Release $release -Name 'CHECKSUMS.sha256'
-            $bundlePath = Join-Path $temporaryDirectory ([IO.Path]::GetFileName($bundleAsset.name))
-            $checksumPath = Join-Path $temporaryDirectory 'CHECKSUMS.sha256'
-            Invoke-Web -Uri $checksumAsset.browser_download_url -OutFile $checksumPath
-            Invoke-Web -Uri $bundleAsset.browser_download_url -OutFile $bundlePath
-        }
-        Assert-FileChecksum -FilePath $bundlePath -ManifestPath $checksumPath
-        Assert-ZipPaths -ZipPath $bundlePath
+        $release = Get-PublishedRelease -Version $toolsetVersion
+        $archiveName = "Nine-$toolsetVersion-Windows-x64.zip"
+        $archiveAsset = Find-ReleaseAsset -Release $release -Name $archiveName
+        $checksumAsset = Find-ReleaseAsset -Release $release -Name 'CHECKSUMS.sha256'
+        $archivePath = Join-Path $temporaryDirectory $archiveName
+        $checksumPath = Join-Path $temporaryDirectory 'CHECKSUMS.sha256'
+        Invoke-Web -Uri $checksumAsset.browser_download_url -OutFile $checksumPath
+        Invoke-Web -Uri $archiveAsset.browser_download_url -OutFile $archivePath
+        Assert-FileChecksum -FilePath $archivePath -ManifestPath $checksumPath
+        Assert-ZipPaths -ZipPath $archivePath
         $extractDirectory = Join-Path $temporaryDirectory 'extracted'
-        Expand-Archive -LiteralPath $bundlePath -DestinationPath $extractDirectory -Force
+        Expand-Archive -LiteralPath $archivePath -DestinationPath $extractDirectory -Force
         $utilities = Join-Path $extractDirectory 'Install\Utilities'
         if ((Get-ToolsetVersion (Join-Path $utilities 'nine-tool.ps1')) -lt (Get-ToolsetVersion $PSCommandPath)) {
-            throw "Downloaded utility bundle is older than the running toolset."
+            throw "The matching release ZIP is older than the running toolset."
         }
         Install-CurrentToolset -SourceDirectory $utilities
         return $utilities
@@ -426,14 +421,33 @@ function Invoke-ReleaseInstall {
     param(
         [Parameter(Mandatory)]
         $Resolved,
+        [string]$RequestedVersion,
         [switch]$Force
     )
 
-    $runningToolsetVersion = Get-ToolsetVersion $PSCommandPath
+    $requestedVersion = if ($RequestedVersion) {
+        [version](Get-ReleaseVersion $RequestedVersion)
+    } else {
+        [version]$Resolved.Version
+    }
     $installedTool = Join-Path $InstallRoot 'Utilities\nine-tool.ps1'
+    $runningToolsetVersion = Get-ToolsetVersion $PSCommandPath
+    $packagedToolsetVersion = Get-ToolsetVersion (Join-Path $Resolved.InstallDirectory 'Utilities\nine-tool.ps1')
+    $currentToolsetVersion = @($runningToolsetVersion, $packagedToolsetVersion) |
+        Sort-Object -Descending | Select-Object -First 1
     $installedToolsetVersion = Get-ToolsetVersion $installedTool
-    if ($installedToolsetVersion -lt $runningToolsetVersion) {
-        Write-Host "Installing current Nine toolset $runningToolsetVersion before application version $($Resolved.Version)..."
+    $isCrossVersionInstall = $null -ne $RequestedVersion -and
+        $requestedVersion -ne $runningToolsetVersion
+    if ($isCrossVersionInstall -and $installedToolsetVersion -lt $currentToolsetVersion) {
+        Write-Host "Installing current Nine toolset $currentToolsetVersion before application version $($Resolved.Version)..."
+        $packagedToolset = Join-Path $Resolved.InstallDirectory 'Utilities'
+        if ($packagedToolsetVersion -ge $runningToolsetVersion) {
+            Get-CurrentToolsetSource -PreferredDirectory $packagedToolset | Out-Null
+        } else {
+            Get-CurrentToolsetSource | Out-Null
+        }
+    } elseif ($installedToolsetVersion -lt $currentToolsetVersion) {
+        Write-Host "Updating Nine toolset to $currentToolsetVersion..."
         Get-CurrentToolsetSource -PreferredDirectory (Join-Path $Resolved.InstallDirectory 'Utilities') | Out-Null
     }
 
@@ -444,10 +458,19 @@ function Invoke-ReleaseInstall {
     }
 
     if (-not $installer) {
-        $currentInstaller = Join-Path $ScriptDirectory 'install-desktop-integration.ps1'
-        if ((Test-Path -LiteralPath $currentInstaller -PathType Leaf) -and
-            (Get-Content -LiteralPath $currentInstaller -Raw) -notmatch 'PLACEHOLDER|not implemented yet') {
-            $installer = $currentInstaller
+        $candidateInstallers = @(
+            (Join-Path $InstallRoot 'Utilities\install-desktop-integration.ps1'),
+            (Join-Path $ScriptDirectory 'install-desktop-integration.ps1')
+        )
+        $candidateInstallers = $candidateInstallers | Sort-Object {
+            Get-ToolsetVersion $_
+        } -Descending
+        foreach ($candidate in $candidateInstallers) {
+            if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and
+                (Get-Content -LiteralPath $candidate -Raw) -notmatch 'PLACEHOLDER|not implemented yet') {
+                $installer = $candidate
+                break
+            }
         }
     }
 
@@ -559,7 +582,7 @@ function Invoke-Validation {
         if (-not $CiMode) {
             $reply = Read-Host 'Install now? [y/N]'
             if ($reply -match '^[Yy]$') {
-                Invoke-ReleaseInstall -Resolved $resolved -Force:$Force
+                Invoke-ReleaseInstall -Resolved $resolved -RequestedVersion $Version -Force:$Force
             }
         }
         Write-Host "Validation log: $logPath"
@@ -615,7 +638,7 @@ try {
             $options = Read-InstallArguments $Arguments
             $resolved = Resolve-Release -Version $options.Version -LocalSource $options.Local -KeepDownload:$options.KeepDownload
             try {
-                Invoke-ReleaseInstall -Resolved $resolved -Force:$options.Force
+                Invoke-ReleaseInstall -Resolved $resolved -RequestedVersion $options.Version -Force:$options.Force
             } finally {
                 if ($resolved.TemporaryDirectory -and -not $options.KeepDownload) {
                     Remove-Item -LiteralPath $resolved.TemporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue

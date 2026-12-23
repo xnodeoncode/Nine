@@ -193,7 +193,6 @@ RELEASE_DOCS_DIR="$RELEASE_DOCS_ROOT/v$VERSION"
 LINUX_APPIMAGE="$LINUX_PUBLISH_DIR/Nine-$VERSION-x86_64.AppImage"
 LINUX_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Linux-x86_64.tar.gz"
 WINDOWS_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
-WINDOWS_UTILITIES_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Windows-Utilities.zip"
 
 echo -e "${GREEN}Nine Release Packager${NC}"
 echo "========================================"
@@ -295,13 +294,6 @@ chmod 0644 "$RELEASE_DIR/nine-tool.ps1"
 find "$RELEASE_DIR/Install/Utilities" -maxdepth 1 -type f -name '*.sh' \
     -exec chmod 0644 {} +
 
-echo -e "${GREEN}Creating Windows utility bundle...${NC}"
-log_step "Create Windows utility bundle"
-(
-    cd "$RELEASE_DIR"
-    zip -qr "$WINDOWS_UTILITIES_ARCHIVE" Install/Utilities/*.ps1
-)
-
 required_files=(
     "$RELEASE_DIR/Install/Nine-$VERSION-x86_64.AppImage"
     "$RELEASE_DIR/Install/Utilities/nine-tool.sh"
@@ -309,7 +301,6 @@ required_files=(
     "$RELEASE_DIR/Install/Utilities/nine-removal.sh"
     "$RELEASE_DIR/Quick-Start-Guide.md"
     "$RELEASE_DIR/nine-tool.ps1"
-    "$RELEASE_DIR/Nine-$VERSION-Windows-Utilities.zip"
 )
 for required_file in "${required_files[@]}"; do
     [ -f "$required_file" ] || die "Required release file is missing: $required_file"

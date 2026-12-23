@@ -123,7 +123,6 @@ SETUP_EXE="$RELEASE_DIR/Install/Nine-$VERSION-x64-Setup.exe"
 PORTABLE_EXE="$RELEASE_DIR/Install/Nine-$VERSION-x64-Portable.exe"
 LINUX_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Linux-x86_64.tar.gz"
 WINDOWS_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
-WINDOWS_UTILITIES_ARCHIVE="$RELEASE_DIR/Nine-$VERSION-Windows-Utilities.zip"
 NINE_TOOL="$RELEASE_DIR/nine-tool.sh"
 
 echo "===== Release identity ====="
@@ -138,7 +137,6 @@ required_files=(
     "$PORTABLE_EXE"
     "$LINUX_ARCHIVE"
     "$WINDOWS_ARCHIVE"
-    "$WINDOWS_UTILITIES_ARCHIVE"
     "$NINE_TOOL"
     "$RELEASE_DIR/nine-tool.ps1"
     "$RELEASE_DIR/Quick-Start-Guide.md"
@@ -184,20 +182,6 @@ tar -tzf "$LINUX_ARCHIVE" >/dev/null
 echo "PASS $(basename "$LINUX_ARCHIVE")"
 unzip -tq "$WINDOWS_ARCHIVE"
 echo "PASS $(basename "$WINDOWS_ARCHIVE")"
-unzip -tq "$WINDOWS_UTILITIES_ARCHIVE"
-echo "PASS $(basename "$WINDOWS_UTILITIES_ARCHIVE")"
-unzip -Z1 "$WINDOWS_UTILITIES_ARCHIVE" |
-    grep -qx 'Install/Utilities/nine-tool.ps1' ||
-    {
-        echo "Error: Windows utility archive is missing Install/Utilities/nine-tool.ps1." >&2
-        exit 1
-    }
-unzip -Z1 "$WINDOWS_UTILITIES_ARCHIVE" |
-    grep -qx 'Install/Utilities/install-desktop-integration.ps1' ||
-    {
-        echo "Error: Windows utility archive is missing Install/Utilities/install-desktop-integration.ps1." >&2
-        exit 1
-    }
 unzip -Z1 "$WINDOWS_ARCHIVE" |
     grep -qx 'Install/Utilities/nine-tool.ps1' ||
     {
