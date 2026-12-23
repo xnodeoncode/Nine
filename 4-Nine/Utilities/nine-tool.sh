@@ -900,19 +900,18 @@ case "$COMMAND" in
                 echo "Usage: nine-tool.sh repair [<version>]"
                 echo "Repairs desktop integration, command symlinks, utilities, and manifest."
                 echo "With an explicit version, a missing AppImage is restored from its verified release."
-                echo "When omitted, the newest installed version is used."
+                echo "When omitted, the version matching the current toolset is used."
                 exit 0
                 ;;
         esac
         if [ "$#" -eq 0 ]; then
-            DEFAULT_APPIMAGE="$(find_latest_installed_appimage || true)"
-            if [ -z "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: no installed AppImage was found to identify a repair target.${NC}" >&2
-                echo "Provide an explicit version, for example: nine-tool repair 1.3.0" >&2
+            DEFAULT_VERSION="$(read_toolset_version "$SCRIPT_DIR/nine-tool.sh")"
+            if [ "$DEFAULT_VERSION" = "0" ]; then
+                echo -e "${RED}Error: the current toolset version could not be determined.${NC}" >&2
                 exit 1
             fi
-            echo "Repairing integration for: $DEFAULT_APPIMAGE"
-            set -- "$DEFAULT_APPIMAGE"
+            repair_online_release "$DEFAULT_VERSION"
+            exit $?
         elif [ "$#" -eq 1 ] &&
              [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
             DEFAULT_APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-${1#v}-x86_64.AppImage"
