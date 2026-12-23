@@ -19,6 +19,7 @@ Commands:
   set <version> [options] Compatibility alias for version set.
   licenses [options]      Generate dependency and license inventories.
   validate [options]      Run a deep clean, restore, build, and test.
+  verify-release [opts]   Verify complete packaged release artifacts.
   run [options]           Incrementally run Nine in Debug.
   run --no-build          Start the existing build without validation.
   run --release           Incrementally run Nine in Release.
@@ -35,6 +36,7 @@ Examples:
   ./nt.sh version set 1.3.0 --include-db
   ./nt.sh licenses --help
   ./nt.sh validate
+  ./nt.sh verify-release --network
   ./nt.sh run --clean
   ./nt.sh run --release --no-build
 EOF
@@ -83,6 +85,9 @@ case "$command_name" in
         ;;
     validate)
         exec "$REPOSITORY_ROOT/Tools/Validation/validate-build.sh" "$@"
+        ;;
+    verify-release)
+        exec "$REPOSITORY_ROOT/Tools/Validation/verify-release.sh" "$@"
         ;;
     run)
         CLEAN_RUN=false
