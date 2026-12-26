@@ -377,6 +377,18 @@ nine-tool status
 
 ### Diagnosis and Repair
 
+Windows diagnosis can discover an NSIS-installed executable or use an explicit
+portable/setup executable path:
+
+```powershell
+nine-tool diagnose
+nine-tool diagnose "C:\Downloads\Nine-1.3.0-x64-Portable.exe"
+```
+
+It reports startup timing, backend/web readiness, loopback listeners, database
+files, and process cleanup. Separate timestamped stdout/stderr files and a
+summary report are written under `%USERPROFILE%\Downloads\Nine\Logs`.
+
 Windows NSIS installation is the authoritative application repair mechanism.
 
 To repair the current application using the installer, Double-click the `Setup.exe` file or use enter the following command in the Windows Terminal:
@@ -474,7 +486,7 @@ nine-tool install <current-version>
 | Status                             | Implemented                     | Implemented                             |
 | Start                              | Implemented                     | Implemented                             |
 | Repair                             | Implemented                     | Re-run Setup/current install            |
-| Diagnose                           | Implemented                     | Placeholder in v1.3.0                   |
+| Diagnose                           | Implemented                     | Implemented for installed/portable EXE |
 | Remove                             | Implemented with safety gates   | NSIS/Windows uninstall is authoritative |
 | Runtime network verification       | `verify-build.sh`               | Platform-specific verification pending  |
 | User data                          | `~/.config/Nine`                | `%APPDATA%\Nine`                        |
