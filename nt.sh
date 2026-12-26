@@ -21,6 +21,22 @@ Description:
 Usage:
   ./nt.sh <command> [options]
 
+Quick discovery commands:
+  nt --help
+  nt package --help
+  nt build --help
+  nt test --help
+  nt validate --help
+  nt verify-release --help
+  nt release-draft --help
+  nt version --help
+  nt licenses --help
+  nt install-nt --help
+  nt run --help
+  nt watch --help
+  nt appimage --help
+  nt copilot-pr --help
+
 Commands:
   package [options]       Run the Linux release packaging workflow.
   package-windows [opts]  Run the Windows release packaging workflow.
@@ -28,6 +44,9 @@ Commands:
   bump [options]          Compatibility alias for version bump.
   set <version> [options] Compatibility alias for version set.
   licenses [options]      Generate dependency and license inventories.
+  build [options]         Build the Nine solution.
+    -c, --clean           Clean the solution before building.
+  test [options]          Run the Nine solution tests.
   validate [options]      Run a deep clean, restore, build, and test. Wrapper for validate-build.sh
     --release             Build and test with Release configuration.
     --runtime <RID>       Restore RID (default: linux-x64).
@@ -52,6 +71,8 @@ Examples:
   ./nt.sh version bump minor
   ./nt.sh version set 1.3.0 --include-db
   ./nt.sh licenses --help
+  ./nt.sh build
+  ./nt.sh test
   ./nt.sh validate
   ./nt.sh verify-release --network
   ./nt.sh release-draft
@@ -107,6 +128,37 @@ case "$command_name" in
         ;;
     validate)
         exec "$REPOSITORY_ROOT/Tools/Validation/validate-build.sh" "$@"
+        ;;
+    build)
+        CLEAN_BUILD=false
+        BUILD_ARGS=()
+        CLEAN_ARGS=()
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                -c|--clean) CLEAN_BUILD=true ;;
+                --configuration|--framework|--runtime)
+                    [ "$#" -ge 2 ] || {
+                        echo "Error: $1 requires a value." >&2
+                        exit 1
+                    }
+                    CLEAN_ARGS+=("$1" "$2")
+                    BUILD_ARGS+=("$1" "$2")
+                    shift
+                    ;;
+                *) BUILD_ARGS+=("$1") ;;
+            esac
+            shift
+        done
+        if [ "$CLEAN_BUILD" = "true" ]; then
+            dotnet clean "$REPOSITORY_ROOT/Nine.sln" "${CLEAN_ARGS[@]}" || exit $?
+        fi
+        exec dotnet build "$REPOSITORY_ROOT/Nine.sln" "${BUILD_ARGS[@]}"
+        ;;
+    test)
+        if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+            exec dotnet test --help
+        fi
+        exec dotnet test "$REPOSITORY_ROOT/Nine.sln" "$@"
         ;;
     verify-release)
         exec "$REPOSITORY_ROOT/Tools/Validation/verify-release.sh" "$@"

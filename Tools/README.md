@@ -75,6 +75,8 @@ Run help to list supported commands:
 | `set` | Compatibility alias for `version set` |
 | `licenses` | `Tools/Licensing/generate-license-inventory.py` |
 | `validate` | `Tools/Validation/validate-build.sh` |
+| `build` | `dotnet build Nine.sln` |
+| `test` | `dotnet test Nine.sln` |
 | `verify-release` | `Tools/Validation/verify-release.sh` |
 | `release-draft` | `Tools/Packaging/release-draft.sh` |
 | `install-nt` | Installs `~/.local/bin/nt` wrapper for `nt.sh` |
@@ -98,6 +100,9 @@ Common examples:
 ./nt.sh validate
 ./nt.sh validate --publish
 ./nt.sh validate --publish-debug
+./nt.sh build
+./nt.sh build --clean
+./nt.sh test
 ./nt.sh verify-release
 ./nt.sh verify-release --network
 ./nt.sh release-draft
