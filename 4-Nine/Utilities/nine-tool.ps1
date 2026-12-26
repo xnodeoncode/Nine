@@ -594,31 +594,147 @@ function Invoke-Validation {
 }
 
 function Get-InstalledNine {
-    $registryPaths = @(
-        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    $registryScopes = @(
+        @{
+            Scope = 'CurrentUser'
+            Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        },
+        @{
+            Scope = 'AllUsers'
+            Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        }
     )
-    $candidates = foreach ($path in $registryPaths) {
-        Get-ItemProperty -Path $path -ErrorAction SilentlyContinue |
-            Where-Object { $_.DisplayName -eq 'Nine' -and $_.InstallLocation }
-    }
-    foreach ($candidate in $candidates | Sort-Object DisplayVersion -Descending) {
-        $exe = Get-ChildItem -LiteralPath $candidate.InstallLocation -File -Filter 'Nine.exe' -Recurse -ErrorAction SilentlyContinue |
-            Select-Object -First 1
-        if ($exe) {
-            return @{
-                Version = $candidate.DisplayVersion
-                Path = $exe.FullName
-                InstallLocation = $candidate.InstallLocation
+    foreach ($registryScope in $registryScopes) {
+        $candidates = Get-ItemProperty -Path $registryScope.Path -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Nine' -and $_.InstallLocation } |
+            Sort-Object DisplayVersion -Descending
+        foreach ($candidate in $candidates) {
+            $exe = Get-ChildItem -LiteralPath $candidate.InstallLocation -File -Filter 'Nine.exe' -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+            if ($exe) {
+                return @{
+                    Version = $candidate.DisplayVersion
+                    Path = $exe.FullName
+                    InstallLocation = $candidate.InstallLocation
+                    InstallType = 'NSIS'
+                    Scope = $registryScope.Scope
+                    ArpPath = $candidate.PSPath
+                    UninstallCommand = $candidate.UninstallString
+                }
             }
         }
     }
-    $portable = Get-ChildItem -LiteralPath $HOME -File -Filter 'Nine-*-x64-Portable.exe' -Recurse -ErrorAction SilentlyContinue |
+
+    $manifest = Get-ChildItem -LiteralPath $ManifestDirectory -File -Filter 'install-*.manifest' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if ($manifest) {
+        $manifestValues = Read-Manifest -Path $manifest.FullName
+        if ($manifestValues.APPLICATION_PATH -and
+            (Test-Path -LiteralPath $manifestValues.APPLICATION_PATH -PathType Leaf)) {
+            return @{
+                Version = $manifestValues.VERSION
+                Path = $manifestValues.APPLICATION_PATH
+                InstallLocation = Split-Path -Parent $manifestValues.APPLICATION_PATH
+                InstallType = $manifestValues.INSTALL_TYPE
+                Scope = $manifestValues.INSTALL_SCOPE
+                ArpPath = $null
+                UninstallCommand = $manifestValues.UNINSTALL_COMMAND
+            }
+        }
+    }
+
+    $portableRoots = @(
+        $HOME,
+        (Join-Path $HOME 'Downloads'),
+        (Join-Path $HOME 'Desktop'),
+        $env:LOCALAPPDATA
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } |
+        Select-Object -Unique
+    $portable = foreach ($root in $portableRoots) {
+        Get-ChildItem -LiteralPath $root -File -Filter 'Nine-*-x64-Portable.exe' `
+            -ErrorAction SilentlyContinue
+    }
+    $portable = $portable |
         Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
     if ($portable) {
-        return @{ Version = $null; Path = $portable.FullName; InstallLocation = $portable.DirectoryName }
+        $version = if ($portable.Name -match '^Nine-(.+)-x64-Portable\.exe$') { $Matches[1] } else { $null }
+        return @{
+            Version = $version
+            Path = $portable.FullName
+            InstallLocation = $portable.DirectoryName
+            InstallType = 'Portable'
+            Scope = 'CurrentUser'
+            ArpPath = $null
+            UninstallCommand = $null
+        }
     }
-    throw 'Nine is not installed and no portable executable was found under the user profile.'
+    throw 'No registered NSIS installation or known portable Nine executable was found. Pass an explicit portable path to diagnose/start.'
+}
+
+function Read-Manifest {
+    param([Parameter(Mandatory)][string]$Path)
+
+    $values = @{}
+    foreach ($line in Get-Content -LiteralPath $Path) {
+        if ($line -match '^([^=]+)=(.*)$') {
+            $values[$Matches[1]] = $Matches[2]
+        }
+    }
+    return $values
+}
+
+function Show-Status {
+    $installed = Get-InstalledNine
+    $manifest = Get-ChildItem -LiteralPath $ManifestDirectory -File -Filter 'install-*.manifest' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    $values = if ($manifest) { Read-Manifest -Path $manifest.FullName } else { @{} }
+
+    Write-Host 'Nine Installation Status'
+    Write-Host '========================'
+    Write-Host "Manifest: $(if ($manifest) { $manifest.FullName } else { 'not found' })"
+    Write-Host "Toolset: $(if ($values.ACTIVE_TOOLSET_VERSION) { $values.ACTIVE_TOOLSET_VERSION } else { Get-ToolsetVersion $PSCommandPath })"
+    Write-Host
+    Write-Host "Installed: $(if ($values.INSTALLED_ON) { $values.INSTALLED_ON } else { 'unknown' })"
+    Write-Host "Result: $(if ($values.INSTALL_SUCCESS -eq 'true') { 'successful' } elseif ($manifest) { 'completed-with-errors' } else { 'not recorded' })"
+    Write-Host "Warnings: $(if ($values.INSTALL_WARNINGS) { $values.INSTALL_WARNINGS } else { '0' })"
+    Write-Host "Errors: $(if ($values.INSTALL_ERRORS) { $values.INSTALL_ERRORS } else { '0' })"
+
+    Write-Host
+    Write-Host 'Active Installation'
+    Write-Host '-------------------'
+    Write-Host "Install type: $($installed.InstallType)"
+    Write-Host "Install scope: $($installed.Scope)"
+    Write-Host "Nine version: $(if ($installed.Version) { $installed.Version } else { 'unknown' })"
+    Write-Host "Install path: $($installed.InstallLocation)"
+    Write-Host "Active executable: $($installed.Path)"
+    Write-Host "Utilities path: $(Join-Path $InstallRoot 'Utilities')"
+    Write-Host "Command path: $(Join-Path $InstallRoot 'Utilities')"
+    Write-Host "Data path: $(if ($values.DATA_DIRECTORY) { $values.DATA_DIRECTORY } else { Join-Path $env:APPDATA 'Nine' })"
+
+    Write-Host
+    Write-Host 'Integration Steps'
+    Write-Host '-----------------'
+    $integration = @(
+        'UTILITY_DIAGNOSE_STARTUP',
+        'UTILITY_INSTALL_DESKTOP',
+        'UTILITY_TOOL',
+        'COMMAND_NINE',
+        'COMMAND_NINE_TOOL',
+        'START_MENU_PRESENT',
+        'DESKTOP_PRESENT'
+    )
+    foreach ($key in $integration) {
+        $value = if ($values.ContainsKey($key)) { $values[$key] } else { 'not recorded' }
+        '{0,-34}{1}' -f "${key}:", $value | Write-Host
+    }
+
+    Write-Host
+    Write-Host 'System Integration'
+    Write-Host '------------------'
+    '{0,-34}{1}' -f 'ARP_ENTRY:', $(if ($installed.ArpPath) { 'present' } else { 'missing' }) | Write-Host
+    '{0,-34}{1}' -f 'ARP_REGISTRY_PATH:', $(if ($installed.ArpPath) { $installed.ArpPath } else { 'not registered' }) | Write-Host
+    '{0,-34}{1}' -f 'UNINSTALL_COMMAND:', $(if ($installed.UninstallCommand) { $installed.UninstallCommand } else { 'not available' }) | Write-Host
+    '{0,-34}{1}' -f 'PATH_ADDED_BY_NINE:', $(if ($values.PATH_ADDED_BY_NINE) { $values.PATH_ADDED_BY_NINE } else { 'not recorded' }) | Write-Host
 }
 
 function Invoke-Sibling {
@@ -656,15 +772,7 @@ try {
             Start-Process -FilePath $path
         }
         'status' {
-            $installed = Get-InstalledNine
-            Write-Host "Nine version: $($installed.Version)"
-            Write-Host "Executable: $($installed.Path)"
-            $manifest = Get-ChildItem -LiteralPath $ManifestDirectory -File -Filter 'install-*.manifest' -ErrorAction SilentlyContinue |
-                Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-            if ($manifest) {
-                Write-Host "Manifest: $($manifest.FullName)"
-                Get-Content -LiteralPath $manifest.FullName | Write-Host
-            }
+            Show-Status
         }
         'remove' { Invoke-Sibling 'nine-removal.ps1' $Arguments }
         'diagnose' { Invoke-Sibling 'diagnose-startup.ps1' $Arguments }

@@ -92,6 +92,13 @@ exit 0
         throw 'The synchronized Windows installer helper was not staged.'
     }
 
+    $portablePath = Join-Path $env:LOCALAPPDATA 'Nine-1.2.3-x64-Portable.exe'
+    Set-Content -LiteralPath $portablePath -Value 'portable'
+    & pwsh -NoProfile -File $tool status
+    if ($LASTEXITCODE -ne 0) {
+        throw "Windows status failed with exit code $LASTEXITCODE."
+    }
+
     Write-Host 'Windows nine-tool tests passed.'
 } finally {
     Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force -ErrorAction SilentlyContinue

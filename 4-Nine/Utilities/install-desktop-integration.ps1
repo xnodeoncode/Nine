@@ -99,6 +99,35 @@ function Get-ToolsetVersion {
     return [version]'0.0.0'
 }
 
+function Get-NineRegistration {
+    $registryScopes = @(
+        @{
+            Scope = 'CurrentUser'
+            Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        },
+        @{
+            Scope = 'AllUsers'
+            Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        }
+    )
+    foreach ($registryScope in $registryScopes) {
+        $candidate = Get-ItemProperty -Path $registryScope.Path -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Nine' -and $_.InstallLocation } |
+            Sort-Object DisplayVersion -Descending |
+            Select-Object -First 1
+        if ($candidate) {
+            return [pscustomobject]@{
+                RegistryPath = $candidate.PSPath
+                InstallLocation = $candidate.InstallLocation
+                DisplayVersion = $candidate.DisplayVersion
+                Scope = $registryScope.Scope
+                UninstallCommand = $candidate.UninstallString
+            }
+        }
+    }
+    return $null
+}
+
 try {
     $releaseRoot = Get-ReleaseRoot $ReleaseDirectory
     $installSource = Join-Path $releaseRoot 'Install'
@@ -157,13 +186,48 @@ if %ERRORLEVEL% EQU 0 (
     Add-UserPath -Directory $toolDirectory
 
     $version = if ($setup.Name -match '^Nine-(.+)-x64-Setup\.exe$') { $Matches[1] } else { 'unknown' }
+    $registration = Get-NineRegistration
+    $applicationPath = if ($registration) {
+        Get-ChildItem -LiteralPath $registration.InstallLocation -File -Filter 'Nine.exe' -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+    } else {
+        $null
+    }
+    $toolCommandPath = Join-Path $toolDirectory 'nine-tool.cmd'
+    $nineCommandPath = Join-Path $toolDirectory 'nine.cmd'
+    $startMenuPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Nine.lnk'
+    $desktopPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nine.lnk'
+    $pathAdded = (($env:Path -split ';') -contains $toolDirectory) -or
+        (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $toolDirectory)
     $manifest = Join-Path $toolRoot ("install-" + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ') + '.manifest')
     @(
+        "ACTIVE_TOOLSET_VERSION=$(Get-ToolsetVersion (Join-Path $toolDirectory 'nine-tool.ps1'))"
         "VERSION=$version"
-        "SETUP=$($setup.FullName)"
-        "UTILITIES=$toolDirectory"
+        "INSTALL_SUCCESS=true"
+        "INSTALL_WARNINGS=0"
+        "INSTALL_ERRORS=0"
         "DATA_DIRECTORY=$(Join-Path $env:APPDATA 'Nine')"
         "INSTALLED_ON=$((Get-Date).ToUniversalTime().ToString('o'))"
+        "SETUP=$($setup.FullName)"
+        "APPLICATION_PATH=$applicationPath"
+        "INSTALL_LOCATION=$(if ($registration) { $registration.InstallLocation } else { '' })"
+        "INSTALL_TYPE=NSIS"
+        "INSTALL_SCOPE=$(if ($registration) { $registration.Scope } else { 'Unknown' })"
+        "ARP_REGISTRY_PATH=$(if ($registration) { $registration.RegistryPath } else { '' })"
+        "ARP_ENTRY=$(if ($registration) { 'present' } else { 'missing' })"
+        "UNINSTALL_COMMAND=$(if ($registration) { $registration.UninstallCommand } else { '' })"
+        "UTILITIES_DIR=$toolDirectory"
+        "COMMAND_PATH=$toolDirectory"
+        "START_MENU_ENTRY=$startMenuPath"
+        "START_MENU_PRESENT=$(if (Test-Path -LiteralPath $startMenuPath) { 'present' } else { 'missing' })"
+        "DESKTOP_ENTRY=$desktopPath"
+        "DESKTOP_PRESENT=$(if (Test-Path -LiteralPath $desktopPath) { 'present' } else { 'missing' })"
+        "UTILITY_DIAGNOSE_STARTUP=$(if (Test-Path (Join-Path $toolDirectory 'diagnose-startup.ps1')) { 'present' } else { 'missing' })"
+        "UTILITY_INSTALL_DESKTOP=$(if (Test-Path (Join-Path $toolDirectory 'install-desktop-integration.ps1')) { 'present' } else { 'missing' })"
+        "UTILITY_TOOL=$(if (Test-Path (Join-Path $toolDirectory 'nine-tool.ps1')) { 'present' } else { 'missing' })"
+        "COMMAND_NINE=$(if (Test-Path $nineCommandPath) { 'present' } else { 'missing' })"
+        "COMMAND_NINE_TOOL=$(if (Test-Path $toolCommandPath) { 'present' } else { 'missing' })"
+        "PATH_ADDED_BY_NINE=$pathAdded"
     ) | Set-Content -LiteralPath $manifest -Encoding ascii
 
     Write-Host 'Windows toolset registration complete.'
