@@ -723,10 +723,18 @@ Components/PropertyManagement/[Entity]/
 
 ## Toast Notifications
 
-- Use `ToastService` (singleton) for user feedback instead of JavaScript alerts
-- Pattern: `await JSRuntime.InvokeVoidAsync("toastService.showSuccess", "Message")`
-- Types: Success, Error, Warning, Info
-- Auto-dismiss after 5 seconds (configurable)
+- Use scoped `ToastService` from `Nine.Shared.UI.Services` for transient success,
+  warning, error, or info feedback.
+- Use `PageAlert` from `Nine.Shared.UI.Components.Common` for persistent
+  page-level outcomes requiring a user decision or recovery action.
+- Use inline alerts for form-local validation and modal-local errors.
+- Use `Modal` or `ActionConfirmModal` for destructive/irreversible confirmations.
+- Do not use browser-native `alert`, `confirm`, or `prompt`; they are inconsistent
+  in Electron/Chromium and can break user activation.
+- Do not inject or call `ToastService` from Application, workflow, or background
+  services. Return structured results, typed errors, logs, or persistent
+  notifications and let Razor components select the presentation channel.
+- See `Documentation/application-message-policy.md` for the complete contract.
 
 ## Document Management
 

@@ -1,0 +1,222 @@
+@namespace Nine.Shared.UI.Components.Common
+@using Microsoft.JSInterop
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+@inject ILogger<PdfViewerModal> Logger
+
+<Modal IsVisible="@IsVisible"
+       Title="@Title"
+       Size="ModalSize.ExtraLarge"
+       Position="ModalPosition.Centered"
+       CloseOnBackdropClick="false"
+       BodyCssClass="p-0"
+       OnClose="HandleClose">
+    <ChildContent>
+        @if (_isLoading)
+        {
+            <div class="d-flex flex-column align-items-center justify-content-center p-5">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading PDF...</span>
+                </div>
+                <p class="mb-0 text-muted">Preparing PDF preview...</p>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <div class="alert alert-warning m-4 mb-0" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                @_errorMessage
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(_fileUrl))
+        {
+            <iframe id="pdf-viewer-frame"
+                    src="@_fileUrl"
+                    title="@Title"
+                    style="width: 100%; height: 75vh; border: 0;"></iframe>
+        }
+    </ChildContent>
+    <FooterContent>
+        <button type="button"
+                class="btn btn-outline-primary"
+                @onclick="PrintAsync"
+                disabled="@(string.IsNullOrEmpty(_fileUrl))">
+            <i class="bi bi-printer me-1"></i> Print
+        </button>
+        <button type="button"
+                class="btn btn-primary"
+                @onclick="DownloadAsync"
+                disabled="@(FileData.Length == 0)">
+            <i class="bi bi-download me-1"></i> Download
+        </button>
+        <button type="button" class="btn btn-secondary" @onclick="HandleClose">
+            Close
+        </button>
+    </FooterContent>
+</Modal>
+
+@code {
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = "View PDF";
+
+    [Parameter]
+    public string FileName { get; set; } = "document.pdf";
+
+    [Parameter]
+    public byte[] FileData { get; set; } = Array.Empty<byte>();
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private string? _fileUrl;
+    private bool _loaded;
+    private bool _isLoading;
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsVisible && FileData.Length > 0 && !_loaded)
+        {
+            _errorMessage = null;
+            _isLoading = true;
+
+            if (!HasPdfSignature(FileData))
+            {
+                _errorMessage = "The PDF file appears to be invalid.";
+                _isLoading = false;
+                return;
+            }
+
+            try
+            {
+                _fileUrl = await JSRuntime.InvokeAsync<string>(
+                    "createFileUrl",
+                    Convert.ToBase64String(FileData),
+                    "application/pdf");
+                _loaded = true;
+            }
+            catch (JSException)
+            {
+                await RevokeUrlAsync();
+                _errorMessage = "The PDF could not be prepared for viewing. You can still download the original file.";
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+        else if (IsVisible && FileData.Length == 0 && !_loaded)
+        {
+            _errorMessage = "No PDF data is available.";
+        }
+        else if (!IsVisible && _loaded)
+        {
+            await RevokeUrlAsync();
+        }
+    }
+
+    private async Task HandleClose()
+    {
+        await RevokeUrlAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task PrintAsync()
+    {
+        if (string.IsNullOrEmpty(_fileUrl))
+            return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("printPdfFrame", "pdf-viewer-frame");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException ex)
+        {
+            _errorMessage = $"The PDF could not be sent to the printer: {ex.Message}";
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync(
+                "downloadFile",
+                FileName,
+                Convert.ToBase64String(FileData),
+                "application/pdf");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException ex)
+        {
+            _errorMessage = $"The PDF could not be downloaded: {ex.Message}";
+        }
+    }
+
+    private static bool HasPdfSignature(byte[] data)
+    {
+        if (data.Length < 5)
+            return false;
+
+        const int headerScanLength = 1024;
+        int length = Math.Min(data.Length, headerScanLength);
+        for (int index = 0; index <= length - 5; index++)
+        {
+            if (data[index] == (byte)'%' &&
+                data[index + 1] == (byte)'P' &&
+                data[index + 2] == (byte)'D' &&
+                data[index + 3] == (byte)'F' &&
+                data[index + 4] == (byte)'-')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task RevokeUrlAsync()
+    {
+        if (!string.IsNullOrEmpty(_fileUrl))
+        {
+            string fileUrl = _fileUrl;
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("revokeFileUrl", fileUrl);
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(
+                    ex,
+                    "Failed to revoke PDF preview URL for {FileName}; the browser will release it with the document",
+                    FileName);
+            }
+            catch (JSDisconnectedException)
+            {
+                Logger.LogDebug(
+                    "Skipped PDF preview URL cleanup for {FileName} because the Blazor circuit is disconnected",
+                    FileName);
+            }
+            _fileUrl = null;
+            _loaded = false;
+        }
+        _errorMessage = null;
+        _isLoading = false;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await RevokeUrlAsync();
+    }
+}

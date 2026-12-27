@@ -66,9 +66,10 @@
     <None Update="Assets\co.nineapp.nine.appdata.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <!-- Copy DejaVu fonts to output directory -->
-    <None Update="Fonts\DejaVu\*.ttf">
+    <!-- Copy PDF fonts to the output directory with their family folders intact -->
+    <None Update="Fonts\**\*.ttf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
   </ItemGroup>
 

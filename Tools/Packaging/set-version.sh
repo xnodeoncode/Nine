@@ -149,7 +149,8 @@ write_database_version() {
 }
 
 sync_dotnet_sdk() {
-    local sdk_version target_framework sdk_major target_major
+    local sdk_version target_framework sdk_major target_major roll_forward
+    local target_tfm publish_profile package_script
     sdk_version="$(dotnet --version)"
     target_framework="$(sed -n 's/.*<TargetFramework>net\([0-9]\+\)\.0<\/TargetFramework>.*/net\1.0/p' "$CSPROJ_FILE" | head -n 1)"
     sdk_major="${sdk_version%%.*}"
@@ -159,16 +160,44 @@ sync_dotnet_sdk() {
     [ "$sdk_major" = "$target_major" ] ||
         die "SDK $sdk_version targets .NET $sdk_major, but $CSPROJ_FILE targets $target_framework"
 
+    target_tfm="$target_framework"
+    for publish_profile in \
+        4-Nine/Properties/PublishProfiles/linux-x64.pubxml \
+        4-Nine/Properties/PublishProfiles/win-x64.pubxml; do
+        sed -i -E "s|(<TargetFramework>)[^<]+(</TargetFramework>)|\1$target_tfm\2|" \
+            "$publish_profile"
+    done
+
+    sed -i -E \
+        "s|(Release/)net[0-9]+\\.0|\\1$target_tfm|g" \
+        Tools/Packaging/package-release.sh
+    sed -i -E \
+        "s|(Release\\\\)net[0-9]+\\.0|\\1$target_tfm|g" \
+        Tools/Packaging/package-release.ps1
+
+    sed -i -E \
+        "s|4-Nine/bin/Debug/net[0-9]+\\.0/Nine\\.dll|4-Nine/bin/Debug/$target_tfm/Nine.dll|" \
+        .vscode/launch.json
+    sed -i -E \
+        "s|4-Nine/bin/Debug/net[0-9]+\\.0/|4-Nine/bin/Debug/$target_tfm/|" \
+        4-Nine/README.md
+
+    roll_forward="$(
+        sed -n -E 's/.*"rollForward"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' \
+            global.json | head -n 1
+    )"
+    [ -n "$roll_forward" ] || roll_forward="disable"
+
     cat > global.json <<EOF
 {
   "sdk": {
     "version": "$sdk_version",
-    "rollForward": "disable",
+    "rollForward": "$roll_forward",
     "allowPrerelease": false
   }
 }
 EOF
-    echo "Synchronized global.json to SDK $sdk_version for $target_framework."
+    echo "Synchronized .NET $sdk_version settings and publish paths for $target_framework."
 }
 
 MODE=""

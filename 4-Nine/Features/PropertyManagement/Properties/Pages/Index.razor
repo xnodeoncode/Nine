@@ -4,6 +4,7 @@
 @inject PropertyService PropertyService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
+@inject ILogger<Index> Logger
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager", "User")]
 @rendermode InteractiveServer
 
@@ -236,17 +237,27 @@
     {
         if (firstRender)
         {
-            var saved = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "propertyListMarketTab");
-            var savedTab = saved switch
+            try
             {
-                "occupied" => PropertyMarketTab.Occupied,
-                "offmarket" => PropertyMarketTab.OffMarket,
-                _ => PropertyMarketTab.Available
-            };
-            if (savedTab != currentTab)
+                var saved = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "propertyListMarketTab");
+                var savedTab = saved switch
+                {
+                    "occupied" => PropertyMarketTab.Occupied,
+                    "offmarket" => PropertyMarketTab.OffMarket,
+                    _ => PropertyMarketTab.Available
+                };
+                if (savedTab != currentTab)
+                {
+                    ApplyTab(savedTab);
+                    StateHasChanged();
+                }
+            }
+            catch (JSDisconnectedException)
             {
-                ApplyTab(savedTab);
-                StateHasChanged();
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to restore property list tab preference.");
             }
         }
     }
@@ -282,7 +293,17 @@
             PropertyMarketTab.OffMarket => "offmarket",
             _ => "available"
         };
-        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "propertyListMarketTab", value);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "propertyListMarketTab", value);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save property list tab preference.");
+        }
     }
 
     private void ApplySort()

@@ -1,5 +1,6 @@
 @using Nine.Core.Constants
 @using Nine.Core.Entities
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @inject PropertyService PropertyService
 @inject LeaseService LeaseService
@@ -8,6 +9,7 @@
 @inject Application.Services.DocumentService DocumentService
 @inject ChecklistService ChecklistService
 @inject NavigationManager NavigationManager
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 @namespace Nine.Shared.UI.Features.PropertyManagement.Properties
 
@@ -534,13 +536,27 @@ else
 
     private async Task ViewDocument(Document doc)
     {
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSException ex)
+        {
+            ToastService.ShowError($"Unable to open document: {ex.Message}");
+        }
     }
 
     private async Task DownloadDocument(Document doc)
     {
-        await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        }
+        catch (JSException ex)
+        {
+            ToastService.ShowError($"Unable to download document: {ex.Message}");
+        }
     }
 
     private string GetFileIcon(string extension) => extension.ToLower() switch

@@ -224,7 +224,6 @@
             return;
 
         isGeneratingSample = true;
-        StateHasChanged();
 
         try
         {
@@ -254,7 +253,6 @@
         finally
         {
             isGeneratingSample = false;
-            StateHasChanged();
         }
     }
 
@@ -271,7 +269,6 @@
             return;
 
         isRemovingSample = true;
-        StateHasChanged();
 
         try
         {
@@ -301,7 +298,6 @@
         finally
         {
             isRemovingSample = false;
-            StateHasChanged();
         }
     }
 

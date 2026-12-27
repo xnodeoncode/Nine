@@ -2,50 +2,13 @@ using Nine.Core.Entities;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using QuestPDF.Drawing;
-
 namespace Nine.Application.Services.PdfGenerators;
 
 public class ChecklistPdfGenerator
 {
-    private static bool _fontsRegistered = false;
-
     public ChecklistPdfGenerator()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
-        
-        // Register fonts once
-        if (!_fontsRegistered)
-        {
-            try
-            {
-                // Register Lato fonts (from QuestPDF package)
-                var latoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LatoFont");
-                if (Directory.Exists(latoPath))
-                {
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(latoPath, "Lato-Regular.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(latoPath, "Lato-Bold.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(latoPath, "Lato-Italic.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(latoPath, "Lato-BoldItalic.ttf")));
-                }
-                
-                // Register DejaVu fonts (custom fonts for Unicode support)
-                var dejaVuPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Fonts", "DejaVu");
-                if (Directory.Exists(dejaVuPath))
-                {
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(dejaVuPath, "DejaVuSans.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(dejaVuPath, "DejaVuSans-Bold.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(dejaVuPath, "DejaVuSans-Oblique.ttf")));
-                    FontManager.RegisterFont(File.OpenRead(Path.Combine(dejaVuPath, "DejaVuSans-BoldOblique.ttf")));
-                }
-                
-                _fontsRegistered = true;
-            }
-            catch
-            {
-                // If fonts aren't available, QuestPDF will fall back to default fonts
-            }
-        }
+        PdfFontInitializer.EnsureInitialized();
     }
 
     public byte[] GenerateChecklistPdf(Checklist checklist)

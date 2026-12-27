@@ -1,8 +1,10 @@
 @using Nine.Core.Entities
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 @inject PaymentService PaymentService
 @inject DocumentService DocumentService
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 
 @if (payment == null)
@@ -369,8 +371,16 @@ else
     {
         if (document != null)
         {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
+            try
+            {
+                var base64Data = Convert.ToBase64String(document.FileData);
+                await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
+            }
+            catch (JSException)
+            {
+                // The JavaScript view operation could not be completed.
+                ToastService.ShowError("Failed to view the document.");
+            }
         }
     }
 
@@ -378,18 +388,25 @@ else
     {
         if (document != null)
         {
-            var fileName = document.FileName;
-            var fileData = document.FileData;
-            var mimeType = document.FileType;
+            try
+            {
+                var fileName = document.FileName;
+                var fileData = document.FileData;
+                var mimeType = document.FileType;
 
-            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+            }
+            catch (JSException)
+            {
+                // The JavaScript download operation could not be completed.
+                ToastService.ShowError("Failed to download the document.");
+            }
         }
     }
 
     private async Task GeneratePaymentReceipt()
     {
         isGenerating = true;
-        StateHasChanged();
 
         try
         {
@@ -424,18 +441,16 @@ else
 
             // Reload payment and document
             this.document = document;
-            StateHasChanged();
 
-            await JSRuntime.InvokeVoidAsync("alert", "Payment receipt generated successfully!");
+            ToastService.ShowSuccess("Payment receipt generated successfully!");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error generating payment receipt: {ex.Message}");
+            ToastService.ShowError($"Error generating payment receipt: {ex.Message}");
         }
         finally
         {
             isGenerating = false;
-            StateHasChanged();
         }
     }
 }

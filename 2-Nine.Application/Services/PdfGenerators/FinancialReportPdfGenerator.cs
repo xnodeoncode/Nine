@@ -9,7 +9,7 @@ public class FinancialReportPdfGenerator
 {
     public FinancialReportPdfGenerator()
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        PdfFontInitializer.EnsureInitialized();
     }
 
     public byte[] GenerateIncomeStatementPdf(IncomeStatement statement)
@@ -130,7 +130,7 @@ public class FinancialReportPdfGenerator
 
     public byte[] GenerateRentRollPdf(List<RentRollItem> rentRoll, DateTime asOfDate)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        PdfFontInitializer.EnsureInitialized();
 
         var document = QuestPDF.Fluent.Document.Create(container =>
         {
@@ -227,7 +227,7 @@ public class FinancialReportPdfGenerator
 
     public byte[] GeneratePropertyPerformancePdf(List<PropertyPerformance> performance, DateTime startDate, DateTime endDate)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        PdfFontInitializer.EnsureInitialized();
 
         var document = QuestPDF.Fluent.Document.Create(container =>
         {
@@ -311,7 +311,7 @@ public class FinancialReportPdfGenerator
 
     public byte[] GenerateTaxReportPdf(List<TaxReportData> taxReports)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        PdfFontInitializer.EnsureInitialized();
 
         var document = QuestPDF.Fluent.Document.Create(container =>
         {

@@ -9,7 +9,7 @@ public class InspectionPdfGenerator
 {
     public byte[] GenerateInspectionPdf(Inspection inspection)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        PdfFontInitializer.EnsureInitialized();
         
         var document = QuestPDF.Fluent.Document.Create(container =>
         {
@@ -18,7 +18,7 @@ public class InspectionPdfGenerator
                 page.Size(PageSizes.Letter);
                 page.Margin(2, Unit.Centimetre);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial"));
+                page.DefaultTextStyle(x => x.FontSize(10).FontFamily(PdfFontInitializer.DefaultFontFamily));
 
                 page.Header()
                     .Height(100)

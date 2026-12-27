@@ -143,7 +143,7 @@ dotnet build
 **First build only:** if the build prints `[ElectronRestore] SETUP REQUIRED`, the Electron binary has not been downloaded yet. Run the following once, then build again:
 
 ```bash
-cd 4-Nine/bin/Debug/net10.0/linux-x64/.electron   # on Windows, use the matching win-x64 output folder
+cd 4-Nine/bin/Debug/net11.0/linux-x64/.electron   # on Windows, use the matching win-x64 output folder
 npm install
 cd ../../../../../..
 dotnet build

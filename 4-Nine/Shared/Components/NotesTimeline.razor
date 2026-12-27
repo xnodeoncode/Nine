@@ -7,7 +7,6 @@
 @inject NoteService NoteService
 @inject UserContextService UserContext
 @inject ToastService ToastService
-@inject IJSRuntime JSRuntime
 
 @rendermode InteractiveServer
 
@@ -81,6 +80,15 @@
     }
 </div>
 
+<ActionConfirmModal IsVisible="@isDeleteModalVisible"
+                    Variant="danger"
+                    Title="Delete Note"
+                    Message="Are you sure you want to delete this note?"
+                    ConfirmText="Delete"
+                    IsProcessing="@isDeleting"
+                    OnConfirm="ConfirmDeleteNote"
+                    OnCancel="CancelDeleteNote" />
+
 <style>
     .notes-timeline {
         max-height: 500px;
@@ -128,6 +136,9 @@
     private bool isLoading = true;
     private bool isSaving = false;
     private string currentUserId = string.Empty;
+    private bool isDeleteModalVisible;
+    private bool isDeleting;
+    private Guid pendingDeleteNoteId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -195,17 +206,21 @@
         }
     }
 
-    private async Task DeleteNote(Guid noteId)
+    private void DeleteNote(Guid noteId)
     {
-        if (!await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this note?"))
-            return;
+        pendingDeleteNoteId = noteId;
+        isDeleteModalVisible = true;
+    }
 
+    private async Task ConfirmDeleteNote()
+    {
+        isDeleting = true;
         try
         {
-            var success = await NoteService.DeleteNoteAsync(noteId);
+            var success = await NoteService.DeleteNoteAsync(pendingDeleteNoteId);
             if (success)
             {
-                notes.RemoveAll(n => n.Id == noteId);
+                notes.RemoveAll(n => n.Id == pendingDeleteNoteId);
                 ToastService.ShowSuccess("Note deleted successfully");
             }
             else
@@ -217,6 +232,21 @@
         {
             ToastService.ShowError($"Error deleting note: {ex.Message}");
         }
+        finally
+        {
+            isDeleting = false;
+            isDeleteModalVisible = false;
+            pendingDeleteNoteId = Guid.Empty;
+        }
+    }
+
+    private void CancelDeleteNote()
+    {
+        if (isDeleting)
+            return;
+
+        isDeleteModalVisible = false;
+        pendingDeleteNoteId = Guid.Empty;
     }
 
     private string GetUserDisplayName(Note note)

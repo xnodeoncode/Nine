@@ -3,7 +3,11 @@
 @using Microsoft.Extensions.Options
 @namespace Nine.Shared.UI.Components.Entities.PropertyExpenses
 
-<Modal IsVisible="@IsVisible" Title="Edit Expense" OnClose="@HandleDismiss">
+<Modal IsVisible="@IsVisible"
+       Title="Edit Expense"
+       ShowCloseButton="@(!isSaving)"
+       CloseOnBackdropClick="@(!isSaving)"
+       OnClose="@HandleDismiss">
     <ChildContent>
         @if (Expense != null)
         {
@@ -274,6 +278,9 @@
 
     private async Task HandleDismiss()
     {
+        if (isSaving)
+            return;
+
         activeAction = null;
         await OnDismiss.InvokeAsync();
     }

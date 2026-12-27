@@ -684,40 +684,46 @@
         if (firstRender && !viewModeLoaded)
         {
             viewModeLoaded = true;
-            
-            // Check if user prefers list view - redirect if so
-            var savedPagePreference = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "calendarViewPage");
-            await JSRuntime.InvokeVoidAsync("console.log", $"Retrieved calendarViewPage: {savedPagePreference ?? "null"}");
-            
-            if (savedPagePreference == "list")
+
+            try
             {
-                await JSRuntime.InvokeVoidAsync("console.log", "User prefers list view, redirecting...");
-                Navigation.NavigateTo("/Calendar/ListView");
-                return; // Stop execution, we're navigating away
+                var savedPagePreference = await JSRuntime.InvokeAsync<string>(
+                    "localStorage.getItem",
+                    "calendarViewPage");
+
+                if (savedPagePreference == "list")
+                {
+                    Navigation.NavigateTo("/Calendar/ListView");
+                    return;
+                }
+
+                await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "grid");
+
+                var savedViewMode = await JSRuntime.InvokeAsync<string>(
+                    "localStorage.getItem",
+                    "calendarViewMode");
+                if (!string.IsNullOrEmpty(savedViewMode) &&
+                    savedViewMode is "day" or "week" or "month")
+                {
+                    viewMode = savedViewMode;
+                }
+                else
+                {
+                    viewMode = "month";
+                }
             }
-            
-            // User is staying on grid view - update preference
-            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "grid");
-            
-            // Load saved view mode from localStorage
-            var savedViewMode = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "calendarViewMode");
-            await JSRuntime.InvokeVoidAsync("console.log", $"Retrieved calendarViewMode: {savedViewMode ?? "null"}");
-            
-            if (!string.IsNullOrEmpty(savedViewMode) && (savedViewMode == "day" || savedViewMode == "week" || savedViewMode == "month"))
+            catch (JSDisconnectedException)
             {
-                viewMode = savedViewMode;
-                await JSRuntime.InvokeVoidAsync("console.log", $"Applied saved view mode: {savedViewMode}");
-            }
-            else
-            {
-                // Default to month view if no preference saved
                 viewMode = "month";
-                await JSRuntime.InvokeVoidAsync("console.log", "No saved preference, defaulting to month view");
             }
-            
-            // Now load events with the correct view mode
+            catch (JSException ex)
+            {
+                viewMode = "month";
+                ToastService.ShowWarning($"Calendar preferences could not be loaded: {ex.Message}");
+            }
+
             await LoadEvents();
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -908,14 +914,10 @@
         try
         {
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewMode", mode);
-            // Log to browser console for debugging
-            await JSRuntime.InvokeVoidAsync("console.log", $"Saved view mode to localStorage: {mode}");
         }
         catch (Exception ex)
         {
-            // Show error to user if localStorage save fails
             ToastService.ShowError($"Failed to save view mode preference: {ex.Message}");
-            await JSRuntime.InvokeVoidAsync("console.error", $"localStorage.setItem error: {ex.Message}");
         }
         
         await LoadEvents();
@@ -1637,17 +1639,16 @@
         Navigation.NavigateTo("/PropertyManagement/ProspectiveTenants");
     }
 
-    private async void NavigateToListView()
+    private async Task NavigateToListView()
     {
         // Save preference for list view before navigating
         try
         {
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "list");
-            await JSRuntime.InvokeVoidAsync("console.log", "Saved preference: calendarViewPage = list");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("console.error", $"Failed to save list view preference: {ex.Message}");
+            ToastService.ShowWarning($"Failed to save list view preference: {ex.Message}");
         }
         
         Navigation.NavigateTo("/Calendar/ListView");

@@ -616,21 +616,29 @@
         if (firstRender && !firstRenderCompleted)
         {
             firstRenderCompleted = true;
-            
-            // Check if user prefers grid view - redirect if so
-            var savedPagePreference = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "calendarViewPage");
-            await JSRuntime.InvokeVoidAsync("console.log", $"Retrieved calendarViewPage: {savedPagePreference ?? "null"}");
-            
-            if (savedPagePreference == "grid")
+
+            try
             {
-                await JSRuntime.InvokeVoidAsync("console.log", "User prefers grid view, redirecting...");
-                Navigation.NavigateTo("/Calendar");
-                return; // Stop execution, we're navigating away
+                var savedPagePreference = await JSRuntime.InvokeAsync<string>(
+                    "localStorage.getItem",
+                    "calendarViewPage");
+
+                if (savedPagePreference == "grid")
+                {
+                    Navigation.NavigateTo("/Calendar");
+                    return;
+                }
+
+                await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "list");
             }
-            
-            // User is staying on list view - update preference
-            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "list");
-            await JSRuntime.InvokeVoidAsync("console.log", "Saved preference: calendarViewPage = list");
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+            catch (JSException ex)
+            {
+                ToastService.ShowWarning($"Calendar view preference could not be loaded: {ex.Message}");
+            }
         }
     }
 
@@ -795,17 +803,16 @@
         showFilters = !showFilters;
     }
 
-    private async void NavigateToCalendar()
+    private async Task NavigateToCalendar()
     {
         // Save preference for grid view before navigating back
         try
         {
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "grid");
-            await JSRuntime.InvokeVoidAsync("console.log", "Saved preference: calendarViewPage = grid");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("console.error", $"Failed to save grid view preference: {ex.Message}");
+            ToastService.ShowWarning($"Failed to save grid view preference: {ex.Message}");
         }
         
         Navigation.NavigateTo("/Calendar");

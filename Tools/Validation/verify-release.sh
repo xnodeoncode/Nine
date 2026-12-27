@@ -1,5 +1,11 @@
 #!/bin/bash
 
+# Verify a Nine release by checking required artifacts, checksums, and optional AppImage network validation.
+
+# Prevent script from continuing on errors, unset variables, or failed pipes.
+# -e — exit immediately when a command fails.
+# -u — treat an unset variable as an error instead of substituting an empty value.
+# -o pipefail — make a pipeline fail if any command in it fails, not only the final command.
 set -euo pipefail
 
 TOOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

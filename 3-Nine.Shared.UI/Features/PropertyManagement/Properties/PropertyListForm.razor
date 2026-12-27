@@ -1,10 +1,12 @@
 @using Nine.Core.Constants
 @using Nine.Core.Entities
 @using Nine.Shared.UI.Components.Entities.Properties
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Security.Claims
 @inject NavigationManager Navigation
 @inject PropertyService PropertyService
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 @namespace Nine.Shared.UI.Features.PropertyManagement.Properties
 
@@ -174,7 +176,20 @@ else
     {
         if (firstRender && PropertyId.HasValue)
         {
-            await JSRuntime.InvokeVoidAsync("scrollToElement", $"property-{PropertyId.Value}");
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("scrollToElement", $"property-{PropertyId.Value}");
+            }
+            catch (JSException)
+            {
+                // The scroll target may not be available or JavaScript interop may fail.
+                ToastService.ShowError("Failed to scroll to the property element.");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The client may have disconnected while the component was rendering.
+                ToastService.ShowError("Failed to scroll to the property element.");
+            }
         }
     }
 

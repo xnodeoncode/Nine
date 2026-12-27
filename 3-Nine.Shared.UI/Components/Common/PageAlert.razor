@@ -1,0 +1,58 @@
+@namespace Nine.Shared.UI.Components.Common
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="alert @CssClass @(Dismissible ? "alert-dismissible" : "") fade show"
+         role="alert"
+         aria-live="@AriaLive">
+        <i class="bi @IconClass me-2" aria-hidden="true"></i>
+        @Message
+        @if (Dismissible)
+        {
+            <button type="button"
+                    class="btn-close"
+                    aria-label="Dismiss message"
+                    @onclick="DismissAsync"></button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Message { get; set; }
+
+    [Parameter]
+    public PageAlertVariant Variant { get; set; } = PageAlertVariant.Info;
+
+    [Parameter]
+    public bool Dismissible { get; set; } = true;
+
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
+
+    private string CssClass => Variant switch
+    {
+        PageAlertVariant.Success => "alert-success",
+        PageAlertVariant.Warning => "alert-warning",
+        PageAlertVariant.Error => "alert-danger",
+        _ => "alert-info"
+    };
+
+    private string IconClass => Variant switch
+    {
+        PageAlertVariant.Success => "bi-check-circle-fill",
+        PageAlertVariant.Warning => "bi-exclamation-triangle-fill",
+        PageAlertVariant.Error => "bi-exclamation-circle-fill",
+        _ => "bi-info-circle-fill"
+    };
+
+    private string AriaLive =>
+        Variant is PageAlertVariant.Warning or PageAlertVariant.Error
+            ? "assertive"
+            : "polite";
+
+    private async Task DismissAsync()
+    {
+        await OnDismiss.InvokeAsync();
+    }
+}

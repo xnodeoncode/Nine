@@ -86,7 +86,8 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public dynamic ToastService { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public ToastService ToastService { get; set; } = default!;
     
     private PreferencesEntity? preferences { get; set; }
     
@@ -114,7 +115,6 @@
         if (preferences == null) return;
 
         isSaving = true;
-        StateHasChanged();
         
         try
         {
@@ -128,7 +128,6 @@
         finally
         {
             isSaving = false;
-            StateHasChanged();
         }
     }
 
@@ -136,7 +135,17 @@
     {
         if (preferences == null) return;
 
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to reset all preferences to defaults? This cannot be undone.");
+        bool confirmed;
+        try
+        {
+            confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to reset all preferences to defaults? This cannot be undone.");
+        }
+        catch (JSException ex)
+        {
+            ToastService.ShowError($"Failed to show confirmation: {ex.Message}");
+            return;
+        }
+
         if (!confirmed) return;
 
         // Reset to defaults

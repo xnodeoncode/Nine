@@ -22,6 +22,7 @@
 @inject IOptions<ApplicationSettings> AppSettings
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
+@inject ILogger<View> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -457,9 +458,19 @@
     {
         var doc = property.Documents.FirstOrDefault(d => d.Id == documentId);
         if (doc == null) return;
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
-        @* Navigation.NavigateTo($"/propertymanagement/documents/{documentId}"); *@
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to view document DocumentId={DocumentId}", documentId);
+            ToastService.ShowError("Failed to view the document.");
+        }
     }
 
     private void BackToList()
