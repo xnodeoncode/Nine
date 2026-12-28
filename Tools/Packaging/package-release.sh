@@ -190,10 +190,15 @@ run_build_pipeline() {
     esac
     mkdir -p "$PUBLISH_CLEAN_ROOT"
     find "$PUBLISH_CLEAN_ROOT" -mindepth 1 -delete
-    find "$SCRIPT_DIR" \
-        -type d \( -name bin -o -name obj \) \
-        -prune \
-        -exec rm -rf -- {} +
+    while IFS= read -r -d '' build_output_dir; do
+        echo "Removing build output: $build_output_dir"
+        rm -rf -- "$build_output_dir"
+    done < <(
+        find "$SCRIPT_DIR" \
+            -type d \( -name bin -o -name obj \) \
+            -prune \
+            -print0
+    )
 
     log_step "dotnet clean"
     echo -e "${GREEN}Cleaning solution...${NC}"
