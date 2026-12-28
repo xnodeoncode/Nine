@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const path = require("node:path");
 
 const mode = process.argv[2];
 const filePath = process.argv[3];
@@ -17,6 +18,23 @@ if (!fs.existsSync(filePath)) {
 
 if (mode === "package") {
   const packageJson = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  const splashImage = packageJson.splashscreen?.imageFile;
+  if (splashImage) {
+    const splashCandidates = [
+      path.join(path.dirname(filePath), splashImage),
+      path.resolve("wwwroot/assets", splashImage),
+      path.resolve("4-Nine/wwwroot/assets", splashImage),
+    ];
+    const splashPath = splashCandidates.find((candidate) => fs.existsSync(candidate));
+    if (!splashPath) {
+      throw new Error(`Electron splash image not found: ${splashCandidates.join(", ")}`);
+    }
+
+    const dimensions = readPngDimensions(splashPath);
+    packageJson.splashscreen.width = dimensions.width;
+    packageJson.splashscreen.height = dimensions.height;
+  }
+
   packageJson.dependencies = {
     ...packageJson.dependencies,
     "image-size": "^2.4.0",
@@ -36,6 +54,20 @@ if (mode === "package") {
   };
   fs.writeFileSync(filePath, `${JSON.stringify(packageJson, null, 2)}\n`);
   process.exit(0);
+}
+
+function readPngDimensions(filePath) {
+  const image = fs.readFileSync(filePath);
+  const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  if (image.length < 24 || !image.subarray(0, 8).equals(pngSignature)) {
+    throw new Error(`Electron splash image is not a valid PNG: ${filePath}`);
+  }
+
+  return {
+    width: image.readUInt32BE(16),
+    height: image.readUInt32BE(20),
+  };
 }
 
 if (mode === "host") {

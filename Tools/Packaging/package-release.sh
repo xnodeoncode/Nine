@@ -190,9 +190,10 @@ run_build_pipeline() {
     esac
     mkdir -p "$PUBLISH_CLEAN_ROOT"
     find "$PUBLISH_CLEAN_ROOT" -mindepth 1 -delete
-    rm -rf -- \
-        "$SCRIPT_DIR/4-Nine/bin" \
-        "$SCRIPT_DIR/4-Nine/obj"
+    find "$SCRIPT_DIR" \
+        -type d \( -name bin -o -name obj \) \
+        -prune \
+        -exec rm -rf -- {} +
 
     log_step "dotnet clean"
     echo -e "${GREEN}Cleaning solution...${NC}"
@@ -213,7 +214,7 @@ run_build_pipeline() {
     log_step "Linux publish"
     echo -e "${GREEN}Publishing Linux AppImage...${NC}"
     cd 4-Nine
-    dotnet publish Nine.csproj /p:PublishProfile=linux-x64 --no-restore
+    dotnet publish Nine.csproj /p:PublishProfile=linux-x64
     cd "$SCRIPT_DIR"
 }
 
