@@ -29,7 +29,7 @@
   },
   "linux": {
     "target": "AppImage",
-    "icon": "Assets/icon.png",
+    "icon": "bin/Assets/icon.png",
     "category": "Office",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "desktop": {
