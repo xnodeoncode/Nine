@@ -250,7 +250,7 @@ Open the payment and use **Generate Receipt**, then **View Receipt** or **Downlo
 
 ## Step 8: Record an Inspection (3 minutes)
 
-The **Inspections** page is a routine inspection schedule by property: it shows which properties are scheduled, due soon, overdue or not yet scheduled. When a property is created, a routine inspection is automatically scheduled due within the first 90 days. Completion of an inspections automatically schedules another inspection for 12 months later. In essence, routine inspections are auto-generated and scheduled annually.
+The **Inspections** page is a routine inspection schedule by property: it shows which properties are scheduled, due soon, overdue or not yet scheduled. When a property is created, a routine inspection is automatically scheduled for 30 days after creation. Completing a routine inspection schedules the next one according to the property's configured routine-inspection interval.
 
 1. Click **Inspections** in the left menu.
 2. On the property you want, click the clipboard icon (**Create Inspection**). You can also start from the property's own page.
@@ -290,7 +290,7 @@ You have completed the Quick Start Guide. You have:
 ### Explore more features
 
 - **Properties:** track expenses and mark properties as Under Renovation or Off Market.
-- **Repairs:** record and track repair work and costs per property.
+- **Repairs:** record and track independent repair work and costs per property; each repair also creates or updates its linked calendar event.
 - **Calendar:** see events in a monthly calendar or list view.
 - **Documents:** find lease PDFs, invoices and receipts in one place.
 - **Reports:** Income Statement, Rent Roll, Property Performance and Tax Report.
@@ -310,7 +310,8 @@ You have completed the Quick Start Guide. You have:
 
 - **Enable Late Fees** and **Auto-apply**
 - **Grace Period** (days): the default is 5 days. Check the requirements where your property is and change it if they differ.
-- **Late Fee Percentage** (and maximum fee)
+- **Late Fee Percentage:** enter a percentage such as `5` for 5% or `3.5` for 3.5%; the value is converted and stored as a fractional rate.
+- **Maximum Late Fee:** enter a currency amount with up to two decimal places; the field displays two decimal places.
 
 **Database settings:** open the **Manage Database** page from the **Application Settings** (see "Backups and the database" below).
 

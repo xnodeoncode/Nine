@@ -33,7 +33,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | Release Date | Product | App Version | Database Schema | .NET SDK | ElectronNET | Bootstrap | QuestPDF  | Migration Required   | Breaking Changes         | Status        | Download                                                               |
 | ------------ | ------- | ----------- | --------------- | -------- | ----------- | --------- | --------- | -------------------- | ------------------------ | ------------- | ---------------------------------------------------------------------- |
-| 2026-12-22   | Nine    | **1.3.0**   | v1.3.0          | 11.0.1   | Core 0.7.0  | 5.3.9     | 2026.9.2  | Yes (v1.2.0→1.3.0)   | Removed email/SMS fields | **Current**   | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.3.0)     |
+| Pending      | Nine    | **1.3.0**   | v1.3.0          | 11.0.1   | Core 0.7.0  | 5.3.9     | 2026.9.2  | Yes (v1.2.0→1.3.0)   | Legacy tables/fields removed | **Current** | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.3.0)     |
 | 2026-12-23   | Nine    | 1.2.3       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No                       | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.3)     |
 | 2026-11-26   | Nine    | 1.2.1       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.9     | 2025.12.1 | No                   | No                       | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.1)     |
 | 2026-11-11   | Nine    | 1.2.0       | v1.2.0          | 10.0.1   | Core 0.4.1  | 5.3.3     | 2025.12.1 | Yes (v1.1.0→1.2.0)   | New tables/cols          | Previous      | [Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)     |
@@ -106,6 +106,11 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
   - Upgraded ElectronNET Core from 0.4.1 to 0.7.0, Electron from 30.4.0 to 45.5.0, and electron-builder to 26.11
   - Upgraded QuestPDF from 2025.12.1 to 2026.9.2
   - Removed obsolete email/SMS fields from `Notifications` and `NotificationPreferences`
+  - Removed `IsDeleted`; archive metadata is now the only recoverable removal state
+  - Removed the legacy prospect/application, checklist, lease-offer, investment-pool, and maintenance-request models
+  - Replaced maintenance requests with direct repairs; existing repairs receive linked calendar events
+  - Removed unused SendGrid/Twilio settings entities and provider interfaces
+  - Added schema-aware database preview/import behavior and sample-data filtering
   - Regenerated the EF Core compiled model with EF 11 product-version metadata
   - Database filename: `app_v1.3.0.db`
 
@@ -179,7 +184,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 | From Application Version | To Application Version | Migration Type | Breaking Changes | Database Schema | Notes                                                              |
 | ------------------------ | ---------------------- | -------------- | ---------------- | --------------- | ------------------------------------------------------------------ |
-| v1.2.3                   | v1.3.0                 | Automatic      | No               | v1.3.0          | Microsoft/EF/Electron upgrades; removed obsolete email/SMS columns |
+| v1.2.3                   | v1.3.0                 | Automatic      | No manual steps | v1.3.0          | Framework upgrades; archive/delete cleanup; legacy model removal; repair/calendar migration |
 | v1.2.1                   | v1.2.3                 | None           | No               | v1.2.0          | No schema changes                                                  |
 | v1.2.0                   | v1.2.1                 | None           | No               | v1.2.0          | No schema changes                                                  |
 | v1.1.0                   | v1.2.0                 | Automatic      | No               | v1.2.0          | New tables, new columns, dropped columns and indexes               |
@@ -209,7 +214,7 @@ prerequisites, see the
 
 | Application Version | Database Schema Version | Database Filename | Forward Compatible  | Backward Compatible | Notes                                                             |
 | ------------------- | ----------------------- | ----------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
-| v1.3.0              | v1.3.0                  | app_v1.3.0.db     | Yes (auto-migrated) | No                  | Removed email/SMS columns from notification entities              |
+| v1.3.0              | v1.3.0                  | app_v1.3.0.db     | Yes (auto-migrated) | No                  | Removes obsolete legacy tables/columns; direct Repair model        |
 | v1.2.3              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.1              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.0              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |

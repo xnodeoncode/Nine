@@ -25,9 +25,8 @@ development team. Use the following guides for normal user operations:
 - [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
 
 This guide covers advanced troubleshooting for supported Linux and Windows
-releases. The current command reference documents the implemented Linux
-AppImage utilities; Windows procedures are documented separately below and will
-expand as the PowerShell utilities are completed.
+releases. Linux uses the AppImage utility set; Windows uses the packaged
+PowerShell utility set and the NSIS/portable distributions.
 
 Examples use `<app-version>` in place of the installed release version.
 
@@ -304,9 +303,10 @@ tenant data.
 For Windows:
 
 - Capture console output by launching Nine from `cmd.exe` or PowerShell.
+- Use `nine-tool status`, `nine-tool diagnose`, or `nine-tool install <version>`
+  for installed/portable startup diagnosis and application repair.
 - Use **Add or Remove Programs** for the installer build.
-- Delete the executable for the portable build, then separately review the data
-  under `%APPDATA%\Nine`.
+- Delete the executable for the portable build, or use `nine-tool remove`.
 - Follow the
   [Windows troubleshooting section](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#windows-troubleshooting)
   for SmartScreen, Defender, portable extraction, and data-location guidance.

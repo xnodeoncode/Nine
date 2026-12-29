@@ -432,7 +432,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    Database file: app_<schema-version>.db
    Location: /home/user/.config/Nine/app_<schema-version>.db
    File size: 47.3 MB
-   Schema version: 1.2.0
+   Schema version: 1.3.0
    Connection status: Connected
    Integrity check: PASSED
 
@@ -449,7 +449,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    **Notes:**
    - **Location** is the full path of the active database file (on Linux under
      `${XDG_CONFIG_HOME:-$HOME/.config}/Nine/`, on Windows under `%APPDATA%\Nine\`).
-   - Record counts are for the active organization only and include records that are not deleted and not archived. The `IsActive` flag is not used.
+   - Record counts are for the active organization and include non-archived records. `IsDeleted` is no longer part of the schema, and the entity-specific `IsActive` flag is not used for these health counts.
    - **Last backup** is the newest file in the Backups folder, based on the timestamp in the backup file name (falling back to the file's modified time).
 
 ### Health Indicators
@@ -458,7 +458,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Connection status: Connected** - Database accessible
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Integrity check: PASSED** - No corruption detected
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.2.0** - Matches the application's configured schema version
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.3.0** - Matches the application's configured schema version
 
 **Yellow indicators (warning):**
 
@@ -623,14 +623,14 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 **Causes:**
 
 - Large database file (>500 MB)
-- Many soft-deleted records
+- Many archived records retained in the active database
 - Missing or outdated indexes
 - Insufficient RAM
 
 **Solutions:**
 
 1. **Cleanup old data:**
-   - Permanently delete soft-deleted records (advanced feature)
+   - Review records for confirmed permanent deletion where the business rules permit it
    - Archive old financial records
    - Remove unused documents/photos
 

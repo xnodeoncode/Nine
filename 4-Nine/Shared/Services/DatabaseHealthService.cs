@@ -125,7 +125,7 @@ namespace Nine.Shared.Services
         }
 
         /// <summary>
-        /// Counts records for one organization, excluding soft-deleted and archived rows.
+        /// Counts records for one organization, excluding archived rows.
         /// The entity-specific IsActive flag is intentionally not used.
         /// </summary>
         public static async Task<DatabaseRecordCounts> CountActiveRecordsAsync(ApplicationDbContext db, Guid organizationId)

@@ -46,7 +46,7 @@ can include:
 - Property details and expenses
 - Tenant details, such as names, email addresses, phone numbers, dates of birth, identification numbers and emergency
   contacts
-- Leases, invoices, payments, security deposits, inspections, repairs, checklists, notes and calendar events
+- Leases, invoices, payments, security deposits, inspections, repairs, notes and calendar events
 - Documents you upload or generate, such as lease and receipt PDFs
 - User accounts for the people who sign in to Nine (names, email addresses, and passwords stored as one-way hashes, not as
   readable text)
@@ -103,6 +103,11 @@ Nine runs a small web server on your computer. As with any local service, other
 programs running on the computer can reach it. The Nine window is configured to
 limit requests from the application to the local computer.
 
+Electron/Chromium may attempt DNS or connectivity probes during startup. The
+application remains usable with no network route, and release verification does
+not identify application-data transmission in these probes. The optional
+`nine-tool` online flows are separate, user-initiated network operations.
+
 ### External Links
 
 Links to external websites, such as release notes and documentation, are handed to
@@ -128,7 +133,7 @@ service, you decide where they go and are responsible for protecting them.
 
 ### Retention
 
-Information remains in the database until you archive or delete it. Archived or
+Information remains in the database until you archive or permanently delete it. Archived or
 deleted data may remain in older backups until those backups are removed.
 
 ## Analytics, Crash Reporting, and Logging

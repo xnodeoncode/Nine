@@ -120,7 +120,7 @@ of Nine.
 ## QuestPDF
 
 Nine uses QuestPDF to generate documents, including leases, renewals, invoices,
-payment receipts, inspections, checklists, and financial reports.
+payment receipts, inspections, and financial reports.
 
 QuestPDF is not covered by Nine's MIT License and is distributed under its own
 license terms. Users and organizations are responsible for confirming that their

@@ -85,7 +85,7 @@ start_wait() {
 
 stop_app() {
     local epid
-    epid=$(pgrep -f "^$ROOT/Nine( |\$)" | head -1)
+    epid=$(pgrep -o -f "^$ROOT/(Nine|co\\.nineapp\\.nine)( --no-sandbox)?$")
     [ -n "$epid" ] && kill "$epid" 2>/dev/null
     for _ in $(seq 1 20); do pgrep -f "$ROOT/resources/bin/Nine /electronPort" > /dev/null || break; sleep 0.5; done
     pgrep -f "$ROOT/resources/bin/Nine /electronPort" > /dev/null && { kill "$DOTNET_PID" 2>/dev/null; sleep 2; }
