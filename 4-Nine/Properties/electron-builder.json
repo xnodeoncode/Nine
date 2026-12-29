@@ -8,12 +8,12 @@
   "files": ["**/*"],
   "mac": {
     "target": "dmg",
-    "icon": "bin/Assets/icon.icns",
+    "icon": "Assets/icon.icns",
     "category": "public.app-category.business"
   },
   "win": {
     "target": ["nsis", "portable"],
-    "icon": "bin/Assets/icon.ico",
+    "icon": "Assets/icon.ico",
     "artifactName": "${productName}-${version}-${arch}-Setup.${ext}"
   },
   "nsis": {
@@ -29,7 +29,7 @@
   },
   "linux": {
     "target": "AppImage",
-    "icon": "bin/Assets/icon.png",
+    "icon": "Assets/icon.png",
     "category": "Office",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "desktop": {
