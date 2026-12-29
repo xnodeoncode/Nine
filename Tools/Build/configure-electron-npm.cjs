@@ -18,6 +18,7 @@ if (!fs.existsSync(filePath)) {
 
 if (mode === "package") {
   const packageJson = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  packageJson.desktopName = "co.nineapp.nine.desktop";
   const splashImage = packageJson.splashscreen?.imageFile;
   if (splashImage) {
     const splashCandidates = [

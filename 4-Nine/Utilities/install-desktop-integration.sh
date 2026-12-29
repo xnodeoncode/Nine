@@ -487,7 +487,7 @@ Icon=${ICON_PATH}
 Type=Application
 Categories=Office;Finance;
 Terminal=false
-StartupWMClass=Nine Property Management
+StartupWMClass=co.nineapp.nine
 X-AppImage-Version=${APPIMAGE_VERSION}
 Keywords=property;management;landlord;rental;lease;tenant;invoice;
 EOF

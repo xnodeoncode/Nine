@@ -56,25 +56,19 @@ System.Security.Cryptography.ProtectedData@11.0.1 | MIT
 imurmurhash@0.1.4 | MIT
 natural-compare@1.4.0 | MIT
 lazy-val@1.0.5 | MIT
-@npmcli/agent@3.0.0 | ISC
-app-builder-lib@26.11.1 | MIT
+app-builder-lib@26.18.0 | MIT
 chromium-pickle-js@0.2.0 | MIT
 compare-version@0.1.2 | MIT
 cross-dirname@0.1.0 | MIT
-dmg-builder@26.11.1 | MIT
-eastasianwidth@0.2.0 | MIT
+dmg-builder@26.18.0 | MIT
 err-code@2.0.3 | MIT
 filelist@1.0.6 | Apache-2.0
-imurmurhash@0.1.4 | MIT
 isarray@1.0.0 | MIT
 jake@10.9.4 | Apache-2.0
 keyv@4.5.4 | MIT
 lazy-val@1.0.5 | MIT
 node-api-version@0.2.1 | MIT
 read-binary-file-arch@1.0.6 | MIT
-string-width-cjs@4.2.3 | See package license
-strip-ansi-cjs@6.0.1 | See package license
 temp-file@3.4.0 | MIT
 tmp-promise@3.0.3 | MIT
 truncate-utf8-bytes@1.0.2 | WTFPL
-wrap-ansi-cjs@7.0.0 | See package license

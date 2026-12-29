@@ -35,6 +35,7 @@
     "icon": "bin/Assets/icon.png",
     "category": "Office",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "syncDesktopName": true,
     "desktop": {
       "entry": {
         "Name": "Nine",
@@ -43,7 +44,6 @@
         "Type": "Application",
         "Categories": "Office;Finance;",
         "Terminal": "false",
-        "StartupWMClass": "Nine",
         "Keywords": "property;management;landlord;rental;lease;tenant;invoice;",
         "X-AppImage-Payload-License": "MIT"
       }

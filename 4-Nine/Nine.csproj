@@ -20,7 +20,7 @@
 
   <PropertyGroup Label="ElectronNetCommon">
     <ElectronVersion>45.5.0</ElectronVersion>
-    <ElectronBuilderVersion>26.11</ElectronBuilderVersion>
+    <ElectronBuilderVersion>26.18</ElectronBuilderVersion>
     <ElectronSingleInstance>false</ElectronSingleInstance>
     <ElectronSplashScreen>wwwroot/assets/splash.png</ElectronSplashScreen>
     <ElectronIcon>Assets/icon.png</ElectronIcon>
