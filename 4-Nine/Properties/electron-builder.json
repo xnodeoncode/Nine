@@ -1,7 +1,6 @@
 {
   "appId": "co.nineapp.nine",
   "productName": "Nine",
-  "icon": "Assets/icon.ico",
   "copyright": "Copyright © 2026",
   "buildVersion": "1.3.0",
   "compression": "normal",
