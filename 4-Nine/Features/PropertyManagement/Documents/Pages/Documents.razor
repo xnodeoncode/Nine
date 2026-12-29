@@ -11,6 +11,8 @@
 @inject LeaseService LeaseService
 @inject PropertyService PropertyService
 @inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject ILogger<Documents> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -438,19 +440,29 @@ else
             return;
         }
 
-        string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
-            "localStorage.getItem",
-            "documentListGroupByProperty");
-
-        if (!string.IsNullOrEmpty(savedGroupByProperty))
+        try
         {
-            bool savedValue = savedGroupByProperty == "true";
-            if (savedValue != groupByProperty)
+            string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
+                "localStorage.getItem",
+                "documentListGroupByProperty");
+
+            if (!string.IsNullOrEmpty(savedGroupByProperty))
             {
-                groupByProperty = savedValue;
-                ApplyFilters();
-                StateHasChanged();
+                bool savedValue = savedGroupByProperty == "true";
+                if (savedValue != groupByProperty)
+                {
+                    groupByProperty = savedValue;
+                    ApplyFilters();
+                    StateHasChanged();
+                }
             }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to restore document list grouping preference.");
         }
     }
 
@@ -553,16 +565,12 @@ else
             UpdatePagedDocuments();
         }
 
-        StateHasChanged();
     }
 
     private async Task SaveGroupByAndApplyFilters()
     {
         ApplyFilters();
-        await JSRuntime.InvokeVoidAsync(
-            "localStorage.setItem",
-            "documentListGroupByProperty",
-            groupByProperty ? "true" : "false");
+        await SaveListPreferenceAsync("documentListGroupByProperty", groupByProperty ? "true" : "false");
     }
 
     private void ApplySorting()
@@ -620,10 +628,7 @@ else
         groupByProperty = false;
         PropertyId = null;
         ApplyFilters();
-        await JSRuntime.InvokeVoidAsync(
-            "localStorage.setItem",
-            "documentListGroupByProperty",
-            "false");
+        await SaveListPreferenceAsync("documentListGroupByProperty", "false");
     }
 
     private void TogglePropertyGroup(Guid propertyId)
@@ -640,8 +645,19 @@ else
 
     private async Task ViewDocument(Document doc)
     {
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to view document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to view the document.");
+        }
     }
 
     private async Task DownloadDocument(Document doc)
@@ -650,7 +666,18 @@ else
         var fileData = doc.FileData;
         var mimeType = doc.FileType;
 
-        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to download document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to download the document.");
+        }
     }
 
     private void GoToRelatedRecord(Document doc)
@@ -745,7 +772,8 @@ else
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error archiving document: {ex.Message}");
+            Logger.LogError(ex, "Failed to archive document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to archive the document.");
         }
     }
 
@@ -758,7 +786,23 @@ else
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error unarchiving document: {ex.Message}");
+            Logger.LogError(ex, "Failed to restore document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to restore the document.");
+        }
+    }
+
+    private async Task SaveListPreferenceAsync(string key, string value)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", key, value);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save document list preference {PreferenceKey}", key);
         }
     }
 }

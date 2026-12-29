@@ -38,7 +38,7 @@ public class DocumentNotificationService
             var days180 = now.AddDays(-180);
 
             var organizations = await _dbContext.Organizations
-                .Where(o => !o.IsDeleted)
+                .Where(o => !o.IsArchived)
                 .Select(o => o.Id)
                 .ToListAsync();
 
@@ -50,7 +50,7 @@ public class DocumentNotificationService
                 var adminUsers = await _dbContext.OrganizationUsers
                     .Where(uom => uom.OrganizationId == organizationId &&
                                  uom.Role == "Admin" &&
-                                 !uom.IsDeleted)
+                                 !uom.IsArchived)
                     .ToListAsync();
 
                 if (!adminUsers.Any())
@@ -62,8 +62,8 @@ public class DocumentNotificationService
                 // Check for old lease documents (6+ months old)
                 var oldLeaseDocuments = await _dbContext.Documents
                     .Where(d => d.OrganizationId == organizationId &&
-                              !d.IsDeleted &&
-                              d.LeaseId != null &&
+                              !d.IsArchived &&
+                                                            d.LeaseId != null &&
                               d.CreatedOn < days180 &&
                               d.DocumentType == ApplicationConstants.DocumentTypes.LeaseAgreement)
                     .Include(d => d.Lease)
@@ -99,8 +99,8 @@ public class DocumentNotificationService
                 // Note: Since Insurance/Certificate are not in DocumentTypes, checking description/filename
                 var oldPropertyInsurance = await _dbContext.Documents
                     .Where(d => d.OrganizationId == organizationId &&
-                              !d.IsDeleted &&
-                              d.PropertyId != null &&
+                              !d.IsArchived &&
+                                                            d.PropertyId != null &&
                               d.CreatedOn < days180 &&
                               (d.Description.ToLower().Contains("insurance") ||
                                d.Description.ToLower().Contains("certificate") ||
@@ -138,8 +138,8 @@ public class DocumentNotificationService
                 var days365 = now.AddDays(-365);
                 var oldTenantDocuments = await _dbContext.Documents
                     .Where(d => d.OrganizationId == organizationId &&
-                              !d.IsDeleted &&
-                              d.TenantId != null &&
+                              !d.IsArchived &&
+                                                            d.TenantId != null &&
                               d.CreatedOn < days365)
                     .Include(d => d.Tenant)
                     .Take(5)

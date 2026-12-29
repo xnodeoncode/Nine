@@ -29,7 +29,7 @@ public class ExpensePaymentService : BaseService<ExpensePayment>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var dueExists = await _context.Set<ExpenseDue>()
-            .AnyAsync(d => d.Id == entity.ExpenseDueId && d.OrganizationId == orgId && !d.IsDeleted);
+            .AnyAsync(d => d.Id == entity.ExpenseDueId && d.OrganizationId == orgId && !d.IsArchived);
 
         if (!dueExists)
         {
@@ -74,7 +74,7 @@ public class ExpensePaymentService : BaseService<ExpensePayment>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(p => p.ExpenseDueId == expenseDueId && !p.IsDeleted && p.OrganizationId == orgId)
+            .Where(p => p.ExpenseDueId == expenseDueId && !p.IsArchived && p.OrganizationId == orgId)
             .OrderBy(p => p.PaidOn)
             .ToListAsync();
     }

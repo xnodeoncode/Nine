@@ -1,6 +1,8 @@
 using Nine.Core.Constants;
 using Nine.Core.Entities;
 using Nine.Core.Interfaces.Services;
+using Nine.Core.Interfaces;
+using Nine.Application.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,17 +11,35 @@ namespace Nine.Application.Services;
 
 /// <summary>
 /// Service for managing repairs (work performed on properties WITHOUT workflow/status tracking).
-/// Repairs can be standalone or part of a MaintenanceRequest composition.
+/// Repairs are standalone records of work performed on a property.
 /// </summary>
 public class RepairService : BaseService<Repair>
 {
+    private readonly ICalendarEventService _calendarEventService;
+
     public RepairService(
         ApplicationDbContext context,
         ILogger<RepairService> logger,
         IUserContextService userContext,
-        IOptions<ApplicationSettings> settings)
+        IOptions<ApplicationSettings> settings,
+        ICalendarEventService calendarEventService)
         : base(context, logger, userContext, settings)
     {
+        _calendarEventService = calendarEventService;
+    }
+
+    public override async Task<Repair> CreateAsync(Repair repair)
+    {
+        Repair created = await base.CreateAsync(repair);
+        await _calendarEventService.CreateOrUpdateEventAsync(created);
+        return created;
+    }
+
+    public override async Task<Repair> UpdateAsync(Repair repair)
+    {
+        Repair updated = await base.UpdateAsync(repair);
+        await _calendarEventService.CreateOrUpdateEventAsync(updated);
+        return updated;
     }
 
     /// <summary>
@@ -35,7 +55,7 @@ public class RepairService : BaseService<Repair>
 
         return await _context.Repairs
             .Include(r => r.Property)
-            .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted && r.OrganizationId == organizationId);
+            .FirstOrDefaultAsync(r => r.Id == id && !r.IsArchived && r.OrganizationId == organizationId);
     }
 
     /// <summary>
@@ -47,35 +67,11 @@ public class RepairService : BaseService<Repair>
 
         // Validate PropertyId exists and belongs to active organization
         var propertyExists = await _context.Properties
-            .AnyAsync(p => p.Id == entity.PropertyId && p.OrganizationId == orgId && !p.IsDeleted);
+            .AnyAsync(p => p.Id == entity.PropertyId && p.OrganizationId == orgId && !p.IsArchived);
         
         if (!propertyExists)
         {
             throw new InvalidOperationException("Property not found or does not belong to your organization.");
-        }
-
-        // Validate MaintenanceRequestId if provided
-        if (entity.MaintenanceRequestId.HasValue)
-        {
-            var maintenanceRequest = await _context.MaintenanceRequests
-                .Include(mr => mr.Property)
-                .FirstOrDefaultAsync(mr => mr.Id == entity.MaintenanceRequestId.Value && !mr.IsDeleted);
-
-            if (maintenanceRequest == null)
-            {
-                throw new InvalidOperationException("Maintenance request not found.");
-            }
-
-            if (maintenanceRequest.Property?.OrganizationId != orgId)
-            {
-                throw new InvalidOperationException("Maintenance request does not belong to your organization.");
-            }
-
-            // Ensure repair belongs to same property as maintenance request
-            if (maintenanceRequest.PropertyId != entity.PropertyId)
-            {
-                throw new InvalidOperationException("Repair must belong to the same property as the maintenance request.");
-            }
         }
 
         // Validate LeaseId if provided
@@ -83,7 +79,7 @@ public class RepairService : BaseService<Repair>
         {
             var lease = await _context.Leases
                 .Include(l => l.Property)
-                .FirstOrDefaultAsync(l => l.Id == entity.LeaseId.Value && !l.IsDeleted);
+                .FirstOrDefaultAsync(l => l.Id == entity.LeaseId.Value && !l.IsArchived);
 
             if (lease == null)
             {
@@ -146,7 +142,7 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(r => !r.IsDeleted && !r.IsArchived && r.OrganizationId == orgId)
+            .Where(r => !r.IsArchived && r.OrganizationId == orgId)
             .Include(r => r.Property)
             .OrderByDescending(r => r.CompletedOn ?? r.CreatedOn)
             .ToListAsync();
@@ -160,7 +156,7 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(r => !r.IsDeleted && r.IsArchived && r.OrganizationId == orgId)
+            .Where(r => r.IsArchived && r.OrganizationId == orgId)
             .Include(r => r.Property)
             .OrderByDescending(r => r.CompletedOn ?? r.CreatedOn)
             .ToListAsync();
@@ -174,9 +170,8 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(r => r.PropertyId == propertyId && !r.IsDeleted)
+            .Where(r => r.PropertyId == propertyId && !r.IsArchived)
             .Include(r => r.Property)
-            .Include(r => r.MaintenanceRequest)
             .Include(r => r.Lease)
             .Where(r => r.Property!.OrganizationId == orgId)
             .OrderByDescending(r => r.CompletedOn ?? r.CreatedOn)
@@ -184,32 +179,14 @@ public class RepairService : BaseService<Repair>
     }
 
     /// <summary>
-    /// Gets all repairs that are part of a specific maintenance request.
-    /// </summary>
-    public async Task<List<Repair>> GetRepairsByMaintenanceRequestAsync(Guid maintenanceRequestId)
-    {
-        var orgId = await _userContext.GetActiveOrganizationIdAsync();
-
-        return await _dbSet
-            .Where(r => r.MaintenanceRequestId == maintenanceRequestId && !r.IsDeleted)
-            .Include(r => r.Property)
-            .Include(r => r.MaintenanceRequest)
-            .Include(r => r.Lease)
-            .Where(r => r.Property!.OrganizationId == orgId)
-            .OrderByDescending(r => r.CompletedOn ?? r.CreatedOn)
-            .ToListAsync();
-    }
-
-    /// <summary>
-    /// Gets all standalone repairs (not associated with any maintenance request).
-    /// These are repairs logged directly without workflow.
+    /// Gets all standalone repair records.
     /// </summary>
     public async Task<List<Repair>> GetStandaloneRepairsAsync()
     {
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(r => r.MaintenanceRequestId == null && !r.IsDeleted)
+            .Where(r => !r.IsArchived)
             .Include(r => r.Property)
             .Include(r => r.Lease)
             .Where(r => r.Property!.OrganizationId == orgId)
@@ -228,9 +205,8 @@ public class RepairService : BaseService<Repair>
             .Where(r => r.CompletedOn.HasValue && 
                        r.CompletedOn.Value >= startDate && 
                        r.CompletedOn.Value <= endDate && 
-                       !r.IsDeleted)
+                       !r.IsArchived)
             .Include(r => r.Property)
-            .Include(r => r.MaintenanceRequest)
             .Include(r => r.Lease)
             .Where(r => r.Property!.OrganizationId == orgId)
             .OrderByDescending(r => r.CompletedOn)
@@ -245,9 +221,8 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(r => !r.CompletedOn.HasValue && !r.IsDeleted)
+            .Where(r => !r.CompletedOn.HasValue && !r.IsArchived)
             .Include(r => r.Property)
-            .Include(r => r.MaintenanceRequest)
             .Include(r => r.Lease)
             .Where(r => r.Property!.OrganizationId == orgId)
             .OrderByDescending(r => r.CreatedOn)
@@ -262,7 +237,7 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var query = _dbSet
-            .Where(r => !r.IsDeleted)
+            .Where(r => !r.IsArchived)
             .Include(r => r.Property)
             .Where(r => r.Property!.OrganizationId == orgId);
 
@@ -294,9 +269,8 @@ public class RepairService : BaseService<Repair>
             .Where(r => r.WarrantyApplies && 
                        r.WarrantyExpiresOn.HasValue && 
                        r.WarrantyExpiresOn.Value >= today && 
-                       !r.IsDeleted)
+                       !r.IsArchived)
             .Include(r => r.Property)
-            .Include(r => r.MaintenanceRequest)
             .Include(r => r.Lease)
             .Where(r => r.Property!.OrganizationId == orgId)
             .OrderBy(r => r.WarrantyExpiresOn)
@@ -311,7 +285,7 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var query = _dbSet
-            .Where(r => !r.IsDeleted)
+            .Where(r => !r.IsArchived)
             .Include(r => r.Property)
             .Where(r => r.Property!.OrganizationId == orgId);
 
@@ -339,7 +313,7 @@ public class RepairService : BaseService<Repair>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var query = _dbSet
-            .Where(r => !r.IsDeleted)
+            .Where(r => !r.IsArchived)
             .Include(r => r.Property)
             .Where(r => r.Property!.OrganizationId == orgId);
 
@@ -373,4 +347,82 @@ public class RepairService : BaseService<Repair>
         await UpdateAsync(repair);
         return repair;
     }
+
+    public override async Task<bool> DeleteAsync(Guid id)
+    {
+        Repair? repair = await GetByIdAsync(id);
+        if (repair?.CalendarEventId.HasValue == true)
+        {
+            await _calendarEventService.DeleteEventAsync(repair.CalendarEventId);
+        }
+
+        var documents = await _context.Documents
+            .Where(d => d.RepairId == id)
+            .ToListAsync();
+        _context.Documents.RemoveRange(documents);
+        await _context.SaveChangesAsync();
+        return await base.DeleteAsync(id);
+    }
+
+    public override async Task<bool> ArchiveAsync(Guid id)
+    {
+        Repair? repair = await _context.Repairs
+            .FirstOrDefaultAsync(r => r.Id == id && !r.IsArchived);
+        if (repair == null || !await base.ArchiveAsync(id))
+            return false;
+
+        if (repair.CalendarEventId.HasValue)
+        {
+            CalendarEvent? calendarEvent = await _context.CalendarEvents
+                .FirstOrDefaultAsync(e => e.Id == repair.CalendarEventId.Value);
+            if (calendarEvent != null)
+            {
+                calendarEvent.IsArchived = true;
+                calendarEvent.ArchivedOn = repair.ArchivedOn;
+                calendarEvent.ArchivedBy = repair.ArchivedBy;
+                calendarEvent.LastModifiedOn = repair.LastModifiedOn;
+                calendarEvent.LastModifiedBy = repair.LastModifiedBy;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        return true;
+    }
+
+    public override async Task<bool> RestoreAsync(Guid id)
+    {
+        Repair? repair = await _context.Repairs
+            .FirstOrDefaultAsync(r => r.Id == id && r.IsArchived);
+        if (repair == null || !await base.RestoreAsync(id))
+            return false;
+
+        if (repair.CalendarEventId.HasValue)
+        {
+            CalendarEvent? calendarEvent = await _context.CalendarEvents
+                .FirstOrDefaultAsync(e => e.Id == repair.CalendarEventId.Value);
+            if (calendarEvent != null)
+            {
+                calendarEvent.IsArchived = false;
+                calendarEvent.ArchivedOn = null;
+                calendarEvent.ArchivedBy = null;
+                calendarEvent.LastModifiedOn = repair.LastModifiedOn;
+                calendarEvent.LastModifiedBy = repair.LastModifiedBy;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        return true;
+    }
+
+    public override async Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid id)
+        => new()
+        {
+            EntityName = "Repair",
+            Counts = new Dictionary<string, int>
+            {
+                ["Documents"] = await _context.Documents.CountAsync(d => d.RepairId == id),
+                ["Calendar Events"] = await _context.CalendarEvents.CountAsync(e =>
+                    e.SourceEntityType == nameof(Repair) && e.SourceEntityId == id)
+            }
+        };
 }

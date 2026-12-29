@@ -440,7 +440,7 @@ namespace Nine.Application.Services.Workflows
                                       l.Id != leaseId &&
                                       l.OrganizationId == orgId &&
                                       l.IsActive &&
-                                      !l.IsDeleted);
+                                      !l.IsArchived);
 
                     if (!hasOtherActiveLeases)
                     {
@@ -541,7 +541,7 @@ namespace Nine.Application.Services.Workflows
                                       l.Id != leaseId &&
                                       l.OrganizationId == orgId &&
                                       l.IsActive &&
-                                      !l.IsDeleted);
+                                      !l.IsArchived);
 
                     if (!hasOtherActiveLeases)
                     {
@@ -601,11 +601,10 @@ namespace Nine.Application.Services.Workflows
                     .Where(l => l.OrganizationId == organizationId &&
                                l.IsActive &&
                                l.EndDate < DateTime.Today &&
-                               !l.IsDeleted)
+                               !l.IsArchived)
                     .ToListAsync();
 
                 var count = 0;
-                var addresses = string.Empty;
                 foreach (var lease in expiredLeases)
                 {
                     var oldStatus = lease.Status;
@@ -628,21 +627,29 @@ namespace Nine.Application.Services.Workflows
                         "Lease end date passed without renewal",
                         organizationId: organizationId);
 
-                    addresses += $"- {lease.Property?.Address} (Tenant: {lease.Tenant?.FullName})\n";
-
                     count++;
                 }
 
                 if (count > 0)
                 {
-                    await _notificationService.NotifyAllUsersAsync(
-                        organizationId,
-                        "Expired Lease Notification",
-                        $"{count} lease(s) have been automatically expired as of today.\n\n{addresses}",
-                        NotificationConstants.Types.Info,
-                        NotificationConstants.Categories.Lease,
-                        null,
-                        ApplicationConstants.EntityTypes.Lease);
+                    foreach (var cohort in expiredLeases.GroupBy(lease => lease.IsSampleData))
+                    {
+                        var cohortLeases = cohort.ToList();
+                        string addresses = string.Join(
+                            Environment.NewLine,
+                            cohortLeases.Select(lease =>
+                                $"- {lease.Property?.Address} (Tenant: {lease.Tenant?.FullName})"));
+
+                        await _notificationService.NotifyAllUsersAsync(
+                            organizationId,
+                            "Expired Lease Notification",
+                            $"{cohortLeases.Count} lease(s) have been automatically expired as of today.{Environment.NewLine}{Environment.NewLine}{addresses}",
+                            NotificationConstants.Types.Info,
+                            NotificationConstants.Categories.Lease,
+                            null,
+                            ApplicationConstants.EntityTypes.Lease,
+                            isSampleData: cohort.Key);
+                    }
                 }
 
                 return WorkflowResult<int>.Ok(count, $"{count} lease(s) expired");
@@ -665,7 +672,7 @@ namespace Nine.Application.Services.Workflows
                 .Where(l => l.EndDate.Date == targetDate 
                         && l.IsActive
                         && l.OrganizationId == orgId
-                        && !l.IsDeleted)
+                        && !l.IsArchived)
                 .Include(l => l.Property)
                 .Include(l => l.Tenant)
                 .ToListAsync();
@@ -724,7 +731,7 @@ namespace Nine.Application.Services.Workflows
                 var deposit = await _context.SecurityDeposits
                     .FirstOrDefaultAsync(sd => sd.LeaseId == leaseId && 
                                               sd.OrganizationId == orgId &&
-                                              !sd.IsDeleted);
+                                              !sd.IsArchived);
 
                 if (deposit == null)
                     return WorkflowResult<SecurityDepositSettlement>.Fail("Security deposit record not found");
@@ -776,7 +783,7 @@ namespace Nine.Application.Services.Workflows
                 var deposit = await _context.SecurityDeposits
                     .FirstOrDefaultAsync(sd => sd.LeaseId == leaseId && 
                                               sd.OrganizationId == orgId &&
-                                              !sd.IsDeleted);
+                                              !sd.IsArchived);
 
                 if (deposit == null)
                     return WorkflowResult.Fail("Security deposit record not found");
@@ -822,7 +829,7 @@ namespace Nine.Application.Services.Workflows
             var lease = await _context.Leases
                 .Include(l => l.Tenant)
                 .Include(l => l.Property)
-                .FirstOrDefaultAsync(l => l.Id == leaseId && l.OrganizationId == orgId && !l.IsDeleted);
+                .FirstOrDefaultAsync(l => l.Id == leaseId && l.OrganizationId == orgId && !l.IsArchived);
 
             if (lease == null)
                 return new LeaseWorkflowState
@@ -832,10 +839,10 @@ namespace Nine.Application.Services.Workflows
                 };
 
             var securityDeposit = await _context.SecurityDeposits
-                .FirstOrDefaultAsync(sd => sd.LeaseId == leaseId && sd.OrganizationId == orgId && !sd.IsDeleted);
+                .FirstOrDefaultAsync(sd => sd.LeaseId == leaseId && sd.OrganizationId == orgId && !sd.IsArchived);
 
             var renewals = await _context.Leases
-                .Where(l => l.PreviousLeaseId == leaseId && l.OrganizationId == orgId && !l.IsDeleted)
+                .Where(l => l.PreviousLeaseId == leaseId && l.OrganizationId == orgId && !l.IsArchived)
                 .OrderByDescending(l => l.StartDate)
                 .ToListAsync();
 
@@ -875,7 +882,7 @@ namespace Nine.Application.Services.Workflows
                            l.IsActive &&
                            l.EndDate <= cutoffDate &&
                            l.EndDate >= DateTime.Today &&
-                           !l.IsDeleted)
+                           !l.IsArchived)
                 .OrderBy(l => l.EndDate)
                 .ToListAsync();
         }
@@ -892,7 +899,7 @@ namespace Nine.Application.Services.Workflows
                 .Include(l => l.Property)
                 .Where(l => l.OrganizationId == orgId &&
                            l.Status == ApplicationConstants.LeaseStatuses.NoticeGiven &&
-                           !l.IsDeleted)
+                           !l.IsArchived)
                 .OrderBy(l => l.ExpectedMoveOutDate)
                 .ToListAsync();
         }
@@ -910,7 +917,7 @@ namespace Nine.Application.Services.Workflows
                 .FirstOrDefaultAsync(l =>
                     l.Id == leaseId &&
                     l.OrganizationId == orgId &&
-                    !l.IsDeleted);
+                    !l.IsArchived);
         }
 
         #endregion

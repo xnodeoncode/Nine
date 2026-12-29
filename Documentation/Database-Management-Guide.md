@@ -1,8 +1,8 @@
 # Nine. - Database Management Guide
 
-**Application Version:** 1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16  
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29  
 **Audience:** Administrators and Power Users
 
 **Note:** The `<application-version>` and `<schema-version>` placeholders found in the application file names and database file names should be **replaced with the information for the specific versions that you are working with or with the latest versions referenced above**.
@@ -432,7 +432,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    Database file: app_<schema-version>.db
    Location: /home/user/.config/Nine/app_<schema-version>.db
    File size: 47.3 MB
-   Schema version: 1.2.0
+   Schema version: 1.3.0
    Connection status: Connected
    Integrity check: PASSED
 
@@ -449,7 +449,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
    **Notes:**
    - **Location** is the full path of the active database file (on Linux under
      `${XDG_CONFIG_HOME:-$HOME/.config}/Nine/`, on Windows under `%APPDATA%\Nine\`).
-   - Record counts are for the active organization only and include records that are not deleted and not archived. The `IsActive` flag is not used.
+   - Record counts are for the active organization and include non-archived records. `IsDeleted` is no longer part of the schema, and the entity-specific `IsActive` flag is not used for these health counts.
    - **Last backup** is the newest file in the Backups folder, based on the timestamp in the backup file name (falling back to the file's modified time).
 
 ### Health Indicators
@@ -458,7 +458,7 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Connection status: Connected** - Database accessible
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Integrity check: PASSED** - No corruption detected
-- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.2.0** - Matches the application's configured schema version
+- <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> **Schema version: 1.3.0** - Matches the application's configured schema version
 
 **Yellow indicators (warning):**
 
@@ -623,14 +623,14 @@ You can also run **Auto-Recover from Corruption** from the Backup Actions pane a
 **Causes:**
 
 - Large database file (>500 MB)
-- Many soft-deleted records
+- Many archived records retained in the active database
 - Missing or outdated indexes
 - Insufficient RAM
 
 **Solutions:**
 
 1. **Cleanup old data:**
-   - Permanently delete soft-deleted records (advanced feature)
+   - Review records for confirmed permanent deletion where the business rules permit it
    - Archive old financial records
    - Remove unused documents/photos
 
@@ -737,16 +737,16 @@ schema change.
 
 ```sql
 -- View all properties
-SELECT * FROM Properties WHERE IsDeleted = 0;
+SELECT * FROM Properties WHERE IsArchived = 0;
 
 -- Count active leases
 SELECT COUNT(*) FROM Leases WHERE Status = 'Active';
 
 -- Total rent collected this year
-SELECT SUM(Amount) FROM Payments WHERE PaidOn >= '2026-01-01' AND IsDeleted = 0;
+SELECT SUM(Amount) FROM Payments WHERE PaidOn >= '2026-01-01' AND IsArchived = 0;
 
 -- Find overdue invoices
-SELECT * FROM Invoices WHERE DueOn < date('now') AND Status = 'Pending' AND IsDeleted = 0;
+SELECT * FROM Invoices WHERE DueOn < date('now') AND Status = 'Pending' AND IsArchived = 0;
 ```
 
 **<img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Warning:**
@@ -765,7 +765,7 @@ Export data for analysis or migration:
 -- Export properties to CSV
 .mode csv
 .output properties.csv
-SELECT * FROM Properties WHERE IsDeleted = 0;
+SELECT * FROM Properties WHERE IsArchived = 0;
 .output stdout
 
 -- Export financial summary
@@ -779,7 +779,7 @@ SELECT
 FROM Leases l
 JOIN Properties p ON l.PropertyId = p.Id
 LEFT JOIN Invoices i ON i.LeaseId = l.Id
-WHERE l.IsDeleted = 0
+WHERE l.IsArchived = 0
 GROUP BY l.PropertyId, p.Address;
 .output stdout
 ```
@@ -803,6 +803,26 @@ SQLite databases are **not encrypted** by default. Nine includes database encryp
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> **Store your password safely** - a lost password means unrecoverable data
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Encrypted backups require the password. Use **Export Unencrypted Backup** if you need a portable copy (see Backup Procedures, Method 3)
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Transparent to the application once enabled
+
+#### ASP.NET Data Protection key ring
+
+ASP.NET Core uses a separate Data Protection key ring for authentication
+cookies, antiforgery protection, and Identity tokens. It is not the SQLCipher
+database key and does not encrypt database contents.
+
+Nine stores this key ring with its user data:
+
+- Linux: `~/.config/Nine/DataProtection-Keys/`, or the corresponding
+  `$XDG_CONFIG_HOME/Nine` path
+- Windows: `%APPDATA%\Nine\DataProtection-Keys\`
+- macOS: `~/Library/Application Support/Nine/DataProtection-Keys/`
+
+On Unix-like systems, Nine restricts the directory to the current user. On
+Windows, ASP.NET protects the key-ring contents with the current user's DPAPI
+profile. Keeping this directory across application upgrades preserves existing
+cookies and framework tokens; deleting it signs users out and invalidates those
+protected values. Nine's `--remove-data` removal option deletes the entire user
+data directory, including this key ring.
 
 ##### Enable Encryption
 

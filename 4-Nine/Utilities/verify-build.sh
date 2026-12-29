@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Build Verification
 # Runs the packaged Linux AppImage and checks the behavior that matters after every build:
@@ -23,7 +23,7 @@
 # Notes:
 #   - It STARTS the app against your real data folder (~/.config/Nine). It only reads; do not sign in.
 #   - The AppImage is extracted and run from the extracted folder, because strace cannot trace the
-#     FUSE mount. The contents are the same as the packaged build.
+#     AppImage runtime mount. The contents are the same as the packaged build.
 #   - Needs: strace, ss, curl, python3. Refuses to run while another Nine instance is open.
 #
 
@@ -85,7 +85,7 @@ start_wait() {
 
 stop_app() {
     local epid
-    epid=$(pgrep -f "^$ROOT/Nine( |\$)" | head -1)
+    epid=$(pgrep -o -f "^$ROOT/(Nine|co\\.nineapp\\.nine)( --no-sandbox)?$")
     [ -n "$epid" ] && kill "$epid" 2>/dev/null
     for _ in $(seq 1 20); do pgrep -f "$ROOT/resources/bin/Nine /electronPort" > /dev/null || break; sleep 0.5; done
     pgrep -f "$ROOT/resources/bin/Nine /electronPort" > /dev/null && { kill "$DOTNET_PID" 2>/dev/null; sleep 2; }

@@ -9,7 +9,7 @@
       "type": "dotnet",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/4-Nine/bin/Debug/net10.0/Nine.dll",
+      "program": "${workspaceFolder}/4-Nine/bin/Debug/net11.0/Nine.dll",
       "args": [],
       "cwd": "${workspaceFolder}/4-Nine",
       "stopAtEntry": false,

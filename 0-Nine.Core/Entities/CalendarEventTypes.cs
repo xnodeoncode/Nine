@@ -6,9 +6,8 @@ namespace Nine.Core.Entities
     public static class CalendarEventTypes
     {
         // Event Type Constants
-        public const string Tour = "Tour";
         public const string Inspection = "Inspection";
-        public const string Maintenance = "Maintenance";
+        public const string Repair = "Repair";
         public const string LeaseExpiry = "LeaseExpiry";
         public const string RentDue = "RentDue";
         public const string Custom = "Custom";
@@ -18,9 +17,8 @@ namespace Nine.Core.Entities
         /// </summary>
         public static readonly Dictionary<string, EventTypeConfig> Config = new()
         {
-            [Tour] = new EventTypeConfig("#0dcaf0", "bi-calendar-check", "Property Tour"),
             [Inspection] = new EventTypeConfig("#fd7e14", "bi-clipboard-check", "Property Inspection"),
-            [Maintenance] = new EventTypeConfig("#dc3545", "bi-tools", "Maintenance Request"),
+            [Repair] = new EventTypeConfig("#dc3545", "bi-tools", "Repair"),
             [LeaseExpiry] = new EventTypeConfig("#ffc107", "bi-calendar-x", "Lease Expiry"),
             [RentDue] = new EventTypeConfig("#198754", "bi-cash-coin", "Rent Due"),
             [Custom] = new EventTypeConfig("#6c757d", "bi-calendar-event", "Custom Event")

@@ -6,7 +6,7 @@ namespace Nine.Core.Entities
 {
     /// <summary>
     /// Security deposit tracking for each lease with complete lifecycle management.
-    /// Tracks deposit collection, investment pool participation, and refund disposition.
+    /// Tracks deposit collection and refund disposition.
     /// </summary>
     public class SecurityDeposit : BaseModel
     {
@@ -37,24 +37,6 @@ namespace Nine.Core.Entities
         [StringLength(50)]
         public string Status { get; set; } = "Held"; // Held, Released, Refunded, Forfeited, PartiallyRefunded
 
-        /// <summary>
-        /// Tracks whether this deposit is included in the investment pool for dividend calculation.
-        /// Set to true when lease becomes active and deposit is added to pool.
-        /// </summary>
-        public bool InInvestmentPool { get; set; } = false;
-
-        /// <summary>
-        /// Date when deposit was added to investment pool (typically lease start date).
-        /// Used for pro-rating dividend calculations for mid-year move-ins.
-        /// </summary>
-        public DateTime? PoolEntryDate { get; set; }
-
-        /// <summary>
-        /// Date when deposit was removed from investment pool (typically lease end date).
-        /// Used to stop dividend accrual.
-        /// </summary>
-        public DateTime? PoolExitDate { get; set; }
-
         // Refund Tracking
         public DateTime? RefundProcessedDate { get; set; }
 
@@ -83,12 +65,9 @@ namespace Nine.Core.Entities
         [ForeignKey("TenantId")]
         public virtual Tenant Tenant { get; set; } = null!;
 
-        public virtual ICollection<SecurityDepositDividend> Dividends { get; set; } = new List<SecurityDepositDividend>();
-
         // Computed properties
         public bool IsRefunded => Status == "Refunded" || Status == "PartiallyRefunded";
-        public bool IsActive => Status == "Held" && InInvestmentPool;
-        public decimal TotalDividendsEarned => Dividends.Sum(d => d.DividendAmount);
-        public decimal NetRefundDue => Amount + TotalDividendsEarned - (DeductionsAmount ?? 0);
+        public bool IsActive => Status == "Held";
+        public decimal NetRefundDue => Amount - (DeductionsAmount ?? 0);
     }
 }

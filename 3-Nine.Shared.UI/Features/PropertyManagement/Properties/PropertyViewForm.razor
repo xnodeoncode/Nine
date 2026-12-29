@@ -1,13 +1,13 @@
 @using Nine.Core.Constants
 @using Nine.Core.Entities
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @inject PropertyService PropertyService
 @inject LeaseService LeaseService
-@inject MaintenanceService MaintenanceService
 @inject InspectionService InspectionService
 @inject Application.Services.DocumentService DocumentService
-@inject ChecklistService ChecklistService
 @inject NavigationManager NavigationManager
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 @namespace Nine.Shared.UI.Features.PropertyManagement.Properties
 
@@ -118,76 +118,6 @@ else
                     </div>
                 </div>
             </div>
-
-            <!-- Maintenance Requests Section -->
-            @if(ShowMaintenanceRequests)
-            {
-                <div class="card mt-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Maintenance Requests</h5>
-                        <button class="btn btn-sm btn-primary" @onclick="CreateMaintenanceRequest">
-                            <i class="bi bi-plus-circle"></i> New Request
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        @if (maintenanceRequests.Any())
-                        {
-                            <div class="list-group">
-                                @foreach (var request in maintenanceRequests.OrderByDescending(r => r.RequestedOn).Take(5))
-                                {
-                                    <div class="list-group-item">
-                                        <div class="d-flex justify-content-between align-items-start">
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex align-items-center mb-1">
-                                                    <strong class="me-2">@request.Title</strong>
-                                                    <span class="badge @request.PriorityBadgeClass me-1">@request.Priority</span>
-                                                    <span class="badge @request.StatusBadgeClass">@request.Status</span>
-                                                    @if (request.IsOverdue)
-                                                    {
-                                                        <i class="bi bi-exclamation-triangle-fill text-danger ms-2" title="Overdue"></i>
-                                                    }
-                                                </div>
-                                                <small class="text-muted d-block mb-1">@request.RequestType</small>
-                                                <small class="text-muted">
-                                                    Requested: @request.RequestedOn.ToString("MMM dd, yyyy")
-                                                    @if (request.ScheduledOn.HasValue)
-                                                    {
-                                                        <span> | Scheduled: @request.ScheduledOn.Value.ToString("MMM dd, yyyy")</span>
-                                                    }
-                                                </small>
-                                            </div>
-                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewMaintenanceRequest(request.Id)">
-                                                <i class="bi bi-eye"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                            @if (maintenanceRequests.Count > 5)
-                            {
-                                <div class="mt-2">
-                                    <small class="text-muted">Showing 5 of @maintenanceRequests.Count requests</small>
-                                </div>
-                            }
-                            <div class="mt-2">
-                                <button class="btn btn-sm btn-outline-secondary w-100" @onclick="ViewAllMaintenanceRequests">
-                                    <i class="bi bi-list-ul"></i> View All Repairs
-                                </button>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="text-center text-muted py-3">
-                                <i class="bi bi-tools" style="font-size: 2rem;"></i>
-                                <p class="mb-0 mt-2">No repair requests for this property</p>
-                                <button class="btn btn-sm btn-primary mt-2" @onclick="CreateMaintenanceRequest">
-                                    <i class="bi bi-plus-circle"></i> Create First Request
-                                </button>
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
 
             <!-- Documents Section -->
             @if (ShowDocuments && propertyDocuments.Any())
@@ -374,76 +304,6 @@ else
                 </div>
             }
 
-            <!-- Completed Checklists Section -->
-            @if(ShowCheckLists)
-            {
-                <div class="card mt-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Completed Checklists</h5>
-                        <button class="btn btn-sm btn-primary" @onclick="CreateChecklist">
-                            <i class="bi bi-plus-circle"></i> New Checklist
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        @if (propertyChecklists.Any())
-                        {
-                            <div class="list-group">
-                                @foreach (var checklist in propertyChecklists.OrderByDescending(c => c.CompletedOn ?? c.CreatedOn).Take(5))
-                                {
-                                    <div class="list-group-item">
-                                        <div class="d-flex justify-content-between align-items-start">
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex align-items-center mb-1">
-                                                    <strong class="me-2">@checklist.Name</strong>
-                                                    <span class="badge @GetChecklistStatusBadge(checklist.Status)">@checklist.Status</span>
-                                                </div>
-                                                <small class="text-muted d-block mb-1">@checklist.ChecklistType</small>
-                                                <small class="text-muted">
-                                                    @if (checklist.CompletedOn.HasValue)
-                                                    {
-                                                        <span>Completed: @checklist.CompletedOn.Value.ToString("MMM dd, yyyy")</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span>Created: @checklist.CreatedOn.ToString("MMM dd, yyyy")</span>
-                                                    }
-                                                </small>
-                                            </div>
-                                            <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" @onclick="() => ViewChecklist(checklist.Id)">
-                                                    <i class="bi bi-eye"></i>
-                                                </button>
-                                                @if (checklist.Status != ApplicationConstants.ChecklistStatuses.Completed)
-                                                {
-                                                    <button class="btn btn-outline-success" @onclick="() => CompleteChecklist(checklist.Id)">
-                                                        <i class="bi bi-check-circle"></i>
-                                                    </button>
-                                                }
-                                            </div>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                            @if (propertyChecklists.Count > 5)
-                            {
-                                <div class="mt-2">
-                                    <small class="text-muted">Showing 5 of @propertyChecklists.Count checklists</small>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <div class="text-center text-muted py-3">
-                                <i class="bi bi-list-check" style="font-size: 2rem;"></i>
-                                <p class="mb-0 mt-2">No checklists for this property</p>
-                                <button class="btn btn-sm btn-primary mt-2" @onclick="CreateChecklist">
-                                    <i class="bi bi-plus-circle"></i> Create First Checklist
-                                </button>
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
         </div>
     </div>
 }
@@ -453,13 +313,7 @@ else
     public Guid PropertyId { get; set; }
 
     [Parameter]
-    public bool ShowCheckLists { get; set; } = true;
-
-    [Parameter]
     public bool ShowDocuments { get; set; } = true;
-
-    [Parameter]
-    public bool ShowMaintenanceRequests { get; set; } = true;
 
     [Parameter]
     public bool ShowInspections { get; set; } = true;
@@ -467,9 +321,7 @@ else
     private Guid LeaseId { get; set; }
     private List<Lease> activeLeases = new();
     private List<Document> propertyDocuments = new();
-    private List<MaintenanceRequest> maintenanceRequests = new();
     private List<Inspection> propertyInspections = new();
-    private List<Checklist> propertyChecklists = new();
     private bool isAuthorized = true;
     private Property? property;
 
@@ -507,16 +359,9 @@ else
         }
         
         propertyDocuments = await DocumentService.GetDocumentsByPropertyIdAsync(PropertyId);
-        propertyDocuments = propertyDocuments.Where(d => !d.IsDeleted).ToList();
+        propertyDocuments = propertyDocuments.Where(d => !d.IsArchived).ToList();
         
-        maintenanceRequests = await MaintenanceService.GetMaintenanceRequestsByPropertyAsync(PropertyId);
         propertyInspections = await InspectionService.GetByPropertyIdAsync(PropertyId);
-        
-        var allChecklists = await ChecklistService.GetChecklistsAsync(includeArchived: false);
-        propertyChecklists = allChecklists
-            .Where(c => c.PropertyId == PropertyId)
-            .OrderByDescending(c => c.CompletedOn ?? c.CreatedOn)
-            .ToList();
     }
 
     private void EditProperty() => NavigationManager.NavigateTo($"/propertymanagement/properties/{PropertyId}/edit");
@@ -524,23 +369,31 @@ else
     private void ViewLease() => NavigationManager.NavigateTo($"/propertymanagement/leases/{LeaseId}");
     private void ViewDocuments() => NavigationManager.NavigateTo($"/propertymanagement/documents/?PropertyId={PropertyId}");
     private void CreateInspection() => NavigationManager.NavigateTo($"/propertymanagement/inspections/create/{PropertyId}");
-    private void CreateMaintenanceRequest() => NavigationManager.NavigateTo($"/propertymanagement/maintenance/create?PropertyId={PropertyId}");
-    private void ViewMaintenanceRequest(Guid requestId) => NavigationManager.NavigateTo($"/propertymanagement/maintenance/{requestId}");
-    private void ViewAllMaintenanceRequests() => NavigationManager.NavigateTo($"/propertymanagement/maintenance?propertyId={PropertyId}");
     private void BackToList() => NavigationManager.NavigateTo("/propertymanagement/properties");
-    private void CreateChecklist() => NavigationManager.NavigateTo("/propertymanagement/checklists");
-    private void ViewChecklist(Guid checklistId) => NavigationManager.NavigateTo($"/propertymanagement/checklists/{checklistId}");
-    private void CompleteChecklist(Guid checklistId) => NavigationManager.NavigateTo($"/propertymanagement/checklists/complete/{checklistId}");
 
     private async Task ViewDocument(Document doc)
     {
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSException ex)
+        {
+            ToastService.ShowError($"Unable to open document: {ex.Message}");
+        }
     }
 
     private async Task DownloadDocument(Document doc)
     {
-        await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        }
+        catch (JSException ex)
+        {
+            ToastService.ShowError($"Unable to download document: {ex.Message}");
+        }
     }
 
     private string GetFileIcon(string extension) => extension.ToLower() switch
@@ -571,11 +424,4 @@ else
         _ => "bg-secondary"
     };
 
-    private string GetChecklistStatusBadge(string status) => status switch
-    {
-        "Completed" => "bg-success",
-        "In Progress" => "bg-warning",
-        "Draft" => "bg-secondary",
-        _ => "bg-secondary"
-    };
 }

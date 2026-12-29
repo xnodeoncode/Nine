@@ -230,20 +230,6 @@
                                      OnSuccess="@(message => ToastService.ShowSuccess(message))"
                                      OnError="@(message => ToastService.ShowError(message))" />
 
-                <!-- Related Maintenance Request -->
-                @if (repair.MaintenanceRequestId.HasValue)
-                {
-                    <div class="card mb-3 border-primary">
-                        <div class="card-body">
-                            <h6 class="card-title">
-                                <i class="bi bi-link-45deg me-2"></i>Part of Maintenance Request
-                            </h6>
-                            <p class="card-text small mb-0">
-                                This repair is associated with a maintenance request workflow.
-                            </p>
-                        </div>
-                    </div>
-                }
             </div>
 
             <div class="col-lg-4">

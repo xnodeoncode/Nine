@@ -1,8 +1,8 @@
 # Nine. - Privacy Statement
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-19
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 ## Contents
 
@@ -46,7 +46,7 @@ can include:
 - Property details and expenses
 - Tenant details, such as names, email addresses, phone numbers, dates of birth, identification numbers and emergency
   contacts
-- Leases, invoices, payments, security deposits, inspections, repairs, checklists, notes and calendar events
+- Leases, invoices, payments, security deposits, inspections, repairs, notes and calendar events
 - Documents you upload or generate, such as lease and receipt PDFs
 - User accounts for the people who sign in to Nine (names, email addresses, and passwords stored as one-way hashes, not as
   readable text)
@@ -84,17 +84,6 @@ be recovered. Keep the password in a safe place. If encryption is not enabled, t
 database is protected only by the computer's file permissions and operating-system
 security.
 
-## Optional External Integrations
-
-### Email and SMS
-
-Email and SMS provider libraries are present in the current release, but no
-current user workflow sends data through them. Nine does not currently send email
-or text messages through the application.
-
-If a future release enables an external integration, this statement will identify
-the data sent, the purpose of the connection, and the third-party provider involved.
-
 ## Network Behavior and External Links
 
 ### User-Initiated Online Installation
@@ -113,6 +102,11 @@ privacy practices.
 Nine runs a small web server on your computer. As with any local service, other
 programs running on the computer can reach it. The Nine window is configured to
 limit requests from the application to the local computer.
+
+Electron/Chromium may attempt DNS or connectivity probes during startup. The
+application remains usable with no network route, and release verification does
+not identify application-data transmission in these probes. The optional
+`nine-tool` online flows are separate, user-initiated network operations.
 
 ### External Links
 
@@ -139,7 +133,7 @@ service, you decide where they go and are responsible for protecting them.
 
 ### Retention
 
-Information remains in the database until you archive or delete it. Archived or
+Information remains in the database until you archive or permanently delete it. Archived or
 deleted data may remain in older backups until those backups are removed.
 
 ## Analytics, Crash Reporting, and Logging
@@ -156,11 +150,16 @@ deleted data may remain in older backups until those backups are removed.
   Examples include installation manifests, release-validation logs, terminal
   startup output, and logs created by the optional diagnosis/verification tools.
 - Installation manifests record timestamps, Nine version paths, utility and
-  command status, FUSE2/AppArmor actions, and warning/error counts. They are
-  stored as `~/Applications/Nine/install-<timestamp>.manifest`.
+  command status, AppImage runtime/FUSE helper/AppArmor actions, and
+  warning/error counts. They are stored as
+  `~/Applications/Nine/install-<timestamp>.manifest`.
 - Validation reports are stored as
   `~/Downloads/nine-<version>-validation.log` and contain release, checksum,
   file, syntax, and system-readiness results.
+- ASP.NET Core Data Protection key-ring files are stored below Nine's user-data
+  directory in `DataProtection-Keys/`. They protect framework authentication,
+  antiforgery, and Identity values; they do not contain tenant data or the
+  SQLCipher database password.
 - The startup diagnosis tool may write temporary output to
   `/tmp/nine-startup.log`. Verification-tool logs are temporary unless the
   user requests that they be retained.

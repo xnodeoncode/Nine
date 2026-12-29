@@ -22,7 +22,7 @@ public class CalendarSettingsService
         await EnsureDefaultsAsync(organizationId);
 
         return await _context.CalendarSettings
-            .Where(s => s.OrganizationId == organizationId && !s.IsDeleted)
+            .Where(s => s.OrganizationId == organizationId && !s.IsArchived)
             .OrderBy(s => s.DisplayOrder)
             .ThenBy(s => s.EntityType)
             .ToListAsync();
@@ -33,7 +33,7 @@ public class CalendarSettingsService
         var setting = await _context.CalendarSettings
             .FirstOrDefaultAsync(s => s.OrganizationId == organizationId 
                                    && s.EntityType == entityType 
-                                   && !s.IsDeleted);
+                                   && !s.IsArchived);
 
         if (setting == null)
         {
@@ -63,7 +63,7 @@ public class CalendarSettingsService
         var setting = await _context.CalendarSettings
             .FirstOrDefaultAsync(s => s.OrganizationId == organizationId 
                                    && s.EntityType == entityType 
-                                   && !s.IsDeleted);
+                                   && !s.IsArchived);
 
         // Default to true if no setting exists
         return setting?.AutoCreateEvents ?? true;
@@ -74,7 +74,7 @@ public class CalendarSettingsService
         var userId = await _userContext.GetUserIdAsync();
         var entityTypes = SchedulableEntityRegistry.GetEntityTypeNames();
         var existingSettings = await _context.CalendarSettings
-            .Where(s => s.OrganizationId == organizationId && !s.IsDeleted)
+            .Where(s => s.OrganizationId == organizationId && !s.IsArchived)
             .Select(s => s.EntityType)
             .ToListAsync();
 

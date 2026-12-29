@@ -1,11 +1,24 @@
 @using Nine.Core.Entities
 @using Nine.Application.Services
 @using Microsoft.AspNetCore.Components.Authorization
+@using Nine.Shared.UI.Services
+@using Nine.Shared.UI.Components.Common
+
+@inject ToastService ToastService
 @inject NavigationManager NavigationManager
 @inject InvoiceService InvoiceService
 @inject DocumentService DocumentService
 @inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
+
+@if (document != null)
+{
+    <PdfViewerModal IsVisible="@showPdfViewer"
+                    Title="Invoice PDF"
+                    FileName="@document.FileName"
+                    FileData="@document.FileData"
+                    OnClose="ClosePdfViewer" />
+}
 
 @if (invoice == null)
 {
@@ -325,6 +338,7 @@ else
     private Invoice? invoice;
     private bool isGenerating = false;
     private Document? document = null;
+    private bool showPdfViewer;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
@@ -383,13 +397,15 @@ else
         }
     }
 
-    private async Task ViewDocument()
+    private void ViewDocument()
     {
         if (document != null)
-        {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
-        }
+            showPdfViewer = true;
+    }
+
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
     }
 
     private async Task DownloadDocument()
@@ -400,14 +416,21 @@ else
             var fileData = document.FileData;
             var mimeType = document.FileType;
 
-            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+            }
+            catch (JSException)
+            {
+                ToastService.ShowError("Failed to download document.");
+            }
         }
     }
 
     private async Task GenerateInvoicePdf()
     {
         isGenerating = true;
-        StateHasChanged();
+        await Task.Yield(); // Allow UI to update before starting PDF generation
 
         try
         {
@@ -428,7 +451,7 @@ else
                 LeaseId = invoice.LeaseId,
                 PropertyId = invoice.Lease?.PropertyId,
                 TenantId = invoice.Lease?.TenantId,
-                IsDeleted = false
+                IsArchived = false
             };
 
             // Save to database
@@ -441,18 +464,16 @@ else
 
             // Reload invoice and document
             await LoadInvoice();
-            StateHasChanged();
 
-            await JSRuntime.InvokeVoidAsync("alert", "Invoice PDF generated successfully!");
+            ToastService.ShowSuccess("Invoice PDF generated successfully!");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error generating invoice PDF: {ex.Message}");
+            ToastService.ShowError($"Error generating invoice PDF: {ex.Message}");
         }
         finally
         {
             isGenerating = false;
-            StateHasChanged();
         }
     }
 }

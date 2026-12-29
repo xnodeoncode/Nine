@@ -39,21 +39,6 @@ public class Notification : BaseModel
 
     // Delivery channels
     public bool SendInApp { get; set; } = true;
-    public bool SendEmail { get; set; }
-    public bool SendSMS { get; set; }
-
-    // Delivery status
-    public bool EmailSent { get; set; }
-    public DateTime? EmailSentOn { get; set; }
-
-    public bool SMSSent { get; set; }
-    public DateTime? SMSSentOn { get; set; }
-
-    [StringLength(500)]
-    public string? EmailError { get; set; }
-
-    [StringLength(500)]
-    public string? SMSError { get; set; }
 
     // Navigation
     [ForeignKey(nameof(OrganizationId))]

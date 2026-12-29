@@ -10,8 +10,7 @@ namespace Nine.Application.Services.PdfGenerators
     {
         public byte[] GenerateRenewalOfferLetter(Lease lease, Property property, Tenant tenant)
         {
-             // Configure QuestPDF license
-            QuestPDF.Settings.License = LicenseType.Community;
+            PdfFontInitializer.EnsureInitialized();
             
             var document = PdfDocument.Create(container =>
             {
@@ -20,7 +19,7 @@ namespace Nine.Application.Services.PdfGenerators
                     page.Size(PageSizes.Letter);
                     page.Margin(50);
                     page.PageColor(Colors.White);
-                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily("Arial"));
+                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily(PdfFontInitializer.DefaultFontFamily));
 
                     page.Header()
                         .Height(100)

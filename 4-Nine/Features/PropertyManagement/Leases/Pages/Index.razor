@@ -11,6 +11,7 @@
 @inject TenantService TenantService
 @inject PropertyService PropertyService
 @inject IJSRuntime JSRuntime
+@inject ILogger<Index> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -38,10 +39,6 @@
         }
     </div>
     <div class="btn-group">
-        @* Hidden features available in Professional *@
-        @* <button class="btn btn-outline-info" @onclick="ViewLeaseOffers">
-            <i class="bi bi-file-earmark-check"></i> View Lease Offers
-        </button>*@
         <button class="btn btn-primary" @onclick="CreateLease">
             <i class="bi bi-plus-lg"></i> New Lease
         </button>
@@ -259,20 +256,30 @@ else
             return;
         }
 
-        string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
-            "localStorage.getItem",
-            "leaseListGroupByProperty");
-
-        if (savedGroupByProperty == "true" && !groupByProperty)
+        try
         {
-            groupByProperty = true;
-            FilterLeases();
-            StateHasChanged();
+            string savedGroupByProperty = await JSRuntime.InvokeAsync<string>(
+                "localStorage.getItem",
+                "leaseListGroupByProperty");
+
+            if (savedGroupByProperty == "true" && !groupByProperty)
+            {
+                groupByProperty = true;
+                FilterLeases();
+                StateHasChanged();
+            }
+
+            if (LeaseId.HasValue)
+            {
+                await JSRuntime.InvokeVoidAsync("scrollToElement", $"lease-{LeaseId.Value}");
+            }
         }
-
-        if (LeaseId.HasValue)
+        catch (JSDisconnectedException)
         {
-            await JSRuntime.InvokeVoidAsync("scrollToElement", $"lease-{LeaseId.Value}");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to restore lease list preferences or scroll to LeaseId={LeaseId}", LeaseId);
         }
     }
 
@@ -283,7 +290,6 @@ else
         LoadFilterOptions();
         FilterLeases();
         CalculateMetrics();
-        StateHasChanged();
     }
 
     private async Task LoadFilterEntities()
@@ -413,10 +419,20 @@ else
     {
         groupByProperty = value;
         FilterLeases();
-        await JSRuntime.InvokeVoidAsync(
-            "localStorage.setItem",
-            "leaseListGroupByProperty",
-            groupByProperty ? "true" : "false");
+        try
+        {
+            await JSRuntime.InvokeVoidAsync(
+                "localStorage.setItem",
+                "leaseListGroupByProperty",
+                groupByProperty ? "true" : "false");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save lease list grouping preference.");
+        }
     }
 
     private async Task HandleShowArchivedChanged(bool value)

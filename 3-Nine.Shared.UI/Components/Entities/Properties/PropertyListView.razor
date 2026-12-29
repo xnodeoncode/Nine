@@ -31,12 +31,10 @@
 {
     <PropertyMetricsCard 
         ShowAvailableProperties="true" 
-        ShowLeasePendingProperties="false" 
         ShowOccupiedProperties="true" 
         ShowTotalMonthlyRent="true"
         TotalPropertiesCount="@TotalCount"
         AvailableCount="@AvailableCount"
-        PendingCount="@PendingCount"
         OccupiedCount="@OccupiedCount"
         TotalMonthlyRent="@TotalMonthlyRent" />
 }
@@ -254,12 +252,6 @@ else
     public int AvailableCount { get; set; }
     
     /// <summary>
-    /// Pending properties count (for metrics)
-    /// </summary>
-    [Parameter]
-    public int PendingCount { get; set; }
-    
-    /// <summary>
     /// Occupied properties count (for metrics)
     /// </summary>
     [Parameter]
@@ -377,8 +369,6 @@ else
         return status switch
         {
             var s when s == ApplicationConstants.PropertyStatuses.Available => "bg-success",
-            var s when s == ApplicationConstants.PropertyStatuses.ApplicationPending => "bg-info",
-            var s when s == ApplicationConstants.PropertyStatuses.LeasePending => "bg-warning",
             var s when s == ApplicationConstants.PropertyStatuses.Occupied => "bg-danger",
             var s when s == ApplicationConstants.PropertyStatuses.UnderRenovation => "bg-secondary",
             var s when s == ApplicationConstants.PropertyStatuses.OffMarket => "bg-dark",
@@ -390,8 +380,6 @@ else
     {
         return status switch
         {
-            var s when s == ApplicationConstants.PropertyStatuses.ApplicationPending => "Application Pending",
-            var s when s == ApplicationConstants.PropertyStatuses.LeasePending => "Lease Pending",
             var s when s == ApplicationConstants.PropertyStatuses.UnderRenovation => "Under Renovation",
             var s when s == ApplicationConstants.PropertyStatuses.OffMarket => "Off Market",
             _ => status

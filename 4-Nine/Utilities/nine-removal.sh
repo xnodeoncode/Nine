@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Removal Script
 # Undoes install-desktop-integration.sh and, only when asked, also removes Nine's data
@@ -17,7 +17,8 @@
 # Options:
 #   --all               Remove everything: the launcher entry, icon, AppImages, ALL data and the
 #                       database encryption key. Same as --remove-data --remove-keychain.
-#   --remove-data       Also delete Nine's data folder (databases, backups, settings) for ALL versions.
+#   --remove-data       Also delete Nine's data folder (databases, backups, settings,
+#                       and ASP.NET Data Protection keys) for ALL versions.
 #                       Default location: ~/.config/Nine (or $XDG_CONFIG_HOME/Nine).
 #   --remove-keychain   Also delete the stored database encryption key. It is shared by every
 #                       version of Nine on this account.
@@ -167,6 +168,8 @@ manifest_value() {
 
 MANIFEST_FUSE2_INSTALLED="$(manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || true)"
 MANIFEST_FUSE2_PACKAGE="$(manifest_value FUSE2_PACKAGE 2>/dev/null || true)"
+MANIFEST_FUSE3_INSTALLED="$(manifest_value FUSE3_INSTALLED_BY_NINE 2>/dev/null || true)"
+MANIFEST_FUSE3_PACKAGE="$(manifest_value FUSE3_PACKAGE 2>/dev/null || true)"
 MANIFEST_APPARMOR_INSTALLED="$(manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || true)"
 MANIFEST_APPARMOR_PROFILE="$(manifest_value APPARMOR_PROFILE_PATH 2>/dev/null || true)"
 MANIFEST_USER_BIN_DIR="$(manifest_value USER_BIN_DIR 2>/dev/null || true)"
@@ -258,7 +261,7 @@ confirm "Continue?" || { echo "Cancelled."; exit 0; }
 # ---- Extra confirmation for irreversible removals ----
 if [ $REMOVE_DATA -eq 1 ]; then
     echo ""
-    echo -e "${RED}This permanently deletes every Nine database and backup stored here:${NC}"
+    echo -e "${RED}This permanently deletes every Nine database, backup, and ASP.NET Data Protection key stored here:${NC}"
     echo "  $DATA_DIR"
     if [ -d "$DATA_DIR" ]; then
         for db in "$DATA_DIR"/app_v*.db; do
@@ -361,6 +364,10 @@ echo -e "${GREEN}Done.${NC}"
 if [ "$MANIFEST_FUSE2_INSTALLED" = "true" ]; then
     echo -e "${YELLOW}FUSE2 compatibility was installed during Nine setup.${NC}"
     echo "Package ${MANIFEST_FUSE2_PACKAGE:-unknown} was left installed because it may be used by other AppImages or applications."
+fi
+if [ "$MANIFEST_FUSE3_INSTALLED" = "true" ]; then
+    echo -e "${YELLOW}The FUSE3 mount helper package was installed during Nine setup.${NC}"
+    echo "Package ${MANIFEST_FUSE3_PACKAGE:-unknown} was left installed because it may be used by other AppImages or applications."
 fi
 if [ "$COMMAND_FILES_REMOVED" -eq 1 ]; then
     echo "Removed the registered nine-tool commands from ${MANIFEST_USER_BIN_DIR}."

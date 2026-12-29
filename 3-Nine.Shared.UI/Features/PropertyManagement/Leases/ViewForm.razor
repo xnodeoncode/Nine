@@ -4,6 +4,7 @@
 @using Nine.Application.Services.Workflows
 @using Nine.Application.Services.PdfGenerators
 @using Nine.Shared.UI.Components.Entities.Leases
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.ComponentModel.DataAnnotations
 @inject NavigationManager Navigation
@@ -13,6 +14,8 @@
 @inject LeaseWorkflowService LeaseWorkflowService
 @inject LeaseRenewalPdfGenerator RenewalPdfGenerator
 @inject OrganizationService OrganizationService
+@inject ToastService ToastService
+@inject ILogger<ViewForm> Logger
 @inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
 
@@ -795,12 +798,12 @@ else
             
             showRenewalModal = false;
             await LoadLease();
-            StateHasChanged();
+            ToastService.ShowSuccess("Renewal offer sent successfully.");
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to send renewal offer for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to send renewal offer: {ex.Message}");
         }
     }
 
@@ -811,7 +814,7 @@ else
         try
         {
             isGeneratingPdf = true;
-            StateHasChanged();
+            await Task.Yield();
 
             // Ensure proposed rent is set
             if (!lease.ProposedRenewalRent.HasValue)
@@ -841,17 +844,16 @@ else
 
             await DocumentService.CreateAsync(document);
             
-            // PDF generated successfully
+            ToastService.ShowSuccess("Renewal offer PDF generated successfully.");
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to generate renewal PDF for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to generate renewal PDF: {ex.Message}");
         }
         finally
         {
             isGeneratingPdf = false;
-            StateHasChanged();
         }
     }
 
@@ -876,19 +878,17 @@ else
             if (result.Success && result.Data != null)
             {
                 await LoadLease();
-                StateHasChanged();
-
-                // Renewal accepted successfully
+                ToastService.ShowSuccess("Renewal accepted successfully.");
             }
             else
             {
-                // Validation errors: Could be displayed in UI
+                ToastService.ShowWarning(result.Message ?? "Renewal could not be accepted.");
             }
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to accept renewal for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to accept renewal: {ex.Message}");
         }
     }
 
@@ -902,14 +902,12 @@ else
             lease.RenewalResponseOn = DateTime.UtcNow;
             await LeaseService.UpdateAsync(lease);
             await LoadLease();
-            StateHasChanged();
-
-            // Renewal offer marked as declined
+            ToastService.ShowInfo("Renewal offer marked as declined.");
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to decline renewal for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to decline renewal: {ex.Message}");
         }
     }
 
@@ -921,7 +919,7 @@ else
             return;
 
         isSubmitting = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -940,18 +938,17 @@ else
             }
             else
             {
-                // Validation errors: Could be displayed in UI
+                ToastService.ShowWarning(result.Message ?? "Termination notice could not be recorded.");
             }
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to record termination notice for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to record termination notice: {ex.Message}");
         }
         finally
         {
             isSubmitting = false;
-            StateHasChanged();
         }
     }
 
@@ -961,7 +958,7 @@ else
             return;
 
         isSubmitting = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -979,18 +976,17 @@ else
             }
             else
             {
-                // Validation errors: Could be displayed in UI
+                ToastService.ShowWarning(result.Message ?? "Lease could not be terminated.");
             }
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to terminate LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to terminate lease: {ex.Message}");
         }
         finally
         {
             isSubmitting = false;
-            StateHasChanged();
         }
     }
 
@@ -999,7 +995,7 @@ else
         if (lease == null) return;
 
         isSubmitting = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -1023,18 +1019,17 @@ else
             }
             else
             {
-                // Validation errors: Could be displayed in UI
+                ToastService.ShowWarning(result.Message ?? "Move-out could not be completed.");
             }
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to complete move-out for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to complete move-out: {ex.Message}");
         }
         finally
         {
             isSubmitting = false;
-            StateHasChanged();
         }
     }
 
@@ -1043,7 +1038,7 @@ else
         if (lease == null) return;
 
         isSubmitting = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -1059,18 +1054,17 @@ else
             }
             else
             {
-                // Validation errors: Could be displayed in UI
+                ToastService.ShowWarning(result.Message ?? "Lease could not be converted to month-to-month.");
             }
         }
         catch (Exception ex)
         {
-            // Error handling: Could be logged or passed to parent component
-            throw ex;
+            Logger.LogError(ex, "Failed to convert LeaseId={LeaseId} to month-to-month", LeaseId);
+            ToastService.ShowError($"Failed to convert lease: {ex.Message}");
         }
         finally
         {
             isSubmitting = false;
-            StateHasChanged();
         }
     }
 
@@ -1120,7 +1114,6 @@ else
         {
             selectedProperty = null;
         }
-        StateHasChanged();
     }
 
     private void EditLease()
@@ -1150,16 +1143,31 @@ else
 
     private async Task ViewDocument()
     {
-        if (document != null)
+        if (document == null)
+            return;
+
+        try
         {
             var base64Data = Convert.ToBase64String(document.FileData);
             await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to view LeaseId={LeaseId} document", LeaseId);
+            ToastService.ShowError("Failed to open the lease document.");
         }
     }
 
     private async Task DownloadDocument()
     {
-        if (document != null)
+        if (document == null)
+            return;
+
+        try
         {
             var fileName = document.FileName;
             var fileData = document.FileData;
@@ -1167,12 +1175,21 @@ else
 
             await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
         }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to download LeaseId={LeaseId} document", LeaseId);
+            ToastService.ShowError("Failed to download the lease document.");
+        }
     }
 
     private async Task GenerateLeaseDocument()
     {
         isGenerating = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -1199,18 +1216,16 @@ else
 
             // Reload lease and document
             await LoadLease();
-            StateHasChanged();
-
-            await JSRuntime.InvokeVoidAsync("alert", "Lease document generated successfully!");
+            ToastService.ShowSuccess("Lease document generated successfully.");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error generating lease document: {ex.Message}");
+            Logger.LogError(ex, "Failed to generate lease document for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError($"Failed to generate lease document: {ex.Message}");
         }
         finally
         {
             isGenerating = false;
-            StateHasChanged();
         }
     }
 

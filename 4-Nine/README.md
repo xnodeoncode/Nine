@@ -87,8 +87,10 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 - **IDE**: Visual Studio Code with C# extension
 - **Database Tools**: Entity Framework Core Tools
 - **Version Control**: Git with GitHub integration
-- **Package Management**: NuGet, libman
+- **Package Management**: NuGet, npm, libman
 - **Build System**: .NET SDK build system
+- **Maintainer Tooling**: Bash/PowerShell and Python 3.10+ for selected
+  repository and license-generation scripts (not required by the application)
 - **AI Assisted Coding**: GitHub Copilot, Claude Sonnet, GPT
 
 ### Distribution Channels
@@ -100,7 +102,7 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 
 ## Prerequisites
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - [Node.js](https://nodejs.org/) (LTS) and npm, used once to download the Electron binary (see step 2)
 - [Git](https://git-scm.com/)
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or Visual Studio 2022
@@ -108,7 +110,13 @@ Nine is designed to replace spreadsheet based rental property tracking with a ce
 - A graphical desktop session. Nine runs in an Electron window and cannot run headless.
 - Development is supported on **Linux x64** and **Windows x64**.
 
-**Optional tools:** [`dotnet-ef`](https://learn.microsoft.com/ef/core/cli/dotnet) (`dotnet tool install --global dotnet-ef`), only needed to change the database schema.
+**Maintainer-only tools:**
+
+- [Python 3.10 or newer](https://www.python.org/) for dependency/license inventory
+  generation. Python is not required to build or run the application.
+- [`dotnet-ef`](https://learn.microsoft.com/ef/core/cli/dotnet)
+  (`dotnet tool install --global dotnet-ef`), only needed to change the database
+  schema.
 
 ---
 
@@ -135,7 +143,7 @@ dotnet build
 **First build only:** if the build prints `[ElectronRestore] SETUP REQUIRED`, the Electron binary has not been downloaded yet. Run the following once, then build again:
 
 ```bash
-cd 4-Nine/bin/Debug/net10.0/linux-x64/.electron   # on Windows, use the matching win-x64 output folder
+cd 4-Nine/bin/Debug/net11.0/linux-x64/.electron   # on Windows, use the matching win-x64 output folder
 npm install
 cd ../../../../../..
 dotnet build
@@ -277,7 +285,7 @@ Nine. is intentionally constrained for an optimal user experience:
    git checkout -b feature/your-feature
    ```
 
-3. **Read [copilot-instructions.md](../.github/copilot-instructions.md)** before changing code. It describes the architecture, service patterns, organization isolation, soft delete, constants, dependency-injection registration and the database schema change process.
+3. **Read [copilot-instructions.md](../.github/copilot-instructions.md)** before changing code. It describes the architecture, service patterns, organization isolation, archived-record, constants, dependency-injection registration and the database schema change process.
 4. **Make your changes** and add tests for new functionality.
 5. **Merge your feature branch into your fork's `development`, then build and test there.** Everything must pass before you submit:
 

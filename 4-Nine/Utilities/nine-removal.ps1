@@ -1,45 +1,38 @@
 <#
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 .SYNOPSIS
-    Nine removal and clean-up (Windows). PLACEHOLDER, not implemented yet.
+    Safely remove Nine Windows application leftovers, data, and the encryption key.
 
 .DESCRIPTION
-    Windows counterpart of nine-removal.sh. Only the parameter block is defined so that
-    nine-tool.ps1 can call this script and pass options through. The code is to be written and
-    tested on a Windows computer. Until then it makes no changes and exits with code 1.
-
-    Design: see "Plans Pending Scope/application-configuration-isolation-plan.md", section 6b.
-
-    Behavior to implement (same as the bash script):
-      - Refuse to run while Nine is running.
-      - Typed DELETE confirmation before removing data, the key file or registry entries; collect all
-        confirmations before deleting anything.
-      - Only delete folders named exactly "Nine" and exact, verified per-user registry keys.
-      - Honor -WhatIf (preview) and -Force (no prompts).
+    Removes known portable executables and Nine-owned utility integration while
+    preserving user data unless -RemoveData is explicitly selected. NSIS installs
+    should normally be removed through Add or Remove Programs.
 
 .PARAMETER All
-    Remove everything: executables, data, the key file and registry entries.
+    Remove portable executables, toolset commands, data, the encryption key, and
+    exact verified Nine registry entries.
 
 .PARAMETER RemoveData
-    Delete %APPDATA%\Nine (databases, backups, settings) for all versions.
+    Delete %APPDATA%\Nine, including databases, backups, settings, and ASP.NET
+    Data Protection keys.
 
 .PARAMETER RemoveKeychain
-    Delete the DPAPI key file %APPDATA%\Nine\aquiis_Nine-Electron.key.
+    Delete the DPAPI-protected encryption key.
 
 .PARAMETER RemoveKeychainOnly
-    Delete only the key file; change nothing else.
+    Delete only the encryption key and make no other changes.
 
 .PARAMETER RemoveRegistry
-    Delete the registry entries created by Nine's installer (list to be verified on Windows).
+    Remove the verified per-user Nine uninstall registry entry.
 
 .PARAMETER KeepExecutables
-    Do not delete portable executables.
+    Keep portable executables.
 
 .PARAMETER Only
-    Remove one portable executable and nothing else.
+    Remove one known portable executable by file name or full path.
 
 .PARAMETER Force
-    Do not ask for confirmation.
+    Skip confirmation prompts.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -53,6 +46,237 @@ param(
     [switch]$Force
 )
 
-Write-Host 'nine-removal.ps1 is a placeholder and has not been implemented yet. Nothing was changed.' -ForegroundColor Yellow
-Write-Host 'For the installer build, use Add or Remove Programs. For the portable build, delete the executable.'
-exit 1
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$DataDirectory = if ($env:APPDATA) { Join-Path $env:APPDATA 'Nine' } else { $null }
+$KeyPath = if ($DataDirectory) { Join-Path $DataDirectory 'aquiis_Nine-Electron.key' } else { $null }
+$ToolDirectory = Join-Path $env:LOCALAPPDATA 'Nine\Utilities'
+$SearchRoots = @(
+    $HOME,
+    (Join-Path $HOME 'Downloads'),
+    (Join-Path $HOME 'Desktop')
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } |
+    Select-Object -Unique
+
+function Confirm-Yes {
+    param([string]$Message)
+    if ($Force -or $WhatIfPreference) {
+        return $true
+    }
+    return (Read-Host "$Message [y/N]") -match '^[Yy]$'
+}
+
+function Confirm-Delete {
+    param([string]$Message)
+    if ($Force -or $WhatIfPreference) {
+        return $true
+    }
+    return (Read-Host "$Message Type DELETE to continue") -ceq 'DELETE'
+}
+
+function Assert-SafeNineDirectory {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path) -or
+        [IO.Path]::GetFileName($Path.TrimEnd('\')) -ne 'Nine' -or
+        $Path.TrimEnd('\') -eq $HOME.TrimEnd('\') -or
+        $Path.TrimEnd('\').Length -le 3) {
+        throw "Refusing to remove unexpected path: $Path"
+    }
+}
+
+function Get-NineRegistryEntries {
+    Get-ItemProperty `
+        -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' `
+        -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -eq 'Nine' } |
+        ForEach-Object {
+            [pscustomobject]@{
+                RegistryPath = $_.PSPath
+                InstallLocation = $_.InstallLocation
+                UninstallCommand = $_.UninstallString
+            }
+        }
+}
+
+function Remove-ItemSafely {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [switch]$Recurse
+    )
+    if ($PSCmdlet.ShouldProcess($Path, 'Remove')) {
+        Remove-Item -LiteralPath $Path -Recurse:$Recurse -Force -ErrorAction Stop
+    }
+}
+
+function Get-PortableExecutables {
+    foreach ($root in $SearchRoots) {
+        Get-ChildItem -LiteralPath $root -File -Filter 'Nine-*-x64-Portable.exe' `
+            -ErrorAction SilentlyContinue
+    }
+}
+
+try {
+    if (Get-Process -Name 'Nine' -ErrorAction SilentlyContinue) {
+        throw 'Nine is currently running. Close all Nine windows and run this command again.'
+    }
+
+    if ($RemoveKeychainOnly -and (
+        $All -or $RemoveData -or $RemoveKeychain -or $RemoveRegistry -or
+        $KeepExecutables -or $Only
+    )) {
+        throw '-RemoveKeychainOnly cannot be combined with another removal option.'
+    }
+    if ($Only -and ($All -or $RemoveData -or $RemoveKeychain -or $RemoveRegistry -or $KeepExecutables)) {
+        throw '-Only cannot be combined with another removal option.'
+    }
+    if ($All -and $KeepExecutables) {
+        throw '-All cannot be combined with -KeepExecutables.'
+    }
+
+    if ($All) {
+        $RemoveData = $true
+        $RemoveKeychain = $true
+        $RemoveRegistry = $true
+    }
+
+    if ($RemoveKeychainOnly) {
+        if (-not $KeyPath -or -not (Test-Path -LiteralPath $KeyPath -PathType Leaf)) {
+            Write-Host 'No Nine database encryption key was found. Nothing to do.'
+            exit 0
+        }
+        Write-Host 'This removes the key shared by every Nine version on this Windows account.' -ForegroundColor Red
+        Write-Host 'Encrypted databases and backups cannot be opened without it.' -ForegroundColor Yellow
+        if (-not (Confirm-Delete -Message 'Remove the encryption key?')) {
+            Write-Host 'Cancelled.'
+            exit 0
+        }
+        Remove-ItemSafely -Path $KeyPath
+        Write-Host 'Removed the Nine database encryption key.'
+        exit 0
+    }
+
+    if ($Only) {
+        $portableMatches = @(Get-PortableExecutables | Where-Object {
+            [string]::Equals($_.Name, $Only, [StringComparison]::OrdinalIgnoreCase) -or
+            [string]::Equals($_.FullName, $Only, [StringComparison]::OrdinalIgnoreCase)
+        })
+        if ($portableMatches.Count -eq 0) {
+            throw "Portable executable was not found: $Only"
+        }
+        if ($portableMatches.Count -gt 1) {
+            throw "Portable executable name is ambiguous: $Only. Pass the full path."
+        }
+        $portable = $portableMatches[0]
+        Write-Host "Will remove: $($portable.FullName)"
+        Write-Host 'Your data and encryption key will not be changed.'
+        if (-not (Confirm-Yes -Message 'Remove this portable executable?')) {
+            Write-Host 'Cancelled.'
+            exit 0
+        }
+        Remove-ItemSafely -Path $portable.FullName
+        Write-Host 'Done.'
+        exit 0
+    }
+
+    $portableExecutables = @(Get-PortableExecutables)
+    $registryEntries = @(Get-NineRegistryEntries)
+    $utilityFiles = @(
+        if (Test-Path -LiteralPath $ToolDirectory -PathType Container) {
+            Get-ChildItem -LiteralPath $ToolDirectory -File -Filter '*.ps1' -ErrorAction SilentlyContinue
+            Get-ChildItem -LiteralPath $ToolDirectory -File -Filter '*.cmd' -ErrorAction SilentlyContinue
+        }
+    )
+
+    Write-Host 'Nine Windows Removal'
+    Write-Host '===================='
+    if ($WhatIfPreference) {
+        Write-Host 'Preview mode: no changes will be made.' -ForegroundColor Yellow
+    }
+    Write-Host 'Planned changes:'
+    if (-not $KeepExecutables) {
+        foreach ($portable in $portableExecutables) {
+            Write-Host "  - portable executable: $($portable.FullName)"
+        }
+    }
+    foreach ($utility in $utilityFiles) {
+        Write-Host "  - toolset file: $($utility.FullName)"
+    }
+    if ($RemoveData -and $DataDirectory) {
+        Write-Host "  - DATA FOLDER (all versions): $DataDirectory"
+    }
+    if ($RemoveKeychain -and $KeyPath -and (Test-Path -LiteralPath $KeyPath -PathType Leaf)) {
+        Write-Host "  - encryption key: $KeyPath"
+    }
+    if ($RemoveRegistry) {
+        foreach ($entry in $registryEntries) {
+            Write-Host "  - registry entry: $($entry.RegistryPath)"
+        }
+    }
+    if (-not $RemoveData) {
+        Write-Host "  - KEEP data folder: $DataDirectory"
+    }
+    if (-not $RemoveKeychain) {
+        Write-Host "  - KEEP encryption key: $KeyPath"
+    }
+    if (-not (Confirm-Yes -Message 'Continue with these changes?')) {
+        Write-Host 'Cancelled.'
+        exit 0
+    }
+
+    if ($RemoveData -and $DataDirectory) {
+        Write-Host "This permanently deletes every Nine database, backup, and ASP.NET Data Protection key in $DataDirectory." -ForegroundColor Red
+        if (-not (Confirm-Delete -Message 'Delete all Nine data?')) {
+            throw 'Cancelled before any files were changed.'
+        }
+    }
+    if ($RemoveKeychain -and $KeyPath -and (Test-Path -LiteralPath $KeyPath -PathType Leaf)) {
+        Write-Host 'Removing the key can make retained encrypted databases permanently unreadable.' -ForegroundColor Red
+        if (-not (Confirm-Delete -Message 'Delete the encryption key?')) {
+            throw 'Cancelled before any files were changed.'
+        }
+    }
+    if ($RemoveRegistry -and $registryEntries.Count -gt 0) {
+        Write-Host 'Only the exact Nine uninstall entries discovered above will be removed.' -ForegroundColor Yellow
+        if (-not (Confirm-Delete -Message 'Remove the listed registry entries?')) {
+            throw 'Cancelled before any files were changed.'
+        }
+    }
+
+    if (-not $KeepExecutables) {
+        foreach ($portable in $portableExecutables) {
+            Remove-ItemSafely -Path $portable.FullName
+        }
+    }
+    foreach ($utility in $utilityFiles) {
+        if ($utility.FullName -eq $PSCommandPath) {
+            continue
+        }
+        Remove-ItemSafely -Path $utility.FullName
+    }
+    if ($RemoveKeychain -and $KeyPath -and (Test-Path -LiteralPath $KeyPath -PathType Leaf)) {
+        Remove-ItemSafely -Path $KeyPath
+    }
+    if ($RemoveData -and $DataDirectory -and (Test-Path -LiteralPath $DataDirectory -PathType Container)) {
+        Assert-SafeNineDirectory -Path $DataDirectory
+        Remove-ItemSafely -Path $DataDirectory -Recurse
+    }
+    if ($RemoveRegistry) {
+        foreach ($entry in $registryEntries) {
+            if ($PSCmdlet.ShouldProcess($entry.RegistryPath, 'Remove registry entry')) {
+                Remove-Item -LiteralPath $entry.RegistryPath -Recurse -Force
+            }
+        }
+    }
+
+    if (Test-Path -LiteralPath $ToolDirectory -PathType Container) {
+        $remaining = @(Get-ChildItem -LiteralPath $ToolDirectory -Force -ErrorAction SilentlyContinue)
+        if ($remaining.Count -eq 1 -and $remaining[0].FullName -eq $PSCommandPath) {
+            Write-Host "The running script remains at $PSCommandPath and can be deleted after this window closes." -ForegroundColor Yellow
+        }
+    }
+    Write-Host 'Done.'
+} catch {
+    Write-Host "Removal failed: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}

@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Desktop Integration Installer
 # Adds Nine to the application launcher for the Nine Property Management AppImage:
@@ -76,7 +76,7 @@ previous_manifest_value() {
     ' "$PREVIOUS_MANIFEST"
 }
 
-if [ "$NINE_INSTALL_CONTEXT" = "install" ]; then
+if [ "$NINE_INSTALL_CONTEXT" = "install" ] || [ "$NINE_INSTALL_CONTEXT" = "repair" ]; then
     DATA_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Nine"
     EXISTING_DATABASE="$(find "$DATA_DIR" -maxdepth 1 -type f -name 'app_v*.db' -print 2>/dev/null | sort -V | tail -n 1)"
     if [ -n "$EXISTING_DATABASE" ]; then
@@ -106,9 +106,6 @@ if [ "$NINE_INSTALL_CONTEXT" = "install" ]; then
     fi
 fi
 
-# Current Nine AppImages require the FUSE2 library (libfuse.so.2).
-# FUSE3 may also be installed and must remain untouched.
-FUSE2_INSTALLED_BY_NINE="$(previous_manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 APPARMOR_PROFILE_INSTALLED_BY_NINE="$(previous_manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 
 # Register the recovery tool before system dependency or application integration work.
@@ -240,23 +237,6 @@ case ":${PATH:-}:" in
 esac
 echo ""
 
-fuse2_is_available() {
-    if command -v ldconfig > /dev/null 2>&1 &&
-       ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
-        return 0
-    fi
-
-    for library_path in \
-        /lib/libfuse.so.2 \
-        /lib64/libfuse.so.2 \
-        /usr/lib/libfuse.so.2 \
-        /usr/lib64/libfuse.so.2; do
-        [ -e "$library_path" ] && return 0
-    done
-
-    return 1
-}
-
 detect_linux_family() {
     local os_release_file="${NINE_OS_RELEASE_FILE:-/etc/os-release}"
     if [ -r "$os_release_file" ]; then
@@ -284,20 +264,10 @@ detect_linux_family() {
     esac
 }
 
-get_fuse2_package() {
+get_fuse3_package() {
     case "$DISTRO_FAMILY" in
-        rhel)
-            echo "fuse-libs"
-            ;;
-        debian)
-            if [ "$(printf '%s\n%s\n' "24.04" "$DISTRO_VERSION" | sort -V | head -n 1)" = "24.04" ]; then
-                echo "libfuse2t64"
-            else
-                echo "libfuse2"
-            fi
-            ;;
-        arch)
-            echo "fuse2"
+        rhel|debian|arch)
+            echo "fuse3"
             ;;
         *)
             echo ""
@@ -305,7 +275,7 @@ get_fuse2_package() {
     esac
 }
 
-get_fuse2_install_command() {
+get_fuse3_install_command() {
     local package="$1"
     case "$DISTRO_FAMILY" in
         rhel) echo "sudo dnf install $package" ;;
@@ -315,7 +285,7 @@ get_fuse2_install_command() {
     esac
 }
 
-install_fuse2_package() {
+install_fuse3_package() {
     local package="$1"
     case "$DISTRO_FAMILY" in
         rhel)
@@ -334,40 +304,48 @@ install_fuse2_package() {
 }
 
 detect_linux_family
-FUSE2_PACKAGE="$(get_fuse2_package)"
-FUSE2_INSTALL_COMMAND="$(get_fuse2_install_command "$FUSE2_PACKAGE")"
+echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
+FUSE3_PACKAGE="$(get_fuse3_package)"
+FUSE3_INSTALL_COMMAND="$(get_fuse3_install_command "$FUSE3_PACKAGE")"
+FUSE_HELPER="$(command -v fusermount3 2>/dev/null || true)"
+FUSE3_INSTALLED_BY_NINE="$(previous_manifest_value FUSE3_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 
-if fuse2_is_available; then
-    echo "✓ FUSE2 library detected (libfuse.so.2)"
+if [ -n "$FUSE_HELPER" ]; then
+    echo "✓ AppImage FUSE helper detected: $FUSE_HELPER"
 else
-    echo -e "${YELLOW}FUSE2 library not found (libfuse.so.2).${NC}"
-    echo "Current Nine AppImages require FUSE2. An existing FUSE3 installation is not replaced."
-    if [ -z "$FUSE2_PACKAGE" ] || [ -z "$FUSE2_INSTALL_COMMAND" ]; then
-        echo -e "${RED}Error: could not determine the FUSE2 package for $DISTRO_ID $DISTRO_VERSION.${NC}"
-        echo "Install the package that provides libfuse.so.2, or run the AppImage with --appimage-extract-and-run."
+    echo -e "${YELLOW}FUSE helper not found (fusermount3).${NC}"
+    echo "The static AppImage embeds its runtime and library, but normal mounted launch still requires fusermount3."
+    if [ -z "$FUSE3_PACKAGE" ] || [ -z "$FUSE3_INSTALL_COMMAND" ]; then
+        echo -e "${RED}Error: could not determine the FUSE3 package for $DISTRO_ID $DISTRO_VERSION.${NC}"
+        echo "Install fusermount3, or launch with --appimage-extract-and-run."
         exit 1
     fi
 
-    echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
-    echo "Required package: $FUSE2_PACKAGE"
-    echo "Install command: $FUSE2_INSTALL_COMMAND"
-    printf "Install %s now? [y/N] " "$FUSE2_PACKAGE"
-    read -r INSTALL_FUSE2
-    if [[ ! "$INSTALL_FUSE2" =~ ^[Yy]$ ]]; then
-        echo -e "${RED}Installation cancelled. Install $FUSE2_PACKAGE and run this script again.${NC}"
+    echo "Required package: $FUSE3_PACKAGE"
+    echo "Install command: $FUSE3_INSTALL_COMMAND"
+    printf "Install %s now? [y/N] " "$FUSE3_PACKAGE"
+    read -r INSTALL_FUSE3
+    if [[ ! "$INSTALL_FUSE3" =~ ^[Yy]$ ]]; then
+        echo -e "${RED}Installation cancelled. Install $FUSE3_PACKAGE and run this script again.${NC}"
         echo "Alternatively, launch the AppImage with --appimage-extract-and-run."
         exit 1
     fi
 
-    echo "Installing $FUSE2_PACKAGE..."
-    install_fuse2_package "$FUSE2_PACKAGE"
-
-    if ! fuse2_is_available; then
-        echo -e "${RED}Error: $FUSE2_PACKAGE was installed, but libfuse.so.2 was not found.${NC}"
+    echo "Installing $FUSE3_PACKAGE..."
+    install_fuse3_package "$FUSE3_PACKAGE"
+    FUSE_HELPER="$(command -v fusermount3 2>/dev/null || true)"
+    if [ -z "$FUSE_HELPER" ]; then
+        echo -e "${RED}Error: $FUSE3_PACKAGE was installed, but fusermount3 was not found.${NC}"
         exit 1
     fi
-    FUSE2_INSTALLED_BY_NINE=true
-    echo -e "${GREEN}✓ FUSE2 library is available${NC}"
+    FUSE3_INSTALLED_BY_NINE=true
+    echo -e "${GREEN}✓ FUSE3 helper is available: $FUSE_HELPER${NC}"
+fi
+
+if [ ! -e /dev/fuse ]; then
+    echo -e "${YELLOW}Warning: /dev/fuse is unavailable; normal mounted launch may fail.${NC}"
+    echo "Use --appimage-extract-and-run if mounting is not supported by this host."
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
 fi
 
 echo ""
@@ -509,7 +487,7 @@ Icon=${ICON_PATH}
 Type=Application
 Categories=Office;Finance;
 Terminal=false
-StartupWMClass=Nine Property Management
+StartupWMClass=co.nineapp.nine
 X-AppImage-Version=${APPIMAGE_VERSION}
 Keywords=property;management;landlord;rental;lease;tenant;invoice;
 EOF
@@ -572,8 +550,11 @@ COMMAND_NINE_TOOL=$([ -L "$USER_BIN_DIR/nine-tool" ] && echo present || echo mis
 COMMAND_NINE_TOOL_SH=$([ -L "$USER_BIN_DIR/nine-tool.sh" ] && echo present || echo missing)
 DESKTOP_FILE=$HOME/.local/share/applications/nine.desktop
 ICON_FILE=$HOME/.local/share/icons/hicolor/512x512/apps/nine.png
-FUSE2_PACKAGE=${FUSE2_PACKAGE:-}
-FUSE2_INSTALLED_BY_NINE=$FUSE2_INSTALLED_BY_NINE
+APPIMAGE_RUNTIME=electron-builder-appimage-1.0.3
+FUSE_HELPER=$FUSE_HELPER
+FUSE_DEVICE=$([ -e /dev/fuse ] && echo present || echo missing)
+FUSE3_PACKAGE=$FUSE3_PACKAGE
+FUSE3_INSTALLED_BY_NINE=$FUSE3_INSTALLED_BY_NINE
 APPARMOR_PROFILE_PATH=${APPARMOR_PROFILE_PATH:-}
 APPARMOR_PROFILE_INSTALLED_BY_NINE=$APPARMOR_PROFILE_INSTALLED_BY_NINE
 INSTALLED_ON=$(date -u +%Y-%m-%dT%H:%M:%SZ)

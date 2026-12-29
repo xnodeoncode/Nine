@@ -72,7 +72,8 @@ namespace Nine.Application.Services
                 .Include(l => l.Property)
                 .Where(l => l.PropertyId == entity.PropertyId
                     && l.Id != entity.Id
-                    && !l.IsDeleted
+                    && !l.IsArchived
+
                     && l.Property.OrganizationId == organizationId
                     && l.IsActive)
                 .Where(l =>
@@ -157,7 +158,8 @@ namespace Nine.Application.Services
                         var hasOtherActiveLeases = await _context.Leases
                             .AnyAsync(l => l.PropertyId == entity.PropertyId
                                 && l.Id != entity.Id
-                                && !l.IsDeleted
+                                && !l.IsArchived
+
                                 && l.IsActive);
 
                         if (!hasOtherActiveLeases)
@@ -187,17 +189,15 @@ namespace Nine.Application.Services
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-            // Cascade delete: payments → invoices → security deposits → documents
             var invoiceIds = await _context.Invoices
                 .Where(i => i.LeaseId == id)
                 .Select(i => i.Id)
                 .ToListAsync();
 
-            foreach (var invoiceId in invoiceIds)
-            {
-                var payments = await _context.Payments.Where(p => p.InvoiceId == invoiceId).ToListAsync();
-                _context.Payments.RemoveRange(payments);
-            }
+            var payments = await _context.Payments
+                .Where(p => invoiceIds.Contains(p.InvoiceId))
+                .ToListAsync();
+            _context.Payments.RemoveRange(payments);
 
             var invoices = await _context.Invoices.Where(i => i.LeaseId == id).ToListAsync();
             _context.Invoices.RemoveRange(invoices);
@@ -207,6 +207,22 @@ namespace Nine.Application.Services
 
             var documents = await _context.Documents.Where(d => d.LeaseId == id).ToListAsync();
             _context.Documents.RemoveRange(documents);
+
+            var inspections = await _context.Inspections
+                .Where(i => i.LeaseId == id)
+                .ToListAsync();
+            _context.Inspections.RemoveRange(inspections);
+
+            var repairs = await _context.Repairs
+                .Where(r => r.LeaseId == id)
+                .ToListAsync();
+            _context.Repairs.RemoveRange(repairs);
+
+            var calendarEvents = await _context.CalendarEvents
+                .Where(e => e.SourceEntityType == nameof(Lease) &&
+                            e.SourceEntityId == id)
+                .ToListAsync();
+            _context.CalendarEvents.RemoveRange(calendarEvents);
 
             await _context.SaveChangesAsync();
 
@@ -222,7 +238,8 @@ namespace Nine.Application.Services
                     var hasOtherActiveLeases = await _context.Leases
                         .AnyAsync(l => l.PropertyId == lease.PropertyId
                             && l.Id != lease.Id
-                            && !l.IsDeleted
+                            && !l.IsArchived
+
                             && l.IsActive);
 
                     if (!hasOtherActiveLeases)
@@ -266,7 +283,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Invoices)
                         .ThenInclude(i => i.Payments)
                     .Where(l => l.Id == leaseId
-                        && !l.IsDeleted
+                        && !l.IsArchived
+
                         && l.Property.OrganizationId == organizationId)
                     .FirstOrDefaultAsync();
 
@@ -291,7 +309,7 @@ namespace Nine.Application.Services
                 return await _context.Leases
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
-                    .Where(l => !l.IsDeleted && !l.IsArchived && l.Property.OrganizationId == organizationId)
+                    .Where(l => !l.IsArchived && l.Property.OrganizationId == organizationId)
                     .OrderByDescending(l => l.StartDate)
                     .ToListAsync();
             }
@@ -314,7 +332,7 @@ namespace Nine.Application.Services
                 return await _context.Leases
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
-                    .Where(l => !l.IsDeleted && l.IsArchived && l.Property.OrganizationId == organizationId)
+                    .Where(l => l.IsArchived && l.Property.OrganizationId == organizationId)
                     .OrderByDescending(l => l.StartDate)
                     .ToListAsync();
             }
@@ -342,7 +360,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
                     .Where(l => l.PropertyId == propertyId
-                        && !l.IsDeleted
+                        && !l.IsArchived
+
                         && l.Property.OrganizationId == organizationId)
                     .OrderByDescending(l => l.StartDate)
                     .ToListAsync();
@@ -367,7 +386,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
                     .Where(l => l.TenantId == tenantId
-                        && !l.IsDeleted
+                        && !l.IsArchived
+
                         && l.Property.OrganizationId == organizationId)
                     .OrderByDescending(l => l.StartDate)
                     .ToListAsync();
@@ -392,7 +412,7 @@ namespace Nine.Application.Services
                 return await _context.Leases
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
-                    .Where(l => !l.IsDeleted
+                    .Where(l => !l.IsArchived
                         && l.Property.OrganizationId == organizationId
                         && l.IsActive)
                     .OrderBy(l => l.Property.Address)
@@ -419,7 +439,7 @@ namespace Nine.Application.Services
                 return await _context.Leases
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
-                    .Where(l => !l.IsDeleted
+                    .Where(l => !l.IsArchived
                         && l.Property.OrganizationId == organizationId
                         && l.IsActive
                         && l.EndDate >= today
@@ -446,7 +466,7 @@ namespace Nine.Application.Services
                 return await _context.Leases
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
-                    .Where(l => !l.IsDeleted
+                    .Where(l => !l.IsArchived
                         && l.Property.OrganizationId == organizationId
                         && l.Status == status)
                     .OrderByDescending(l => l.StartDate)
@@ -472,7 +492,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
                     .Where(l => l.PropertyId == propertyId
-                        && !l.IsDeleted
+                        && !l.IsArchived
+
                         && l.Property.OrganizationId == organizationId
                         && l.IsActive)
                     .OrderBy(l => l.StartDate)
@@ -498,7 +519,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Property)
                     .Include(l => l.Tenant)
                     .Where(l => l.PropertyId == propertyId
-                        && !l.IsDeleted
+                        && !l.IsArchived
+
                         && l.Property.OrganizationId == organizationId
                         && l.IsActive)
                     .ToListAsync();
@@ -571,11 +593,22 @@ namespace Nine.Application.Services
         /// </summary>
         public override async Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid id)
         {
+            var invoiceIds = await _context.Invoices
+                .Where(x => x.LeaseId == id)
+                .Select(x => x.Id)
+                .ToListAsync();
+
             var counts = new Dictionary<string, int>
             {
-                ["Invoices"] = await _context.Invoices.CountAsync(x => x.LeaseId == id && !x.IsDeleted),
-                ["Security Deposits"] = await _context.SecurityDeposits.CountAsync(x => x.LeaseId == id && !x.IsDeleted),
-                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsDeleted),
+                ["Invoices"] = invoiceIds.Count,
+                ["Payments"] = await _context.Payments.CountAsync(x => invoiceIds.Contains(x.InvoiceId)),
+                ["Security Deposits"] = await _context.SecurityDeposits.CountAsync(x => x.LeaseId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsArchived),
+                ["Inspections"] = await _context.Inspections.CountAsync(x => x.LeaseId == id),
+                ["Repairs"] = await _context.Repairs.CountAsync(x => x.LeaseId == id),
+                ["Calendar Events"] = await _context.CalendarEvents.CountAsync(x =>
+                    x.SourceEntityType == nameof(Lease) && x.SourceEntityId == id),
             };
             return new CascadeSummary { EntityName = "Lease", Counts = counts };
         }
@@ -587,8 +620,9 @@ namespace Nine.Application.Services
         {
             var counts = new Dictionary<string, int>
             {
-                ["Invoices"] = await _context.Invoices.CountAsync(x => x.LeaseId == id && !x.IsDeleted && !x.IsArchived),
-                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsDeleted && !x.IsArchived),
+                ["Invoices"] = await _context.Invoices.CountAsync(x => x.LeaseId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.LeaseId == id && !x.IsArchived),
             };
             return new CascadeSummary { EntityName = "Lease", Counts = counts };
         }
@@ -607,7 +641,7 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             int rows = await _context.Leases
-                .Where(l => l.Id == id && !l.IsDeleted && !l.IsArchived)
+                .Where(l => l.Id == id && !l.IsArchived)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(l => l.IsArchived, true)
                     .SetProperty(l => l.ArchivedOn, now)
@@ -616,14 +650,14 @@ namespace Nine.Application.Services
             if (rows > 0)
             {
                 await _context.Invoices
-                    .Where(x => x.LeaseId == id && !x.IsDeleted && !x.IsArchived)
+                    .Where(x => x.LeaseId == id && !x.IsArchived)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.IsArchived, true)
                         .SetProperty(x => x.ArchivedOn, now)
                         .SetProperty(x => x.ArchivedBy, userId));
 
                 await _context.Documents
-                    .Where(x => x.LeaseId == id && !x.IsDeleted && !x.IsArchived)
+                    .Where(x => x.LeaseId == id && !x.IsArchived)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.IsArchived, true)
                         .SetProperty(x => x.ArchivedOn, now)

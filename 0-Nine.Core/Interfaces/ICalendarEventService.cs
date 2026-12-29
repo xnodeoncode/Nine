@@ -16,6 +16,6 @@ namespace Nine.Core.Interfaces
         /// <summary>
         /// Delete a calendar event
         /// </summary>
-        Task DeleteEventAsync(Guid? calendarEventId);
+        Task<bool> DeleteEventAsync(Guid? calendarEventId);
     }
 }

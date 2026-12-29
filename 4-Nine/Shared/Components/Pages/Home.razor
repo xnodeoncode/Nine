@@ -65,9 +65,9 @@
                     </div>
                     <div class="row g-4">
                         <div class="col-md-6 mb-4">
-                        <InvoiceList Invoices="outstandingInvoices" Title="Outstanding Invoices" 
+                        <InvoiceList Invoices="outstandingInvoices" Title="Upcoming Invoices" 
                             OnViewAll="ViewAllInvoices" OnViewItem="ViewInvoice" />
-                        <RepairList Repairs="recentRepairs" Title="Outstanding Repairs" ShowLinks="true"
+                        <RepairList Repairs="recentRepairs" Title="Upcoming Repairs" ShowLinks="true"
                             OnViewAllRepairs="ViewAllRepairs" ShowAddButton="true" OnAddRepair="AddRepair"
                             OnViewRepair="ViewRepair" ShowTotalCost="true" />
                         </div>
@@ -191,16 +191,16 @@
 
             // Load summary counts
             var allProperties = await PropertyService.GetAllAsync();
-            properties = allProperties.Where(p => !p.IsDeleted).ToList();
+            properties = allProperties.Where(p => !p.IsArchived).ToList();
             totalProperties = properties.Count;
             availableProperties = properties.Count(p => p.Status == ApplicationConstants.PropertyStatuses.Available);
     
             var allTenants = await TenantService.GetAllAsync();
-            tenants = allTenants.Where(t => !t.IsDeleted).ToList();
+            tenants = allTenants.Where(t => !t.IsArchived).ToList();
             totalTenants = tenants.Count;
 
             var allLeases = await LeaseService.GetAllAsync();
-            leases = allLeases.Where(l => !l.IsDeleted).ToList();
+            leases = allLeases.Where(l => !l.IsArchived).ToList();
             activeLeases = leases.Count(l => l.IsActive);
 
             // Load available properties and pending leases
@@ -236,10 +236,10 @@
 
             occupancyRate = await PropertyService.CalculatePortfolioOccupancyRateAsync();
             totalMonthlyIncome = leases
-                                    .Where(l => !l.IsDeleted && l.IsActive)
+                                    .Where(l => !l.IsArchived && l.IsActive)
                                     .Sum(l => l.MonthlyRent);
             totalRevenueOpportunity = properties
-                                    .Where(p => !p.IsDeleted)
+                                    .Where(p => !p.IsArchived)
                                     .Sum(p => p.MonthlyRent);
         }
         catch (InvalidOperationException)
@@ -316,8 +316,6 @@
         return status switch
         {
             ApplicationConstants.PropertyStatuses.Available => "bg-success",
-            ApplicationConstants.PropertyStatuses.ApplicationPending => "bg-info",
-            ApplicationConstants.PropertyStatuses.LeasePending => "bg-warning",
             ApplicationConstants.PropertyStatuses.Occupied => "bg-danger",
             ApplicationConstants.PropertyStatuses.UnderRenovation => "bg-secondary",
             ApplicationConstants.PropertyStatuses.OffMarket => "bg-dark",
@@ -329,8 +327,6 @@
     {
         return status switch
         {
-            ApplicationConstants.PropertyStatuses.ApplicationPending => "Application Pending",
-            ApplicationConstants.PropertyStatuses.LeasePending => "Lease Pending",
             ApplicationConstants.PropertyStatuses.UnderRenovation => "Under Renovation",
             ApplicationConstants.PropertyStatuses.OffMarket => "Off Market",
             _ => status

@@ -1,4 +1,5 @@
 using Nine.Core.Constants;
+using Nine.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -33,14 +34,11 @@ public class LeaseNotificationService
         try
         {
             var today = DateTime.Today;
-            var addresses = string.Empty;
-
             // Check for leases expiring in 90 days (initial notification)
             var leasesExpiring90Days = await _dbContext.Leases
                 .Include(l => l.Tenant)
                 .Include(l => l.Property)
-                .Where(l => !l.IsDeleted &&
-                           l.OrganizationId == organizationId &&
+                .Where(l => !l.IsArchived && l.OrganizationId == organizationId &&
                            l.Status == "Active" &&
                            l.EndDate >= today.AddDays(85) &&
                            l.EndDate <= today.AddDays(95) &&
@@ -62,31 +60,19 @@ public class LeaseNotificationService
                 lease.LastModifiedOn = DateTime.UtcNow;
                 lease.LastModifiedBy = ApplicationConstants.SystemUser.Id; // Automated task
 
-                addresses += lease.Property?.Address + "\n";
             }
 
-            // Send organization-wide notification if any leases are expiring
-            if (!string.IsNullOrEmpty(addresses))
-            {
-                await _notificationService.NotifyAllUsersAsync(
-                    organizationId,
-                    "90-Day Lease Renewal Notification",
-                    $"The following properties have leases expiring in 90 days:\n\n{addresses}",
-                    NotificationConstants.Types.Info,
-                    NotificationConstants.Categories.Lease,
-                    null,
-                    ApplicationConstants.EntityTypes.Lease);
-            }
-
-            // clear addresses for next use
-            addresses = string.Empty;
+            await SendPartitionedRenewalNotificationsAsync(
+                organizationId,
+                leasesExpiring90Days,
+                "90-Day Lease Renewal Notification",
+                "90 days");
 
             // Check for leases expiring in 60 days (reminder)
             var leasesExpiring60Days = await _dbContext.Leases
                 .Include(l => l.Tenant)
                 .Include(l => l.Property)
-                .Where(l => !l.IsDeleted &&
-                           l.OrganizationId == organizationId &&
+                .Where(l => !l.IsArchived && l.OrganizationId == organizationId &&
                            l.Status == "Active" &&
                            l.EndDate >= today.AddDays(55) &&
                            l.EndDate <= today.AddDays(65) &&
@@ -107,31 +93,19 @@ public class LeaseNotificationService
                 lease.LastModifiedOn = DateTime.UtcNow;
                 lease.LastModifiedBy = ApplicationConstants.SystemUser.Id; // Automated task
 
-                addresses += lease.Property?.Address + "\n";
             }
 
-            // Send organization-wide notification if any leases are expiring
-            if (!string.IsNullOrEmpty(addresses))
-            {
-                await _notificationService.NotifyAllUsersAsync(
-                    organizationId,
-                    "60-Day Lease Renewal Notification",
-                    $"The following properties have leases expiring in 60 days:\n\n{addresses}",
-                    NotificationConstants.Types.Info,
-                    NotificationConstants.Categories.Lease,
-                    null,
-                    ApplicationConstants.EntityTypes.Lease);
-            }
-
-            // clear addresses for next use
-            addresses = string.Empty;
+            await SendPartitionedRenewalNotificationsAsync(
+                organizationId,
+                leasesExpiring60Days,
+                "60-Day Lease Renewal Notification",
+                "60 days");
 
             // Check for leases expiring in 30 days (final reminder)
             var leasesExpiring30Days = await _dbContext.Leases
                 .Include(l => l.Tenant)
                 .Include(l => l.Property)
-                .Where(l => !l.IsDeleted &&
-                           l.OrganizationId == organizationId &&
+                .Where(l => !l.IsArchived && l.OrganizationId == organizationId &&
                            l.Status == "Active" &&
                            l.EndDate >= today.AddDays(25) &&
                            l.EndDate <= today.AddDays(35) &&
@@ -150,21 +124,13 @@ public class LeaseNotificationService
                 lease.LastModifiedOn = DateTime.UtcNow;
                 lease.LastModifiedBy = ApplicationConstants.SystemUser.Id; // Automated task
 
-                addresses += lease.Property?.Address + "\n";
             }
 
-            // Send organization-wide notification if any leases are expiring
-            if (!string.IsNullOrEmpty(addresses))
-            {
-                await _notificationService.NotifyAllUsersAsync(
-                    organizationId,
-                    "30-Day Lease Renewal Notification",
-                    $"The following properties have leases expiring in 30 days:\n\n{addresses}",
-                    NotificationConstants.Types.Info,
-                    NotificationConstants.Categories.Lease,
-                    null,
-                    ApplicationConstants.EntityTypes.Lease);
-            }
+            await SendPartitionedRenewalNotificationsAsync(
+                organizationId,
+                leasesExpiring30Days,
+                "30-Day Lease Renewal Notification",
+                "30 days");
 
             // Save all updates
             var totalUpdated = leasesExpiring90Days.Count + leasesExpiring60Days.Count + 
@@ -187,6 +153,30 @@ public class LeaseNotificationService
             _logger.LogError(ex,
                 "Error checking lease renewals for organization {OrganizationId}",
                 organizationId);
+        }
+    }
+
+    private async Task SendPartitionedRenewalNotificationsAsync(
+        Guid organizationId,
+        List<Lease> leases,
+        string title,
+        string expirationWindow)
+    {
+        foreach (IGrouping<bool, Lease> cohort in leases.GroupBy(lease => lease.IsSampleData))
+        {
+            string addresses = string.Join(
+                Environment.NewLine,
+                cohort.Select(lease => lease.Property?.Address ?? "Unknown property"));
+
+            await _notificationService.NotifyAllUsersAsync(
+                organizationId,
+                title,
+                $"The following properties have leases expiring in {expirationWindow}:{Environment.NewLine}{Environment.NewLine}{addresses}",
+                NotificationConstants.Types.Info,
+                NotificationConstants.Categories.Lease,
+                null,
+                ApplicationConstants.EntityTypes.Lease,
+                isSampleData: cohort.Key);
         }
     }
 }

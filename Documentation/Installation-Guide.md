@@ -1,8 +1,8 @@
 # Nine. - Installation Guide
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 This guide contains the installation requirements, platform-specific installation
 steps, removal instructions, and common troubleshooting steps for Nine.
@@ -41,12 +41,70 @@ Choose the appropriate platform section:
 The Windows installer is per-user and normally does not require administrator
 rights.
 
+### Online Install and Validation
+
+Download the standalone `nine-tool.ps1` from the GitHub Release, then run the
+Windows public release flow:
+
+```powershell
+# Validate the latest public release without installing it
+.\nine-tool.ps1 validate -CiMode
+
+# Validate a specific version, with an optional installation prompt
+.\nine-tool.ps1 validate 1.3.0
+
+# Download, validate, and install the latest public release directly
+.\nine-tool.ps1 install
+```
+
+`nine-tool.ps1` downloads the version's Windows ZIP and release checksum from
+GitHub, validates the ZIP against SHA-256, rejects unsafe archive paths, checks
+the packaged `Install/CHECKSUMS.sha256`, and then runs the NSIS setup.
+Draft releases are excluded from this public flow. When a newer `nine-tool.ps1`
+installs an older verified release, it preserves the newer installed toolset in
+the same way as the Linux tool. The new tool remains available after the older
+application version's setup completes. The standalone command downloads the
+Windows ZIP containing the complete synchronized PowerShell utility set, so
+`nine-tool.ps1`, installer integration, removal, and diagnostics are installed
+as one toolset.
+
+The installer registers per-user `nine-tool` and `nine` command wrappers under
+`%LOCALAPPDATA%\Nine\Utilities` and adds that directory to the user's `PATH`.
+Open a new terminal after installation, then use:
+
+```powershell
+nine-tool validate -CiMode
+nine-tool install 1.3.0
+nine-tool status
+nine-tool start
+```
+
+The commands are registered through `.cmd` wrappers on the current user's
+`PATH`, so the following work in Command Prompt, Windows PowerShell, PowerShell
+7, and Windows Terminal profiles:
+
+```text
+nine-tool validate -CiMode
+nine-tool install 1.3.0
+nine
+```
+
+An already-open terminal must be restarted before the updated user `PATH` is
+visible.
+
+For a downloaded local ZIP:
+
+```powershell
+.\nine-tool.ps1 validate -Local C:\Downloads\Nine-1.3.0-Windows-x64.zip -CiMode
+.\nine-tool.ps1 install -Local C:\Downloads\Nine-1.3.0-Windows-x64.zip
+```
+
 ### Tested Versions
 
-| Distribution   | Status                                               |
-| -------------- | ---------------------------------------------------- |
-| Windows 11 Pro | Tested                                               |
-| Windows 10     | Packaging target; additional release testing planned |
+| Distribution | Status                                               |
+| ------------ | ---------------------------------------------------- |
+| Windows 11   | Tested                                               |
+| Windows 10   | Packaging target; additional release testing planned |
 
 ### Install Using the Windows Installer
 
@@ -104,19 +162,32 @@ On first launch, Nine displays the registration page. Continue to
 [Step 2: Create an Account and Organization](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md#step-2-create-an-account-and-organization-2-minutes)
 in the Quick Start Guide.
 
-### Uninstall
+### Uninstall Windows
 
 ---
 
 Back up the database before uninstalling if the data must be retained. See the
 [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md).
 
-- **Installer:** Open **Add or remove programs**, locate **Nine**, and select
+- **Windows Installer:** Open **Add or remove programs**, locate **Nine**, and select
   **Uninstall**.
 - **Portable:** Delete `Nine-<app-version>-x64-Portable.exe`.
 
 Uninstalling the installer or deleting the portable executable does not delete
 the data and DPAPI-protected key under `%APPDATA%\Nine`.
+
+To clean up portable executables, toolset commands, data, or the encryption key,
+use the packaged PowerShell removal utility:
+
+```powershell
+nine-tool remove -WhatIf
+nine-tool remove -Only Nine-<app-version>-x64-Portable.exe
+nine-tool remove -RemoveData
+nine-tool remove -RemoveKeychainOnly
+```
+
+Removing data or the encryption key requires typing `DELETE`. Use Add or remove
+programs for the NSIS-installed application itself.
 
 ### Windows Troubleshooting
 
@@ -160,7 +231,8 @@ Keep the database backup and password in a secure location as described in the
 
 - 64-bit x86-64 Linux
 - glibc 2.29 or newer
-- FUSE2 through `libfuse.so.2`
+- `fusermount3` and Linux FUSE support at `/dev/fuse` for normal mounted launch
+- The documented extract-and-run fallback when mounted launch is unavailable
 - A graphical desktop with standard GTK and graphics libraries
 - A Secret Service provider, such as GNOME Keyring or KWallet
 
@@ -186,7 +258,7 @@ chmod +x nine-tool.sh
 The purpose of validation is to confirm that the required prerequisites are
 present and that the AppImage is valid. If the system passes validation, you
 will be prompted to continue with automated installation.
-See [Offline or Local Install](#offline-or-local-install) for local components.
+See [Offline or Local Install](#offlinelocal-install) for local components.
 
 To validate and install a specific version (v1.2.0 or later):
 
@@ -309,8 +381,10 @@ The desktop integration script makes the following changes:
 2. Registers `nine`, `nine-tool`, and `nine-tool.sh` under `~/.local/bin` so the
    tool remains available if a later installation step fails.
 3. Optionally adds `~/.local/bin` to `PATH`.
-4. Checks for the FUSE2 library required by the current AppImage and, if needed,
-   asks permission to install the distribution-specific FUSE2 package.
+4. Confirms the distribution and checks `fusermount3` plus `/dev/fuse`. Current
+   Nine AppImages embed their runtime and library, but normal mounted launch
+   still needs the system FUSE3 helper. The installer can install the
+   distribution's `fuse3` package after confirmation.
 5. Copies the AppImage to `~/Applications/Nine/`.
 6. On a system using AppArmor, offers to install and load a Nine-specific
    AppArmor profile.
@@ -358,7 +432,7 @@ This allows users to start Nine from any directory using:
 nine
 ```
 
-To select a specific installed version:
+To select a specific installed version use `nine <version>`:
 
 ```bash
 nine 1.2.3
@@ -384,7 +458,7 @@ nine-tool start /path/to/Nine-<app-version>-x86_64.AppImage
 Without a version or path, `nine` and `nine-tool start` use the newest AppImage
 in `~/Applications/Nine`.
 
-before adding it to `~/.profile`. After the registration takes effect, the
+After the registration takes effect, the
 tool can be run from any directory:
 
 ```bash
@@ -395,8 +469,9 @@ nine-tool status
 ```
 
 `nine-tool status` prints the newest timestamped installation manifest, including
-the active AppImage, install paths, FUSE2/AppArmor actions, and the recorded
-status of each utility, command, desktop entry, and icon.
+the active AppImage, install paths, AppImage runtime, FUSE helper/device state,
+AppArmor actions, and the recorded status of each utility, command, desktop
+entry, and icon.
 
 To verify a release before installation:
 
@@ -446,9 +521,10 @@ installation is declined.
 
 Validation distinguishes invalid release files from system prerequisites. If
 the release is invalid, the report links to the matching release page and this
-Install Guide for manual verification. If the release is valid but FUSE2 is
-missing, the report identifies the **SYSTEM ACTION REQUIRED** state and links
-to the FUSE2 installation section below.
+Install Guide for manual verification. If the release is valid but the
+self-contained AppImage runtime cannot execute, the report identifies the
+**SYSTEM ACTION REQUIRED** state and links to the runtime troubleshooting
+section below.
 
 With no argument, `nine-tool install` downloads and verifies the latest GitHub
 release. Supply a version such as `1.2.3` to install that online release, or use
@@ -462,9 +538,10 @@ nine-tool repair 1.2.3
 ```
 
 The original downloaded AppImage is not removed. The installer does not silently
-install system packages or change security policy. During removal, Nine leaves
-FUSE2 installed because other applications may use it and offers to remove the
-tracked Nine AppArmor profile.
+install FUSE compatibility packages or change security policy. It may leave
+system packages installed by an older Nine release untouched because other
+applications may use them, and it offers to remove the tracked Nine AppArmor
+profile.
 
 ### First Launch
 
@@ -543,16 +620,29 @@ the plan without changing files or prompting.
 
 ---
 
-#### FUSE2 library is missing
+#### AppImage mounting is unavailable
 
-Current Nine AppImages require `libfuse.so.2` to mount their internal filesystem.
-If Nine exits with an error similar to:
+Current Nine AppImages use electron-builder's self-contained static AppImage
+runtime. They do not dynamically load `libfuse.so.2` or `libfuse.so.3`, but
+normal mounted launch still invokes the system FUSE helper, `fusermount3`, and
+requires the kernel FUSE device `/dev/fuse`. The FUSE helper package does not
+replace the embedded AppImage runtime.
 
-```text
-dlopen(): error loading libfuse.so.2
+Install the system package that provides `fusermount3`:
+
+| Distribution | FUSE3 package | Install command            |
+| ------------ | ------------- | -------------------------- |
+| RHEL/Fedora  | `fuse3`       | `sudo dnf install fuse3`   |
+| Ubuntu       | `fuse3`       | `sudo apt install fuse3`   |
+| Arch Linux   | `fuse3`       | `sudo pacman -S fuse3`     |
+| EndeavourOS  | `fuse3`       | `sudo pacman -S fuse3`     |
+
+If the host has no FUSE device or does not permit user-space filesystem
+mounting, Nine may still start with the extraction fallback:
+
+```bash
+./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run
 ```
-
-Install the FUSE2 package listed for the distribution in
 
 Nine has been tested with GNOME, Cinnamon, and KDE Plasma.
 
@@ -560,31 +650,17 @@ Nine has been tested with GNOME, Cinnamon, and KDE Plasma.
 
 ---
 
-| Distribution | Tested version          | FUSE2 package | Install command                |
-| ------------ | ----------------------- | ------------- | ------------------------------ |
-| RHEL         | 9 and later             | `fuse-libs`   | `sudo dnf install fuse-libs`   |
-| Ubuntu       | 26.04.1 LTS             | `libfuse2t64` | `sudo apt install libfuse2t64` |
-| Arch Linux   | Current rolling release | `fuse2`       | `sudo pacman -S fuse2`         |
-| EndeavourOS  | Titan Nova              | `fuse2`       | `sudo pacman -S fuse2`         |
-
-For older Ubuntu releases:
-
-| Ubuntu version    | FUSE2 package |
-| ----------------- | ------------- |
-| 23.10 and earlier | `libfuse2`    |
-| 24.04 and later   | `libfuse2t64` |
-
-```bash
-# Ubuntu 23.10 and earlier
-sudo apt install libfuse2
-
-# Ubuntu 24.04 and later
-sudo apt install libfuse2t64
-```
+| Distribution | Tested version          |
+| ------------ | ----------------------- |
+| RHEL         | 9 and later             |
+| Ubuntu       | 26.04.1 LTS             |
+| Arch Linux   | Current rolling release |
+| EndeavourOS  | Titan Nova              |
 
 ---
 
-If FUSE mounting is unavailable, use the extract-and-run option:
+If AppImage mounting remains unavailable after confirming `fusermount3`,
+`/dev/fuse`, kernel support, and security policy, use the extraction fallback:
 
 ```bash
 ./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run

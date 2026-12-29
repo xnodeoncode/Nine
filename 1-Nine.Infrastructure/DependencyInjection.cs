@@ -1,6 +1,5 @@
 using Nine.Infrastructure.Data;
 using Nine.Infrastructure.Interfaces;
-using Nine.Infrastructure.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,15 +33,6 @@ public static class DependencyInjection
         // Register DbContext factory for services that need it (like FinancialReportService)
         // Use AddDbContextFactory instead of AddPooledDbContextFactory to avoid lifetime issues
         services.AddDbContextFactory<ApplicationDbContext>(configureOptions, ServiceLifetime.Scoped);
-
-        // Register provider interfaces
-        services.AddScoped<SendGridEmailService>();
-        services.AddScoped<IEmailProvider>(sp => 
-            sp.GetRequiredService<SendGridEmailService>());
-            
-        services.AddScoped<TwilioSMSService>();
-        services.AddScoped<ISMSProvider>(sp => 
-            sp.GetRequiredService<TwilioSMSService>());
 
         return services;
     }

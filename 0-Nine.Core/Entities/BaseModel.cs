@@ -47,10 +47,6 @@ namespace Nine.Core.Entities
         public string? LastModifiedBy { get; set; }
 
         [JsonInclude]
-        [Display(Name = "Is Deleted?")]
-        public bool IsDeleted { get; set; } = false;
-
-        [JsonInclude]
         [Display(Name = "Is Sample Data?")]
         public bool IsSampleData { get; set; } = false;
 

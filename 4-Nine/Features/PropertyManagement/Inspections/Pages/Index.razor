@@ -3,6 +3,7 @@
 @using Nine.Features.PropertyManagement
 @using Nine.Core.Entities
 @using Microsoft.AspNetCore.Authorization
+@using Nine.Shared.UI.Components.Common
 
 @inject PropertyService PropertyService
 @inject InspectionService InspectionService
@@ -10,6 +11,7 @@
 
 @inject DocumentService DocumentService
 @inject ToastService ToastService
+@inject ILogger<Index> Logger
 
 @inject IJSRuntime JSRuntime
 
@@ -17,6 +19,15 @@
 @rendermode InteractiveServer
 
 <PageTitle>Inspection Schedule</PageTitle>
+
+@if (selectedDocument != null)
+{
+    <PdfViewerModal IsVisible="@showPdfViewer"
+                    Title="Inspection Report"
+                    FileName="@selectedDocument.FileName"
+                    FileData="@selectedDocument.FileData"
+                    OnClose="ClosePdfViewer" />
+}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1><i class="bi bi-calendar-check"></i> Routine Inspection Schedule</h1>
@@ -558,6 +569,9 @@ else
     private IEnumerable<Property> PagedOverdue =>
         overdueProperties.Skip((overduePage - 1) * pageSize).Take(pageSize);
 
+    private Document? selectedDocument;
+    private bool showPdfViewer;
+
     private int UpcomingPageCount => (int)Math.Ceiling(upcomingProperties.Count / (double)pageSize);
     private int OverduePageCount => (int)Math.Ceiling(overdueProperties.Count / (double)pageSize);
 
@@ -570,26 +584,36 @@ else
     {
         if (firstRender)
         {
-            var savedTab = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "inspectionListActiveTab");
-            var savedGroup = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "inspectionListGroupByProperty");
-
-            bool needsRefresh = false;
-
-            if (!string.IsNullOrEmpty(savedTab) && savedTab != activeTab)
+            try
             {
-                activeTab = savedTab;
-                needsRefresh = true;
-            }
+                var savedTab = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "inspectionListActiveTab");
+                var savedGroup = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "inspectionListGroupByProperty");
 
-            if (savedGroup == "true" && !_groupByProperty)
+                bool needsRefresh = false;
+
+                if (!string.IsNullOrEmpty(savedTab) && savedTab != activeTab)
+                {
+                    activeTab = savedTab;
+                    needsRefresh = true;
+                }
+
+                if (savedGroup == "true" && !_groupByProperty)
+                {
+                    _groupByProperty = true;
+                    ApplyFilters();
+                    needsRefresh = true;
+                }
+
+                if (needsRefresh)
+                    StateHasChanged();
+            }
+            catch (JSDisconnectedException)
             {
-                _groupByProperty = true;
-                ApplyFilters();
-                needsRefresh = true;
             }
-
-            if (needsRefresh)
-                StateHasChanged();
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to restore inspection list preferences.");
+            }
         }
     }
 
@@ -772,13 +796,15 @@ else
         activeTab = tab;
         upcomingPage = 1;
         overduePage = 1;
-        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "inspectionListActiveTab", tab);
+        await SaveListPreferenceAsync("inspectionListActiveTab", tab);
     }
 
     private async Task SaveGroupByAndApply()
     {
         ApplyFilters();
-        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "inspectionListGroupByProperty", _groupByProperty ? "true" : "false");
+        await SaveListPreferenceAsync(
+            "inspectionListGroupByProperty",
+            _groupByProperty ? "true" : "false");
     }
 
     private void ViewProperty(Guid propertyId)
@@ -793,11 +819,42 @@ else
 
     private async Task ViewDocument(Guid documentId)
     {
-        var document = await DocumentService.GetByIdAsync(documentId);
-        if (document != null)
+        try
         {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
+            selectedDocument = await DocumentService.GetByIdAsync(documentId);
+            if (selectedDocument == null)
+            {
+                ToastService.ShowWarning("The inspection document could not be found.");
+                return;
+            }
+
+            showPdfViewer = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load inspection document DocumentId={DocumentId}", documentId);
+            ToastService.ShowError("Failed to load the inspection document.");
+        }
+    }
+
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
+        selectedDocument = null;
+    }
+
+    private async Task SaveListPreferenceAsync(string key, string value)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", key, value);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save inspection list preference {PreferenceKey}", key);
         }
     }
 

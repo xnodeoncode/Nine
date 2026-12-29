@@ -105,7 +105,7 @@ grep -q "Overall: READY TO INSTALL" "$TEST_ROOT/not-executable.out"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
 [ -x "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh" ]
-grep -q 'NINE_TOOLSET_VERSION=1.2.3' \
+grep -q 'NINE_TOOLSET_VERSION=1.3.0' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 
 HOME="$TEST_ROOT/home" \
@@ -122,14 +122,33 @@ NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
 bash "$SCRIPT_DIR/nine-tool.sh" install 9.9.9
 
 rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
+rm -f "$TEST_ROOT/home/Applications/Nine/Nine-9.9.9-x86_64.AppImage"
+HOME="$TEST_ROOT/home" \
+NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+bash "$SCRIPT_DIR/nine-tool.sh" repair 9.9.9
+grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \
+    "$TEST_ROOT/home/nine-bootstrap-test.txt"
+[ -f "$TEST_ROOT/home/Applications/Nine/Nine-9.9.9-x86_64.AppImage" ]
+
+build_release "1.3.0" "valid"
+rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
+HOME="$TEST_ROOT/home" \
+NINE_GITHUB_RELEASES_BASE="http://127.0.0.1:$SERVER_PORT/download" \
+bash "$SCRIPT_DIR/nine-tool.sh" repair
+grep -q "INSTALLED:.*Nine-1.3.0-x86_64.AppImage" \
+    "$TEST_ROOT/home/nine-bootstrap-test.txt"
+[ -f "$TEST_ROOT/home/Applications/Nine/Nine-1.3.0-x86_64.AppImage" ]
+
+build_release "9.9.9" "valid"
+rm -f "$TEST_ROOT/home/nine-bootstrap-test.txt"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"
 grep -q "INSTALLED:.*Nine-9.9.9-x86_64.AppImage" \
     "$TEST_ROOT/home/nine-bootstrap-test.txt"
-grep -q 'NINE_TOOLSET_VERSION=1.2.3' \
+grep -q 'NINE_TOOLSET_VERSION=1.3.0' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 
-sed -i 's/NINE_TOOLSET_VERSION=1.2.3/NINE_TOOLSET_VERSION=2.0.0/' \
+sed -i 's/NINE_TOOLSET_VERSION=1.3.0/NINE_TOOLSET_VERSION=2.0.0/' \
     "$TEST_ROOT/home/Applications/Nine/Utilities/nine-tool.sh"
 HOME="$TEST_ROOT/home" \
 bash "$SCRIPT_DIR/nine-tool.sh" install --local "$TEST_ROOT/repo"

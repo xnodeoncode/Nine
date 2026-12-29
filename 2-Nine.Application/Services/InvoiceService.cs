@@ -64,7 +64,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
                 var lease = await _context.Leases
                     .Include(l => l.Property)
-                    .FirstOrDefaultAsync(l => l.Id == entity.LeaseId && !l.IsDeleted);
+                    .FirstOrDefaultAsync(l => l.Id == entity.LeaseId && !l.IsArchived);
 
                 if (lease == null)
                 {
@@ -84,7 +84,7 @@ namespace Nine.Application.Services
                     .AnyAsync(i => i.InvoiceNumber == entity.InvoiceNumber
                         && i.OrganizationId == organizationId
                         && i.Id != entity.Id
-                        && !i.IsDeleted);
+                        && !i.IsArchived);
 
                 if (duplicate)
                 {
@@ -127,7 +127,8 @@ namespace Nine.Application.Services
                         .ThenInclude(l => l.Tenant)
                     .Include(i => i.Payments)
                     .Where(i => i.LeaseId == leaseId
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .OrderByDescending(i => i.DueOn)
                     .ToListAsync();
@@ -155,7 +156,8 @@ namespace Nine.Application.Services
                         .ThenInclude(l => l.Tenant)
                     .Include(i => i.Payments)
                     .Where(i => i.Status == status
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .OrderByDescending(i => i.DueOn)
                     .ToListAsync();
@@ -186,7 +188,8 @@ namespace Nine.Application.Services
                     .Where(i => i.Status != "Paid"
                         && i.Status != "Cancelled"
                         && i.DueOn < today
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .OrderBy(i => i.DueOn)
                     .ToListAsync();
@@ -218,7 +221,8 @@ namespace Nine.Application.Services
                     .Where(i => i.Status == "Pending"
                         && i.DueOn >= today
                         && i.DueOn <= thresholdDate
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .OrderBy(i => i.DueOn)
                     .ToListAsync();
@@ -247,7 +251,8 @@ namespace Nine.Application.Services
                     .Include(i => i.Payments)
                     .Include(i => i.Document)
                     .FirstOrDefaultAsync(i => i.Id == invoiceId
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId);
             }
             catch (Exception ex)
@@ -392,7 +397,7 @@ namespace Nine.Application.Services
 
                 // Calculate total amount due (including late fees)
                 var totalDue = invoice.Amount + (invoice.LateFeeAmount ?? 0);
-                var totalPaid = invoice.Payments.Where(p => !p.IsDeleted).Sum(p => p.Amount);
+                var totalPaid = invoice.Payments.Where(p => !p.IsArchived).Sum(p => p.Amount);
 
                 invoice.AmountPaid = totalPaid;
 
@@ -401,7 +406,7 @@ namespace Nine.Application.Services
                 {
                     invoice.Status = "Paid";
                     invoice.PaidOn = invoice.Payments
-                        .Where(p => !p.IsDeleted)
+                        .Where(p => !p.IsArchived)
                         .OrderByDescending(p => p.PaidOn)
                         .FirstOrDefault()?.PaidOn ?? DateTime.UtcNow;
                 }
@@ -441,7 +446,8 @@ namespace Nine.Application.Services
                 var total = await _context.Invoices
                     .Where(i => i.Status != "Paid"
                         && i.Status != "Cancelled"
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .SumAsync(i => (i.Amount + (i.LateFeeAmount ?? 0)) - i.AmountPaid);
 
@@ -471,7 +477,8 @@ namespace Nine.Application.Services
                     .Include(i => i.Payments)
                     .Where(i => i.InvoicedOn >= startDate
                         && i.InvoicedOn <= endDate
-                        && !i.IsDeleted
+                        && !i.IsArchived
+
                         && i.OrganizationId == organizationId)
                     .OrderByDescending(i => i.InvoicedOn)
                     .ToListAsync();
@@ -495,6 +502,8 @@ namespace Nine.Application.Services
             {
                 var payments = await _context.Payments.Where(p => p.InvoiceId == id).ToListAsync();
                 _context.Payments.RemoveRange(payments);
+                var documents = await _context.Documents.Where(d => d.InvoiceId == id).ToListAsync();
+                _context.Documents.RemoveRange(documents);
                 await _context.SaveChangesAsync();
                 bool result = await base.DeleteAsync(id);
                 await transaction.CommitAsync();
@@ -518,7 +527,9 @@ namespace Nine.Application.Services
         {
             var counts = new Dictionary<string, int>
             {
-                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsDeleted),
+                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsArchived),
+                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.InvoiceId == id),
             };
             return new CascadeSummary { EntityName = "Invoice", Counts = counts };
         }
@@ -530,7 +541,8 @@ namespace Nine.Application.Services
         {
             var counts = new Dictionary<string, int>
             {
-                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsDeleted && !x.IsArchived),
+                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsArchived),
+                ["Payments"] = await _context.Payments.CountAsync(x => x.InvoiceId == id && !x.IsArchived),
             };
             return new CascadeSummary { EntityName = "Invoice", Counts = counts };
         }
@@ -548,14 +560,14 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             await _context.Payments
-                .Where(p => p.InvoiceId == id && !p.IsDeleted && !p.IsArchived)
+                .Where(p => p.InvoiceId == id && !p.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(p => p.IsArchived, true)
                     .SetProperty(p => p.ArchivedOn, now)
                     .SetProperty(p => p.ArchivedBy, userId));
 
             int rows = await _context.Invoices
-                .Where(i => i.Id == id && !i.IsDeleted && !i.IsArchived)
+                .Where(i => i.Id == id && !i.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(i => i.IsArchived, true)
                     .SetProperty(i => i.ArchivedOn, now)

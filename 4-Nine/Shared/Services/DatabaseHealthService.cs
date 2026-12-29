@@ -125,18 +125,18 @@ namespace Nine.Shared.Services
         }
 
         /// <summary>
-        /// Counts records for one organization, excluding soft-deleted and archived rows.
+        /// Counts records for one organization, excluding archived rows.
         /// The entity-specific IsActive flag is intentionally not used.
         /// </summary>
         public static async Task<DatabaseRecordCounts> CountActiveRecordsAsync(ApplicationDbContext db, Guid organizationId)
         {
             return new DatabaseRecordCounts
             {
-                Properties = await db.Properties.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Tenants = await db.Tenants.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Leases = await db.Leases.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Invoices = await db.Invoices.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Payments = await db.Payments.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived)
+                Properties = await db.Properties.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Tenants = await db.Tenants.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Leases = await db.Leases.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Invoices = await db.Invoices.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Payments = await db.Payments.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived)
             };
         }
 

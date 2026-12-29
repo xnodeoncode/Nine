@@ -44,10 +44,6 @@ public static class NotificationConstants
         public const string LateFeeApplied = "late_fee_applied";
 
         // Maintenance notifications
-        public const string MaintenanceRequestCreated = "maintenance_created";
-        public const string MaintenanceRequestAssigned = "maintenance_assigned";
-        public const string MaintenanceRequestStarted = "maintenance_started";
-        public const string MaintenanceRequestCompleted = "maintenance_completed";
 
         // Application notifications
         public const string ApplicationSubmitted = "application_submitted";

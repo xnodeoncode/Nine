@@ -8,6 +8,8 @@
 @inject LeaseService LeaseService
 @inject UserContextService UserContext
 @inject IJSRuntime JSRuntime
+@inject ToastService ToastService
+@inject ILogger<LeaseDocuments> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -180,6 +182,15 @@ else
     }
 }
 
+<ActionConfirmModal IsVisible="@isDeleteModalVisible"
+                    Variant="danger"
+                    Title="Delete Document"
+                    Message="@deleteMessage"
+                    ConfirmText="Delete"
+                    IsProcessing="@isDeleting"
+                    OnConfirm="ConfirmDeleteDocument"
+                    OnCancel="CancelDeleteDocument" />
+
 @code {
     [Parameter]
     public Guid LeaseId { get; set; }
@@ -192,6 +203,10 @@ else
     private IBrowserFile? selectedFile;
     private string selectedFileName = string.Empty;
     private string selectedFileSize = string.Empty;
+    private bool isDeleteModalVisible;
+    private bool isDeleting;
+    private Document? pendingDeleteDocument;
+    private string deleteMessage = string.Empty;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
@@ -274,7 +289,8 @@ else
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error uploading file: {ex.Message}");
+            Logger.LogError(ex, "Failed to upload document for LeaseId={LeaseId}", LeaseId);
+            ToastService.ShowError("Failed to upload the document.");
         }
         finally
         {
@@ -284,8 +300,7 @@ else
 
     private async Task ViewDocument(Document doc)
     {
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        await TryViewDocumentAsync(doc);
     }
 
     private async Task DownloadDocument(Document doc)
@@ -294,15 +309,76 @@ else
         var fileData = doc.FileData;
         var mimeType = doc.FileType;
 
-        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to download lease document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to download the document.");
+        }
     }
 
-    private async Task DeleteDocument(Document doc)
+    private void DeleteDocument(Document doc)
     {
-        if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete '{doc.FileName}'?"))
+        pendingDeleteDocument = doc;
+        deleteMessage = $"Are you sure you want to delete '{doc.FileName}'?";
+        isDeleteModalVisible = true;
+    }
+
+    private async Task ConfirmDeleteDocument()
+    {
+        if (pendingDeleteDocument == null)
+            return;
+
+        isDeleting = true;
+        try
         {
-            await DocumentService.DeleteAsync(doc.Id);
+            await DocumentService.DeleteAsync(pendingDeleteDocument.Id);
             await LoadDocuments();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete lease document DocumentId={DocumentId}", pendingDeleteDocument.Id);
+            ToastService.ShowError("Failed to delete the document.");
+        }
+        finally
+        {
+            isDeleting = false;
+            isDeleteModalVisible = false;
+            pendingDeleteDocument = null;
+            deleteMessage = string.Empty;
+        }
+    }
+
+    private void CancelDeleteDocument()
+    {
+        if (isDeleting)
+            return;
+
+        isDeleteModalVisible = false;
+        pendingDeleteDocument = null;
+        deleteMessage = string.Empty;
+    }
+
+    private async Task TryViewDocumentAsync(Document doc)
+    {
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to view lease document DocumentId={DocumentId}", doc.Id);
+            ToastService.ShowError("Failed to view the document.");
         }
     }
 

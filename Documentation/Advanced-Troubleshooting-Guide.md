@@ -1,8 +1,8 @@
 # Nine. - Advanced Troubleshooting Guide
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16  
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29  
 **Audience:** Administrators, support users, and maintainers
 
 ## Contents
@@ -25,9 +25,8 @@ development team. Use the following guides for normal user operations:
 - [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)
 
 This guide covers advanced troubleshooting for supported Linux and Windows
-releases. The current command reference documents the implemented Linux
-AppImage utilities; Windows procedures are documented separately below and will
-expand as the PowerShell utilities are completed.
+releases. Linux uses the AppImage utility set; Windows uses the packaged
+PowerShell utility set and the NSIS/portable distributions.
 
 Examples use `<app-version>` in place of the installed release version.
 
@@ -37,6 +36,7 @@ Desktop-integration installation:
 
 ```bash
 cd ~/Applications/Nine
+chmod +x Nine-<app-version>-x86_64.AppImage
 ./Nine-<app-version>-x86_64.AppImage
 ```
 
@@ -44,6 +44,7 @@ Release download or another location:
 
 ```bash
 cd /path/to/appimage
+chmod +x Nine-<app-version>-x86_64.AppImage
 ./Nine-<app-version>-x86_64.AppImage
 ```
 
@@ -178,8 +179,8 @@ verification notes for that Nine version.
 > sign in during verification, and create a backup before investigating
 > database-related behavior.
 
-The script extracts the AppImage because `strace` cannot follow the normal FUSE
-mount. In an isolated network namespace, the script starts the test copy with
+The script extracts the AppImage because `strace` cannot follow the normal
+AppImage runtime mount. In an isolated network namespace, the script starts the test copy with
 `--no-sandbox` because of namespace behavior. This is a test-only implementation
 detail; do not add `--no-sandbox` to normal Nine launch instructions.
 
@@ -218,7 +219,8 @@ Use the
 [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#linux)
 for:
 
-- Missing FUSE2
+- Missing `fusermount3` or `/dev/fuse`
+- Unavailable AppImage runtime mounting
 - `chrome-sandbox` errors
 - Ubuntu AppArmor profiles
 - Hardened-kernel namespace restrictions
@@ -302,9 +304,10 @@ tenant data.
 For Windows:
 
 - Capture console output by launching Nine from `cmd.exe` or PowerShell.
+- Use `nine-tool status`, `nine-tool diagnose`, or `nine-tool install <version>`
+  for installed/portable startup diagnosis and application repair.
 - Use **Add or Remove Programs** for the installer build.
-- Delete the executable for the portable build, then separately review the data
-  under `%APPDATA%\Nine`.
+- Delete the executable for the portable build, or use `nine-tool remove`.
 - Follow the
   [Windows troubleshooting section](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#windows-troubleshooting)
   for SmartScreen, Defender, portable extraction, and data-location guidance.

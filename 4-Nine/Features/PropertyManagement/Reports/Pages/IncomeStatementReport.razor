@@ -198,7 +198,6 @@
         if (AuthenticationStateTask == null) return;
 
         isLoading = true;
-        StateHasChanged();
 
         try
         {
@@ -220,7 +219,6 @@
         finally
         {
             isLoading = false;
-            StateHasChanged();
         }
     }
 

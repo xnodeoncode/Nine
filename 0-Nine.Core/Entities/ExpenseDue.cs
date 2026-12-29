@@ -65,7 +65,7 @@ public class ExpenseDue : BaseModel
     // Computed Properties
     [NotMapped]
     [Display(Name = "Amount Paid")]
-    public decimal AmountPaid => Payments.Where(p => !p.IsDeleted).Sum(p => p.AmountPaid);
+    public decimal AmountPaid => Payments.Where(p => !p.IsArchived).Sum(p => p.AmountPaid);
 
     [NotMapped]
     [Display(Name = "Balance Due")]

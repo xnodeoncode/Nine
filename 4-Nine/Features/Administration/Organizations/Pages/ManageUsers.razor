@@ -16,7 +16,6 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager Navigation
 @inject ToastService ToastService
-@inject IJSRuntime JSRuntime
 
 @attribute [OrganizationAuthorize("Owner", "Administrator")]
 @rendermode InteractiveServer
@@ -224,6 +223,15 @@
     </div>
 }
 
+<ActionConfirmModal IsVisible="@isRevokeModalVisible"
+                    Variant="danger"
+                    Title="Revoke Organization Access"
+                    Message="@revokeMessage"
+                    ConfirmText="Revoke Access"
+                    IsProcessing="@isRevoking"
+                    OnConfirm="ConfirmRevokeUserAccess"
+                    OnCancel="CancelRevokeUserAccess" />
+
 @code {
     [Parameter]
     public Guid Id { get; set; } = Guid.Empty;
@@ -237,6 +245,10 @@
     private string selectedUserId = string.Empty;
     private string selectedRole = ApplicationConstants.OrganizationRoles.User;
     private string addUserError = string.Empty;
+    private bool isRevokeModalVisible;
+    private bool isRevoking;
+    private OrganizationUser? pendingRevokeUser;
+    private string revokeMessage = string.Empty;
 
     // Nine: 3-user limit (excluding system account)
     private bool CanAddMoreUsers => organizationUsers
@@ -382,13 +394,19 @@
         }
     }
 
-    private async Task RevokeUserAccess(OrganizationUser userOrg)
+    private void RevokeUserAccess(OrganizationUser userOrg)
     {
-        if (!await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to revoke {GetUserEmail(userOrg.UserId)}'s access to this organization?"))
-        {
-            return;
-        }
+        pendingRevokeUser = userOrg;
+        revokeMessage = $"Are you sure you want to revoke {GetUserEmail(userOrg.UserId)}'s access to this organization?";
+        isRevokeModalVisible = true;
+    }
 
+    private async Task ConfirmRevokeUserAccess()
+    {
+        if (pendingRevokeUser == null)
+            return;
+
+        isRevoking = true;
         try
         {
             var currentUserId = await UserContext.GetUserIdAsync();
@@ -398,7 +416,7 @@
                 return;
             }
 
-            var success = await OrganizationService.RevokeOrganizationAccessAsync(userOrg.UserId, Id, currentUserId);
+            var success = await OrganizationService.RevokeOrganizationAccessAsync(pendingRevokeUser.UserId, Id, currentUserId);
             
             if (success)
             {
@@ -414,6 +432,23 @@
         {
             ToastService.ShowError($"Error revoking access: {ex.Message}");
         }
+        finally
+        {
+            isRevoking = false;
+            isRevokeModalVisible = false;
+            pendingRevokeUser = null;
+            revokeMessage = string.Empty;
+        }
+    }
+
+    private void CancelRevokeUserAccess()
+    {
+        if (isRevoking)
+            return;
+
+        isRevokeModalVisible = false;
+        pendingRevokeUser = null;
+        revokeMessage = string.Empty;
     }
 
     private void ShowAddUserModal()

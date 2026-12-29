@@ -22,6 +22,7 @@
 @inject IOptions<ApplicationSettings> AppSettings
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
+@inject ILogger<View> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -119,7 +120,6 @@
     IsVisible="@showEditExpenseModal"
     Expense="@selectedExpense"
     CurrentDue="@selectedExpenseCurrentDue"
-    SoftDeleteEnabled="@AppSettings.Value.SoftDeleteEnabled"
     OnCancelExpense="HandleCancelExpense"
     OnVoidExpense="HandleVoidExpense"
     OnMarkPaid="HandleMarkPaid"
@@ -282,7 +282,7 @@
     private CascadeSummary? _archivedSummary;
     private bool _hasArchivedRelated => _archivedSummary is { HasRelatedRecords: true };
     private bool showInspectionViewButton => lastInspection != null && lastInspection.Id != Guid.Empty && property.LastRoutineInspectionDate.HasValue;
-    private bool hasCurrentLease => property.Leases.Any(l => !l.IsDeleted &&
+    private bool hasCurrentLease => property.Leases.Any(l => !l.IsArchived &&
         l.Status != ApplicationConstants.LeaseStatuses.Expired &&
         l.Status != ApplicationConstants.LeaseStatuses.Terminated &&
         l.Status != ApplicationConstants.LeaseStatuses.Declined);
@@ -435,7 +435,7 @@
     private async Task ViewLease()
     {
         var lease = property.Leases
-            .Where(l => !l.IsDeleted)
+            .Where(l => !l.IsArchived)
             .OrderByDescending(l => l.StartDate)
             .FirstOrDefault();
         if (lease != null)
@@ -457,9 +457,19 @@
     {
         var doc = property.Documents.FirstOrDefault(d => d.Id == documentId);
         if (doc == null) return;
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
-        @* Navigation.NavigateTo($"/propertymanagement/documents/{documentId}"); *@
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to view document DocumentId={DocumentId}", documentId);
+            ToastService.ShowError("Failed to view the document.");
+        }
     }
 
     private void BackToList()

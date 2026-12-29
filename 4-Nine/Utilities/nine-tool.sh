@@ -1,5 +1,5 @@
 #!/bin/bash
-# NINE_TOOLSET_VERSION=1.2.3
+# NINE_TOOLSET_VERSION=1.3.0
 #
 # Nine Tool
 # One entry point for the Nine install and removal scripts.
@@ -190,7 +190,7 @@ print_validation_recovery() {
 print_system_requirement_guidance() {
     echo
     echo "The release files are valid, but system preparation is required."
-    echo "Review the FUSE2 and AppArmor installation instructions:"
+    echo "Review the fusermount3, AppImage runtime, AppArmor, and sandbox instructions:"
     echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
 }
 
@@ -223,7 +223,7 @@ install_online_release() {
     fi
 
     temporary_dir="$(mktemp -d)"
-    trap 'rm -rf -- "$temporary_dir"' RETURN
+    trap 'rm -rf -- "${temporary_dir:-}"' RETURN
 
     if [ -n "$requested_version" ]; then
         version="${requested_version#v}"
@@ -303,6 +303,21 @@ install_online_release() {
     prepare_toolset_restore "$temporary_dir/toolset-backup"
     bash "$installer_path" "$appimage_path"
     restore_current_tool "$temporary_dir/toolset-backup"
+}
+
+repair_online_release() {
+    local requested_version="${1#v}"
+    local target_appimage="$DEFAULT_APPIMAGE_DIR/Nine-$requested_version-x86_64.AppImage"
+
+    if [ -f "$target_appimage" ]; then
+        echo "Repairing integration for: $target_appimage"
+        NINE_INSTALL_CONTEXT=repair run_script install-desktop-integration.sh "$target_appimage"
+        return
+    fi
+
+    echo "Nine $requested_version is missing from $DEFAULT_APPIMAGE_DIR."
+    echo "Downloading and validating its matching release for recovery..."
+    NINE_INSTALL_CONTEXT=repair install_online_release "$requested_version"
 }
 
 install_latest_release() {
@@ -692,16 +707,32 @@ validate_release() {
 
     if ! "$appimage_check" --appimage-version >/dev/null 2>&1; then
         echo -e "${RED}The AppImage could not start its runtime check: $appimage_path${NC}" >&2
-        if ! command -v ldconfig >/dev/null 2>&1 ||
-           ! ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
-            echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED${NC}" >&2
-            echo "The current AppImage requires the FUSE2 compatibility library (libfuse.so.2)." >&2
-            print_system_requirement_guidance
-        else
-            echo -e "${RED}Release is not ready to install.${NC}" >&2
-            print_validation_recovery "${version:-unknown}" "$source_kind"
-        fi
+        echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED${NC}" >&2
+        echo "The self-contained AppImage runtime could not execute on this system." >&2
+        echo "Check architecture, execute permissions, mount restrictions, and AppArmor policy." >&2
+        echo "The extracted fallback can be tested with --appimage-extract-and-run." >&2
+        print_system_requirement_guidance
         return 1
+    fi
+
+    if [ "$(printf '%s\n%s\n' "1.3.0" "${version#v}" | sort -V | head -n 1)" = "1.3.0" ]; then
+        local fuse_helper
+        fuse_helper="$(command -v fusermount3 2>/dev/null || true)"
+        printf '  %-60s %s\n' "fusermount3" "$([ -n "$fuse_helper" ] && echo PASS || echo MISSING)"
+        printf '  %-60s %s\n' "/dev/fuse" "$([ -e /dev/fuse ] && echo PASS || echo MISSING)"
+        if [ -z "$fuse_helper" ] || [ ! -e /dev/fuse ]; then
+            echo
+            echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED FOR MOUNTED LAUNCH${NC}" >&2
+            if [ -z "$fuse_helper" ]; then
+                echo "Install the fuse3 package for this distribution to provide fusermount3." >&2
+            fi
+            if [ ! -e /dev/fuse ]; then
+                echo "The Linux FUSE device /dev/fuse is unavailable." >&2
+            fi
+            echo "The package is valid; --appimage-extract-and-run remains available without mounting." >&2
+            print_system_requirement_guidance
+            return 1
+        fi
     fi
 
     echo
@@ -792,6 +823,9 @@ show_status() {
     echo "System Integration"
     echo "------------------"
     awk -F= '
+        $1 == "APPIMAGE_RUNTIME" ||
+        $1 == "FUSE_HELPER" || $1 == "FUSE_DEVICE" ||
+        $1 == "FUSE3_PACKAGE" || $1 == "FUSE3_INSTALLED_BY_NINE" ||
         $1 == "FUSE2_PACKAGE" || $1 == "FUSE2_INSTALLED_BY_NINE" ||
         $1 == "APPARMOR_PROFILE_PATH" || $1 == "APPARMOR_PROFILE_INSTALLED_BY_NINE" ||
         $1 == "PATH_ADDED_BY_NINE" {
@@ -845,7 +879,7 @@ case "$COMMAND" in
             -h|--help)
                 echo "Usage: nine-tool.sh install [<version> | --latest | --local path-to-release-directory]"
                 echo "With no source, downloads and installs the latest GitHub release."
-                echo "A version such as 1.2.3 selects that GitHub release."
+                echo "A version such as 1.2.2 selects that GitHub release."
                 echo "--local installs from an extracted release directory."
                 exit 0
                 ;;
@@ -884,28 +918,24 @@ case "$COMMAND" in
             -h|--help)
                 echo "Usage: nine-tool.sh repair [<version>]"
                 echo "Repairs desktop integration, command symlinks, utilities, and manifest."
-                echo "When omitted, the newest installed version is used."
+                echo "With an explicit version, a missing AppImage is restored from its verified release."
+                echo "When omitted, the version matching the current toolset is used."
                 exit 0
                 ;;
         esac
         if [ "$#" -eq 0 ]; then
-            DEFAULT_APPIMAGE="$(find_latest_installed_appimage || true)"
-            if [ -z "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: no installed AppImage was found in $DEFAULT_APPIMAGE_DIR.${NC}" >&2
-                echo "Provide the AppImage path explicitly."
+            DEFAULT_VERSION="$(read_toolset_version "$SCRIPT_DIR/nine-tool.sh")"
+            if [ "$DEFAULT_VERSION" = "0" ]; then
+                echo -e "${RED}Error: the current toolset version could not be determined.${NC}" >&2
                 exit 1
             fi
-            echo "Repairing integration for: $DEFAULT_APPIMAGE"
-            set -- "$DEFAULT_APPIMAGE"
+            repair_online_release "$DEFAULT_VERSION"
+            exit $?
         elif [ "$#" -eq 1 ] &&
              [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$ ]]; then
             DEFAULT_APPIMAGE="$DEFAULT_APPIMAGE_DIR/Nine-${1#v}-x86_64.AppImage"
-            if [ ! -f "$DEFAULT_APPIMAGE" ]; then
-                echo -e "${RED}Error: installed version was not found: $DEFAULT_APPIMAGE${NC}" >&2
-                exit 1
-            fi
-            echo "Repairing integration for: $DEFAULT_APPIMAGE"
-            set -- "$DEFAULT_APPIMAGE"
+            repair_online_release "$1"
+            exit $?
         else
             echo -e "${RED}Error: repair accepts at most one installed version.${NC}" >&2
             exit 1

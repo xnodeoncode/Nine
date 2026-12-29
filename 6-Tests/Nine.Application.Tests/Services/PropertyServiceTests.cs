@@ -80,7 +80,6 @@ namespace Nine.Application.Tests
             // Create PropertyService with mocked dependencies
             var mockSettings = Options.Create(new ApplicationSettings 
             { 
-                SoftDeleteEnabled = true 
             });
             
             // Mock loggers
@@ -92,14 +91,10 @@ namespace Nine.Application.Tests
             
             // Create real NotificationService with mocked email/SMS dependencies
             var mockNotificationLogger = new Mock<ILogger<NotificationService>>();
-            var mockEmailService = new Mock<IEmailService>();
-            var mockSMSService = new Mock<ISMSService>();
             
             var notificationService = new NotificationService(
                 _context,
                 _mockUserContext.Object,
-                mockEmailService.Object,
-                mockSMSService.Object,
                 mockSettings,
                 Mock.Of<IHubContext<NotificationHub>>(),
                 mockNotificationLogger.Object
@@ -668,6 +663,123 @@ namespace Nine.Application.Tests
             Assert.Equal("700 Test St", result[0].Address); // Due in 2 days (first)
             Assert.Equal("600 Test St", result[1].Address); // Due in 5 days (second)
             Assert.Equal("800 Test St", result[2].Address); // Due in 7 days (third)
+        }
+
+        [Fact]
+        public async Task ArchiveAndRestoreAsync_UsesArchiveLifecycle()
+        {
+            var property = await _service.CreateAsync(new Property
+            {
+                Address = "900 Archive St",
+                City = "Test City",
+                State = "TS",
+                ZipCode = "12345",
+                PropertyType = "House"
+            });
+
+            Assert.DoesNotContain(await _service.GetArchivedAsync(), x => x.Id == property.Id);
+            Assert.True(await _service.ArchiveAsync(property.Id));
+            Assert.DoesNotContain(await _service.GetAllAsync(), x => x.Id == property.Id);
+            Assert.Contains(await _service.GetArchivedAsync(), x => x.Id == property.Id);
+            Assert.True(await _service.RestoreAsync(property.Id));
+            Assert.Contains(await _service.GetAllAsync(), x => x.Id == property.Id);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_CascadesAcrossPropertyLeaseGraph()
+        {
+            var property = await _service.CreateAsync(new Property
+            {
+                Address = "910 Cascade St",
+                City = "Test City",
+                State = "TS",
+                ZipCode = "12345",
+                PropertyType = "House"
+            });
+            var tenant = new Tenant
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                FirstName = "Cascade",
+                LastName = "Tenant",
+                Email = "cascade@example.com",
+                IdentificationNumber = "cascade-id",
+                CreatedBy = _testUserId,
+                CreatedOn = DateTime.UtcNow
+            };
+            var lease = new Lease
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                PropertyId = property.Id,
+                TenantId = tenant.Id,
+                StartDate = DateTime.Today,
+                EndDate = DateTime.Today.AddYears(1),
+                MonthlyRent = 1500,
+                SecurityDeposit = 1500,
+                IsActive = true,
+                Status = ApplicationConstants.LeaseStatuses.Active,
+                CreatedBy = _testUserId,
+                CreatedOn = DateTime.UtcNow
+            };
+            var invoice = new Invoice
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                LeaseId = lease.Id,
+                InvoiceNumber = "CASCADE-1",
+                InvoicedOn = DateTime.Today,
+                DueOn = DateTime.Today.AddDays(30),
+                Amount = 1500,
+                Description = "Rent",
+                Status = ApplicationConstants.InvoiceStatuses.Pending,
+                CreatedBy = _testUserId,
+                CreatedOn = DateTime.UtcNow
+            };
+            var payment = new Payment
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                InvoiceId = invoice.Id,
+                PaymentNumber = "CASCADE-PAY-1",
+                Amount = 1500,
+                PaidOn = DateTime.Today,
+                PaymentMethod = "Check",
+                CreatedBy = _testUserId,
+                CreatedOn = DateTime.UtcNow
+            };
+            _context.Tenants.Add(tenant);
+            _context.Leases.Add(lease);
+            _context.Invoices.Add(invoice);
+            _context.Payments.Add(payment);
+            _context.OrganizationUsers.Add(new OrganizationUser
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                UserId = _testUserId,
+                Role = ApplicationConstants.OrganizationRoles.Owner,
+                GrantedBy = _testUserId,
+                GrantedOn = DateTime.UtcNow,
+                IsActive = true,
+                CreatedBy = _testUserId,
+                CreatedOn = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            var summary = await _service.GetDeleteCascadeSummaryAsync(property.Id);
+
+            Assert.True(summary.Counts["Leases"] >= 1);
+            Assert.True(summary.Counts["Invoices"] >= 1);
+            Assert.True(summary.Counts["Payments"] >= 1);
+            Assert.True(await _service.DeleteAsync(property.Id));
+            Assert.Null(await _context.Properties.FindAsync(property.Id));
+            Assert.Null(await _context.Leases.FindAsync(lease.Id));
+            Assert.Null(await _context.Invoices.FindAsync(invoice.Id));
+            Assert.Null(await _context.Payments.FindAsync(payment.Id));
+            Notification notification = await _context.Notifications
+                .SingleAsync(n => n.Title == "Property Deleted");
+            Assert.Contains(property.Address, notification.Message);
+            Assert.Contains(summary.Summary, notification.Message);
         }
 
         #endregion

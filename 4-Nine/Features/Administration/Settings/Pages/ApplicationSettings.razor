@@ -133,30 +133,32 @@
                                     <div class="col-md-4">
                                         <label class="form-label">Late Fee Percentage *</label>
                                         <div class="input-group">
-                                            <InputNumber @bind-Value="settingsModel.LateFeePercentage" class="form-control" step="0.01" />
+                                            <InputNumber @bind-Value="settingsModel.LateFeePercent" class="form-control" step="0.01" />
                                             <span class="input-group-text">%</span>
                                         </div>
-                                        <ValidationMessage For="() => settingsModel.LateFeePercentage" class="text-danger small" />
-                                        <small class="text-muted">Percentage of rent amount (e.g., 0.05 = 5%)</small>
+                                        <ValidationMessage For="() => settingsModel.LateFeePercent" class="text-danger small" />
+                                        <small class="text-muted">Percentage of rent amount (e.g., 5 = 5% or 3.5 = 3.5%)</small>
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Maximum Late Fee *</label>
                                         <div class="input-group">
                                             <span class="input-group-text">$</span>
-                                            <InputNumber @bind-Value="settingsModel.MaxLateFeeAmount" class="form-control" step="0.01" />
+                                            <InputText @bind-Value="settingsModel.MaxLateFeeAmountText"
+                                                       class="form-control"
+                                                       inputmode="decimal" />
                                         </div>
-                                        <ValidationMessage For="() => settingsModel.MaxLateFeeAmount" class="text-danger small" />
+                                        <ValidationMessage For="() => settingsModel.MaxLateFeeAmountText" class="text-danger small" />
                                         <small class="text-muted">Cap on late fee amount</small>
                                     </div>
                                 </div>
 
-                                @if (settingsModel.LateFeePercentage > 0)
+                                @if (settingsModel.LateFeePercent > 0)
                                 {
                                     <div class="alert alert-info mt-3">
                                         <strong>Example:</strong> For a $1,000 rent payment:
                                         <ul class="mb-0 mt-2">
-                                            <li>Calculated late fee: $@((1000 * settingsModel.LateFeePercentage).ToString("F2"))</li>
-                                            <li>Actual late fee (with cap): $@(Math.Min(1000 * settingsModel.LateFeePercentage, settingsModel.MaxLateFeeAmount).ToString("F2"))</li>
+                                            <li>Calculated late fee: $@((1000 * settingsModel.LateFeeRate).ToString("F2"))</li>
+                                            <li>Actual late fee (with cap): $@(Math.Min(1000 * settingsModel.LateFeeRate, settingsModel.MaxLateFeeAmount).ToString("F2"))</li>
                                         </ul>
                                     </div>
                                 }
@@ -294,7 +296,7 @@
                                 @if (settingsModel.LateFeeEnabled)
                                 {
                                     <li><strong>Grace Period:</strong> @settingsModel.LateFeeGracePeriodDays days</li>
-                                    <li><strong>Percentage:</strong> @(settingsModel.LateFeePercentage * 100)%</li>
+                                    <li><strong>Percentage:</strong> @settingsModel.LateFeePercent.ToString("0.##")%</li>
                                     <li><strong>Max Fee:</strong> $@settingsModel.MaxLateFeeAmount.ToString("F2")</li>
                                     <li><strong>Auto-Apply:</strong> @(settingsModel.LateFeeAutoApply ? "Yes" : "No")</li>
                                 }
@@ -478,8 +480,8 @@
                 LateFeeEnabled = settings.LateFeeEnabled,
                 LateFeeAutoApply = settings.LateFeeAutoApply,
                 LateFeeGracePeriodDays = settings.LateFeeGracePeriodDays,
-                LateFeePercentage = settings.LateFeePercentage,
-                MaxLateFeeAmount = settings.MaxLateFeeAmount
+                LateFeePercent = settings.LateFeePercentage * 100m,
+                MaxLateFeeAmountText = settings.MaxLateFeeAmount.ToString("F2")
             };
         }
     }
@@ -532,11 +534,12 @@
             settings.LateFeeEnabled = settingsModel.LateFeeEnabled;
             settings.LateFeeAutoApply = settingsModel.LateFeeAutoApply;
             settings.LateFeeGracePeriodDays = settingsModel.LateFeeGracePeriodDays;
-            settings.LateFeePercentage = settingsModel.LateFeePercentage;
+            settings.LateFeePercentage = settingsModel.LateFeeRate;
             settings.MaxLateFeeAmount = settingsModel.MaxLateFeeAmount;
             settings.LastModifiedOn = DateTime.UtcNow;
 
             await OrganizationService.UpdateOrganizationSettingsAsync(settings);
+            settingsModel.MaxLateFeeAmountText = settings.MaxLateFeeAmount.ToString("F2");
             
             // Save calendar settings
             if (calendarSettings.Any())
@@ -628,7 +631,7 @@
         // Find all pending invoices that are past due
         var overdueInvoices = await DbContext.Invoices
             .Include(i => i.Lease)
-            .Where(i => !i.IsDeleted &&
+            .Where(i => !i.IsArchived &&
                        i.OrganizationId == organizationId &&
                        i.Status == "Pending" &&
                        i.DueOn < today)
@@ -684,7 +687,7 @@
         return next2AM.ToString("MMM dd, yyyy h:mm tt");
     }
 
-    public class OrganizationSettingsModel
+    public class OrganizationSettingsModel : IValidatableObject
     {
         public bool LateFeeEnabled { get; set; } = true;
 
@@ -695,11 +698,26 @@
         public int LateFeeGracePeriodDays { get; set; } = 5;
 
         [Required]
-        [Range(0, 1, ErrorMessage = "Late fee percentage must be between 0% and 100%")]
-        public decimal LateFeePercentage { get; set; } = 0.05m;
+        [Range(0, 100, ErrorMessage = "Late fee percentage must be between 0% and 100%")]
+        public decimal LateFeePercent { get; set; } = 5m;
+
+        public decimal LateFeeRate => LateFeePercent / 100m;
 
         [Required]
-        [Range(0, 10000, ErrorMessage = "Maximum late fee must be between $0 and $10,000")]
-        public decimal MaxLateFeeAmount { get; set; } = 50.00m;
+        [RegularExpression(@"^\d+(\.\d{1,2})?$", ErrorMessage = "Maximum late fee must be a valid amount with no more than two decimal places")]
+        public string MaxLateFeeAmountText { get; set; } = "50.00";
+
+        public decimal MaxLateFeeAmount =>
+            decimal.TryParse(MaxLateFeeAmountText, out decimal value) ? value : 0m;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (MaxLateFeeAmount < 0m || MaxLateFeeAmount > 10000m)
+            {
+                yield return new ValidationResult(
+                    "Maximum late fee must be between $0 and $10,000",
+                    new[] { nameof(MaxLateFeeAmountText) });
+            }
+        }
     }
 }

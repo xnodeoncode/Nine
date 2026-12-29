@@ -55,7 +55,7 @@ public class OrganizationRoleAuthorizationHandler : AuthorizationHandler<Organiz
             .Where(uo => uo.UserId == userId 
                       && uo.OrganizationId == user.ActiveOrganizationId 
                       && uo.IsActive 
-                      && !uo.IsDeleted)
+                      && !uo.IsArchived)
             .FirstOrDefaultAsync();
 
         if (OrganizationUser == null)

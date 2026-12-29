@@ -1,10 +1,12 @@
 @using Nine.Core.Constants
 @using Nine.Core.Entities
 @using Nine.Shared.UI.Components.Entities.Properties
+@using Nine.Shared.UI.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Security.Claims
 @inject NavigationManager Navigation
 @inject PropertyService PropertyService
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
 @namespace Nine.Shared.UI.Features.PropertyManagement.Properties
 
@@ -61,7 +63,6 @@ else
         SortAscending="@sortAscending"
         TotalCount="@totalCount"
         AvailableCount="@availableCount"
-        PendingCount="@pendingCount"
         OccupiedCount="@occupiedCount"
         TotalMonthlyRent="@totalMonthlyRent"
         OnSearchChanged="HandleSearchChanged"
@@ -135,7 +136,6 @@ else
 
     private int totalCount = 0;
     private int availableCount = 0;
-    private int pendingCount = 0;
     private int occupiedCount = 0;
     private decimal totalMonthlyRent = 0;
     private PropertyListViewMode viewMode = PropertyListViewMode.Table;
@@ -174,7 +174,20 @@ else
     {
         if (firstRender && PropertyId.HasValue)
         {
-            await JSRuntime.InvokeVoidAsync("scrollToElement", $"property-{PropertyId.Value}");
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("scrollToElement", $"property-{PropertyId.Value}");
+            }
+            catch (JSException)
+            {
+                // The scroll target may not be available or JavaScript interop may fail.
+                ToastService.ShowError("Failed to scroll to the property element.");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The client may have disconnected while the component was rendering.
+                ToastService.ShowError("Failed to scroll to the property element.");
+            }
         }
     }
 
@@ -188,7 +201,7 @@ else
         }
 
         var allProperties = await PropertyService.GetAllAsync();
-        properties = allProperties.Where(p=>p.IsDeleted==false).ToList();
+        properties = allProperties.Where(p=>p.IsArchived==false).ToList();
     }
 
     private void FilterProperties()
@@ -219,7 +232,6 @@ else
         {
             totalCount = filteredProperties.Count;
             availableCount = filteredProperties.Count(p => p.Status == ApplicationConstants.PropertyStatuses.Available);
-            pendingCount = filteredProperties.Count(p => p.Status == ApplicationConstants.PropertyStatuses.ApplicationPending || p.Status == ApplicationConstants.PropertyStatuses.LeasePending);
             occupiedCount = filteredProperties.Count(p => p.Status == ApplicationConstants.PropertyStatuses.Occupied);
             totalMonthlyRent = filteredProperties.Sum(p => p.MonthlyRent);
         }
