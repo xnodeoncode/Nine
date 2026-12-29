@@ -99,8 +99,13 @@ public sealed class DatabasePreviewServiceTests : IDisposable
 
     private static TestApplicationDbContext CreateFileContext(string databasePath)
     {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Pooling = false
+        }.ToString();
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlite($"DataSource={databasePath}")
+            .UseSqlite(connectionString)
             .Options;
         return new TestApplicationDbContext(options);
     }

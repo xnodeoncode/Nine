@@ -84,7 +84,7 @@ public class DatabasePreviewService
 
         try
         {
-            using var conn = new SqliteConnection($"Data Source={backupPath}");
+            using var conn = new SqliteConnection(CreateBackupConnectionString(backupPath));
             await conn.OpenAsync();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM sqlite_master;";
@@ -119,7 +119,7 @@ public class DatabasePreviewService
 
         try
         {
-            using var conn = new SqliteConnection($"Data Source={backupPath}");
+            using var conn = new SqliteConnection(CreateBackupConnectionString(backupPath));
             await conn.OpenAsync();
             using (var cmd = conn.CreateCommand())
             {
@@ -366,7 +366,7 @@ public class DatabasePreviewService
 
     private static SqliteConnection OpenBackupConnection(string path, string? password)
     {
-        var conn = new SqliteConnection($"Data Source={path}");
+        var conn = new SqliteConnection(CreateBackupConnectionString(path));
         conn.Open();
         if (!string.IsNullOrEmpty(password))
         {
@@ -375,6 +375,17 @@ public class DatabasePreviewService
             cmd.ExecuteNonQuery();
         }
         return conn;
+    }
+
+    private static string CreateBackupConnectionString(string path)
+    {
+        SqliteConnectionStringBuilder builder = new()
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        };
+        return builder.ToString();
     }
 
     // Reader helpers — raw SQLite stores Guids/dates as TEXT
