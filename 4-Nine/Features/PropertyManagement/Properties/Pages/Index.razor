@@ -4,6 +4,7 @@
 @inject PropertyService PropertyService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
+@inject ILogger<Index> Logger
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager", "User")]
 @rendermode InteractiveServer
 
@@ -21,10 +22,10 @@
                 <i class="bi bi-list-ul"></i>
             </button>
         </div>
-        @if (currentTab == PropertyMarketTab.Available && availableTabCount < maxProperties)
+        @if (activePortfolioCount < maxProperties)
         {
             <button class="btn btn-primary" @onclick="CreateProperty">
-                <i class="bi bi-plus-lg"></i> Add Property
+                <i class="bi bi-plus-lg"></i> New Property
             </button>
         }
     </div>
@@ -172,17 +173,13 @@
     // back onto the market at any time before the lease is fully active.
     private static readonly IReadOnlyList<string> AvailableTabStatuses = new List<string>
     {
-        ApplicationConstants.PropertyStatuses.Available,
-        ApplicationConstants.PropertyStatuses.ApplicationPending,
-        ApplicationConstants.PropertyStatuses.LeasePending,
-        ApplicationConstants.PropertyStatuses.MoveInPending
+        ApplicationConstants.PropertyStatuses.Available
     };
 
     // Sub-statuses under the "Occupied" market tab.
     private static readonly IReadOnlyList<string> OccupiedTabStatuses = new List<string>
     {
-        ApplicationConstants.PropertyStatuses.Occupied,
-        ApplicationConstants.PropertyStatuses.MoveOutPending
+        ApplicationConstants.PropertyStatuses.Occupied
     };
 
     private List<Property> allProperties = new List<Property>();
@@ -190,6 +187,7 @@
     private List<Property> filteredProperties = new List<Property>();
     private PropertyMarketTab currentTab = PropertyMarketTab.Available;
     private int availableTabCount => allProperties.Count(p => AvailableTabStatuses.Contains(p.Status));
+    private int activePortfolioCount => allProperties.Count(p => !p.IsArchived);
     private int occupiedTabCount => allProperties.Count(p => OccupiedTabStatuses.Contains(p.Status));
     private int offMarketTabCount => allProperties.Count(p => ApplicationConstants.PropertyStatuses.InactiveStatuses.Contains(p.Status));
     private PropertyListViewMode viewMode = PropertyListViewMode.Table;
@@ -236,17 +234,27 @@
     {
         if (firstRender)
         {
-            var saved = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "propertyListMarketTab");
-            var savedTab = saved switch
+            try
             {
-                "occupied" => PropertyMarketTab.Occupied,
-                "offmarket" => PropertyMarketTab.OffMarket,
-                _ => PropertyMarketTab.Available
-            };
-            if (savedTab != currentTab)
+                var saved = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "propertyListMarketTab");
+                var savedTab = saved switch
+                {
+                    "occupied" => PropertyMarketTab.Occupied,
+                    "offmarket" => PropertyMarketTab.OffMarket,
+                    _ => PropertyMarketTab.Available
+                };
+                if (savedTab != currentTab)
+                {
+                    ApplyTab(savedTab);
+                    StateHasChanged();
+                }
+            }
+            catch (JSDisconnectedException)
             {
-                ApplyTab(savedTab);
-                StateHasChanged();
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to restore property list tab preference.");
             }
         }
     }
@@ -282,7 +290,17 @@
             PropertyMarketTab.OffMarket => "offmarket",
             _ => "available"
         };
-        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "propertyListMarketTab", value);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "propertyListMarketTab", value);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save property list tab preference.");
+        }
     }
 
     private void ApplySort()
@@ -366,12 +384,7 @@
         NavigationManager.NavigateTo($"/propertymanagement/properties/{propertyId}");
     }
 
-    private void DeleteProperty(Guid propertyId)
-    {
-        NavigationManager.NavigateTo($"/propertymanagement/properties/delete/{propertyId}");
-    }
-
-    private bool CanArchiveOrDelete(Property property)
+    private bool CanArchive(Property property)
     {
         _cannotProceedReasons = new();
         if (!property.IsActive)
@@ -384,7 +397,7 @@
     private async Task ShowArchiveModal(Guid id)
     {
         var property = allProperties.FirstOrDefault(p => p.Id == id);
-        if (property != null && !CanArchiveOrDelete(property))
+        if (property != null && !CanArchive(property))
         {
             _showCannotProceedModal = true;
             return;
@@ -396,12 +409,6 @@
 
     private async Task ShowDeleteModal(Guid id)
     {
-        var property = allProperties.FirstOrDefault(p => p.Id == id);
-        if (property != null && !CanArchiveOrDelete(property))
-        {
-            _showCannotProceedModal = true;
-            return;
-        }
         _pendingId = id;
         _cascade = await PropertyService.GetDeleteCascadeSummaryAsync(id);
         _showDeleteModal = true;

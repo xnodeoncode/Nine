@@ -9,8 +9,7 @@ namespace Nine.Application.Services.PdfGenerators
     {
         public static byte[] GenerateInvoicePdf(Invoice invoice)
         {
-            // Configure QuestPDF license
-            QuestPDF.Settings.License = LicenseType.Community;
+            PdfFontInitializer.EnsureInitialized();
 
             var document = QuestPDF.Fluent.Document.Create(container =>
             {
@@ -19,7 +18,7 @@ namespace Nine.Application.Services.PdfGenerators
                     page.Size(PageSizes.Letter);
                     page.Margin(2, Unit.Centimetre);
                     page.PageColor(Colors.White);
-                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily("Arial"));
+                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily(PdfFontInitializer.DefaultFontFamily));
 
                     page.Header().Element(content => ComposeHeader(content, invoice));
                     page.Content().Element(content => ComposeContent(content, invoice));
@@ -81,7 +80,7 @@ namespace Nine.Application.Services.PdfGenerators
                 column.Item().PaddingTop(10).Element(c => ComposeInvoiceDetails(c, invoice));
 
                 // Payments Section (if any)
-                if (invoice.Payments != null && invoice.Payments.Any(p => !p.IsDeleted))
+                if (invoice.Payments != null && invoice.Payments.Any(p => !p.IsArchived))
                 {
                     column.Item().PaddingTop(15).Element(c => ComposePaymentsSection(c, invoice));
                 }
@@ -182,7 +181,7 @@ namespace Nine.Application.Services.PdfGenerators
                     });
 
                     // Rows
-                    foreach (var payment in invoice.Payments.Where(p => !p.IsDeleted).OrderBy(p => p.PaidOn))
+                    foreach (var payment in invoice.Payments.Where(p => !p.IsArchived).OrderBy(p => p.PaidOn))
                     {
                         table.Cell().Padding(5).Text(payment.PaidOn.ToString("MMM dd, yyyy")).FontSize(9);
                         table.Cell().Padding(5).Text(payment.PaymentMethod ?? "N/A").FontSize(9);

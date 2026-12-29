@@ -1,6 +1,6 @@
 # Nine.
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/xnodeoncode/Nine/releases)
+[![Version](https://img.shields.io/badge/version-latest-blue.svg)](https://github.com/xnodeoncode/Nine/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey.svg)](#download)
@@ -60,18 +60,15 @@
 
 ## Download
 
-**Latest Release: v1.2.1**
-
-[![Download for Linux](https://img.shields.io/badge/Download-Linux%20AppImage-blue.svg?style=for-the-badge&logo=linux)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x86_64.AppImage)
-[![Download for Windows](https://img.shields.io/badge/Download-Windows%20Setup-blue.svg?style=for-the-badge&logo=windows)](https://github.com/xnodeoncode/Nine/releases/download/v1.2.0/Nine-1.2.0-x64-Setup.exe)
-
-**All Downloads:** [View v1.2.1 Release](https://github.com/xnodeoncode/Nine/releases/tag/v1.2.0)
+Download the latest version of Nine, and earlier versions, from the [Releases](https://github.com/xnodeoncode/Nine/releases/) page.
 
 ---
 
 ## Getting Started
 
-**New to Nine?** Follow the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)** for a walkthrough on downloading, installing, and getting started with the app.
+**New to Nine?**  
+Start with the **[Quick Start Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md)**. It provides guidance on installing Nine, creating your account, logging in and adding your first property.  
+For advanced installations, refer to the **[Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md)**.
 
 ---
 
@@ -85,7 +82,9 @@
 | **Disk**    | 2 GB                          | 4 GB            |
 | **Display** | 1280x800                      | 1920x1080       |
 
-Nine. is distributed as an **AppImage** on Linux (no installation required) and a **self-contained, portable .exe** on Windows. Nine is tested on RHEL 10 with GNOME; see [AppImage Requirements](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md#appimage-requirements) for what your Linux system needs to provide.
+Nine is distributed as an **AppImage** on Linux, and a **self-contained, portable .exe** on Windows. Windows portable.exe requires no installation.  
+The AppImage for Linux, is distributed with an **installation script (and other tools)** to automate the integration with your Desktop Environment (GNOME, KDE Plasma).  
+The **Windows Installer** .msi file provides the full install experience or the current user only or all login users.
 
 ---
 
@@ -95,29 +94,6 @@ Nine. is distributed as an **AppImage** on Linux (no installation required) and 
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/database.svg" width="16" height="16" alt=""> **[Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md)** — Backup, restore, troubleshooting
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/table.svg" width="16" height="16" alt=""> **[Compatibility Matrix](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Compatibility-Matrix.md)** — Version compatibility and upgrade paths
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/shield-lock.svg" width="16" height="16" alt=""> **[Privacy Statement](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Privacy.md)** — What Nine stores and what it does not collect
-
----
-
-## Application Limits
-
-Nine. is intentionally constrained for an optimal user experience:
-
-| Items             | Limit                          | Reason                                |
-| ----------------- | ------------------------------ | ------------------------------------- |
-| **Properties**    | Maximum 9                      | Focused workflows — it's our identity |
-| **Users**         | Maximum 4 (1 system + 3 login) | Simplified access control             |
-| **Organizations** | 1                              | Desktop application scope             |
-| **File uploads**  | 10 MB per file                 | Performance management                |
-
----
-
-## Technology Stack
-
-- **Framework:** ASP.NET Core 10.0 + Blazor Server
-- **Desktop:** ElectronNET.Core 0.4.1
-- **Database:** SQLite with SQLCipher AES-256 encryption
-- **PDF Generation:** QuestPDF, used under its own license (not Nine's MIT license) — see [Third-Party Licenses](#third-party-licenses)
-- **UI:** Bootstrap 5.3.9, Bootstrap Icons
 
 ---
 

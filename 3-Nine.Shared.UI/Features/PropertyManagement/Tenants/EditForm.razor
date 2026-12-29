@@ -115,13 +115,12 @@ else
 
                         <div class="d-flex gap-2 text-align-right justify-content-end">
                             <button type="button" class="btn btn-outline-secondary" @onclick="Cancel">Cancel</button>
-                            <button type="button" class="btn btn-secondary" @onclick="ViewTenant">View Tenant</button>
                             <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
                                 @if (isSubmitting)
                                 {
                                     <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                                 }
-                                Update Tenant
+                                Save
                             </button>
                         </div>
                     </Microsoft.AspNetCore.Components.Forms.EditForm>
@@ -250,6 +249,7 @@ else
         {
             isSubmitting = false;
         }
+        NavigationManager.NavigateTo($"/propertymanagement/tenants/{TenantId}");
     }
 
     private void ViewTenant()

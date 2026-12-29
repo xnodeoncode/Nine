@@ -170,7 +170,6 @@
     {
         selectedFilter = days;
         await OnFilterChanged.InvokeAsync(days);
-        StateHasChanged();
     }
 
     private List<Lease> GetFilteredLeases()

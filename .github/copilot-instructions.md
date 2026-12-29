@@ -119,7 +119,7 @@ Workflow Services                       (2-Nine.Application/Services/Workflows/)
   └─ AccountWorkflowService             (User account workflows)
 
 Legacy:
-  └─ PropertyManagementService          (Being phased out - do not extend)
+  └─ PropertyManagementService          (DEPRECATED - Legacy service, no longer maintained, replaced by entity-specific services, - do not extend)
 ```
 
 **BaseService<TEntity> Pattern:**
@@ -128,7 +128,7 @@ All entity services inherit from `BaseService<TEntity>` which provides:
 
 - ✅ **Automatic organization isolation** - All queries filtered by `OrganizationId`
 - ✅ **Audit field management** - `CreatedBy`, `CreatedOn`, `LastModifiedBy`, `LastModifiedOn` set automatically
-- ✅ **Soft delete support** - Respects `ApplicationSettings.SoftDeleteEnabled`
+- ✅ **Archive support** - Normal queries exclude `IsArchived` records
 - ✅ **Validation hooks** - Override `ValidateEntityAsync()` for custom rules
 - ✅ **Lifecycle hooks** - `SetCreateDefaultsAsync()`, `AfterCreateAsync()`
 
@@ -138,7 +138,7 @@ All entity services inherit from `BaseService<TEntity>` which provides:
 - `GetAllAsync()` - Returns all entities for active organization
 - `CreateAsync(TEntity entity)` - Creates with automatic tracking fields
 - `UpdateAsync(TEntity entity)` - Updates with org verification
-- `DeleteAsync(Guid id)` - Soft/hard deletes based on settings
+- `DeleteAsync(Guid id)` - Permanently deletes with entity-specific cascade handling
 
 **Entity-Specific Service Pattern:**
 
@@ -170,7 +170,7 @@ public class LeaseService : BaseService<Lease>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(l => l.PropertyId == propertyId && !l.IsDeleted)
+            .Where(l => l.PropertyId == propertyId && !l.IsArchived)
             .Include(l => l.Property)
             .Include(l => l.Tenant)
             .Where(l => l.Property.OrganizationId == orgId)
@@ -272,7 +272,7 @@ public async Task<List<Property>> GetPropertiesAsync()
     var activeOrgId = await _userContext.GetActiveOrganizationIdAsync();
 
     return await _dbContext.Properties
-        .Where(p => p.OrganizationId == activeOrgId && !p.IsDeleted)
+        .Where(p => p.OrganizationId == activeOrgId && !p.IsArchived)
         .ToListAsync();
 }
 ```
@@ -406,12 +406,13 @@ The `Components/Common/` folder contains reusable components used across all ent
 </div>
 ```
 
-### Soft Delete Pattern
+### Archive and Delete Pattern
 
-- Entities inherit from `BaseModel` which provides audit fields (`CreatedOn`, `CreatedBy`, `LastModifiedOn`, `LastModifiedBy`, `IsDeleted`)
-- **Never hard delete** - always set `IsDeleted = true` when deleting
-- Controlled by `ApplicationSettings.SoftDeleteEnabled` configuration
-- All queries must filter `.Where(x => !x.IsDeleted)` - this is non-negotiable
+- Entities inherit from `BaseModel` which provides audit fields (`CreatedOn`, `CreatedBy`, `LastModifiedOn`, `LastModifiedBy`, `IsArchived`)
+- Use `ArchiveAsync` for recoverable removal from daily operations.
+- Use `DeleteAsync` for an explicitly confirmed permanent removal.
+- Permanent deletes must enforce entity business rules and remove related records according to the documented cascade summary.
+- Active/list queries must filter archived records; archive and history queries must opt in explicitly.
 
 ### Authentication & Authorization
 
@@ -598,7 +599,7 @@ public async Task<List<Entity>> GetEntitiesAsync()
 
     return await _dbContext.Entities
         .Include(e => e.RelatedEntity)
-        .Where(e => !e.IsDeleted && e.OrganizationId == activeOrgId)
+        .Where(e => !e.IsArchived && e.OrganizationId == activeOrgId)
         .ToListAsync();
 }
 
@@ -714,7 +715,7 @@ Components/PropertyManagement/[Entity]/
 2. **DO NOT** extend or add methods to `PropertyManagementService` - it's legacy code being phased out
 3. **DO NOT** forget `OrganizationId` filtering - security breach waiting to happen
 4. **DO NOT** hard-code status values - use `ApplicationConstants` classes
-5. **DO NOT** hard delete entities - always soft delete (check `SoftDeleteEnabled` setting)
+5. **DO NOT** use archive as a substitute for permanent delete, or permanent delete without its cascade confirmation
 6. **DO NOT** set tracking fields (`CreatedBy`, `CreatedOn`, `LastModifiedBy`, `LastModifiedOn`) in UI - services handle this automatically
 7. **DO NOT** query without `.Include()` for navigation properties you'll need
 8. **DO NOT** use `!` null-forgiving operator without null checks - validate properly
@@ -723,10 +724,18 @@ Components/PropertyManagement/[Entity]/
 
 ## Toast Notifications
 
-- Use `ToastService` (singleton) for user feedback instead of JavaScript alerts
-- Pattern: `await JSRuntime.InvokeVoidAsync("toastService.showSuccess", "Message")`
-- Types: Success, Error, Warning, Info
-- Auto-dismiss after 5 seconds (configurable)
+- Use scoped `ToastService` from `Nine.Shared.UI.Services` for transient success,
+  warning, error, or info feedback.
+- Use `PageAlert` from `Nine.Shared.UI.Components.Common` for persistent
+  page-level outcomes requiring a user decision or recovery action.
+- Use inline alerts for form-local validation and modal-local errors.
+- Use `Modal` or `ActionConfirmModal` for destructive/irreversible confirmations.
+- Do not use browser-native `alert`, `confirm`, or `prompt`; they are inconsistent
+  in Electron/Chromium and can break user activation.
+- Do not inject or call `ToastService` from Application, workflow, or background
+  services. Return structured results, typed errors, logs, or persistent
+  notifications and let Razor components select the presentation channel.
+- See `Documentation/application-message-policy.md` for the complete contract.
 
 ## Document Management
 
@@ -819,7 +828,7 @@ public class DocumentService : BaseService<Document>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(d => d.PropertyId == propertyId && !d.IsDeleted)
+            .Where(d => d.PropertyId == propertyId && !d.IsArchived)
             .Include(d => d.Property)
             .Where(d => d.Property.OrganizationId == orgId)
             .ToListAsync();
@@ -863,8 +872,8 @@ The project maintains comprehensive documentation organized by implementation st
 
 The project follows **Semantic Versioning (MAJOR.MINOR.PATCH)**:
 
-- **MAJOR** version (X.0.0): Breaking changes that trigger database schema updates
-- **MINOR** version (0.X.0): Significant UI changes or new features (backward compatible)
+- **MAJOR** version (X.0.0): Breaking changes, including schema migrations that require manual intervention or are not backward-recoverable
+- **MINOR** version (0.X.0): Significant UI changes, new features, or any automatic EF Core schema migration
 - **PATCH** version (0.0.X): Bug fixes, minor updates, safe application updates
 
 **Current Development Status:**
@@ -911,9 +920,21 @@ The database filename and schema version are tracked separately from the applica
    - Indicates entity models have stabilized
 
 4. **Migration triggers**:
-   - MAJOR version bump → Database schema migration required
-   - MINOR version bump → Database filename updates (new .db file)
-   - PATCH version bump → No database changes (application updates only)
+   - MAJOR version bump → Breaking/manual database migration or schema conversion
+   - MINOR version bump → Automatic schema migration and new database filename
+   - PATCH version bump → No database schema changes
+
+**SQLite migration rule:**
+
+- Any entity/model schema change requires at least a MINOR release.
+- EF Core's SQLite provider may implement column, type, constraint, or foreign-key
+  changes by rebuilding a table rather than using direct `ALTER TABLE` SQL.
+- Some EF Core SQLite operations can require reviewed raw SQL or a custom
+  create-copy-migrate-drop migration. Confirm the generated migration before
+  applying it.
+- Rebuild or custom-SQL requirements are classified as MAJOR only when the
+  migration cannot be completed automatically and safely, loses data semantics,
+  or requires manual user intervention. Otherwise they remain MINOR.
 
 **Example Version Progression:**
 
@@ -949,8 +970,10 @@ The database filename and schema version are tracked separately from the applica
 - At v1.0.0 release, formalize database versioning with `app_v1.0.0.db`
 
 <!-- mermaid-ai-skills:start -->
+
 ## Mermaid Diagrams
 
 When the user asks to create, edit, or visualize a diagram, follow the
 instructions in `.github/instructions/mermaid.instructions.md`.
+
 <!-- mermaid-ai-skills:end -->

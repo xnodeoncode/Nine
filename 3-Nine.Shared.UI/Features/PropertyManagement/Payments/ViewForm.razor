@@ -1,9 +1,21 @@
 @using Nine.Core.Entities
+@using Nine.Shared.UI.Services
+@using Nine.Shared.UI.Components.Common
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 @inject PaymentService PaymentService
 @inject DocumentService DocumentService
+@inject ToastService ToastService
 @inject IJSRuntime JSRuntime
+
+@if (document != null)
+{
+    <PdfViewerModal IsVisible="@showPdfViewer"
+                    Title="Payment Receipt"
+                    FileName="@document.FileName"
+                    FileData="@document.FileData"
+                    OnClose="ClosePdfViewer" />
+}
 
 @if (payment == null)
 {
@@ -336,6 +348,7 @@ else
     private Payment? payment;
     private bool isGenerating = false;
     private Document? document = null;
+    private bool showPdfViewer;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
@@ -365,31 +378,40 @@ else
         Navigation.NavigateTo("/propertymanagement/payments");
     }
 
-    private async Task ViewDocument()
+    private void ViewDocument()
     {
         if (document != null)
-        {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
-        }
+            showPdfViewer = true;
+    }
+
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
     }
 
     private async Task DownloadDocument()
     {
         if (document != null)
         {
-            var fileName = document.FileName;
-            var fileData = document.FileData;
-            var mimeType = document.FileType;
+            try
+            {
+                var fileName = document.FileName;
+                var fileData = document.FileData;
+                var mimeType = document.FileType;
 
-            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+            }
+            catch (JSException)
+            {
+                // The JavaScript download operation could not be completed.
+                ToastService.ShowError("Failed to download the document.");
+            }
         }
     }
 
     private async Task GeneratePaymentReceipt()
     {
         isGenerating = true;
-        StateHasChanged();
 
         try
         {
@@ -411,7 +433,7 @@ else
                 PropertyId = payment.Invoice?.Lease?.PropertyId,
                 TenantId = payment.Invoice?.Lease?.TenantId,
                 InvoiceId = payment.InvoiceId,
-                IsDeleted = false
+                IsArchived = false
             };
 
             // Save to database
@@ -424,18 +446,16 @@ else
 
             // Reload payment and document
             this.document = document;
-            StateHasChanged();
 
-            await JSRuntime.InvokeVoidAsync("alert", "Payment receipt generated successfully!");
+            ToastService.ShowSuccess("Payment receipt generated successfully!");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error generating payment receipt: {ex.Message}");
+            ToastService.ShowError($"Error generating payment receipt: {ex.Message}");
         }
         finally
         {
             isGenerating = false;
-            StateHasChanged();
         }
     }
 }

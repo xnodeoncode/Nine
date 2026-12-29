@@ -8,6 +8,7 @@ using Nine.Extensions;
 using Nine.Infrastructure.Services;
 using Nine.Infrastructure.Interfaces;
 using Nine.Shared.Services;
+using Nine.Shared.UI.Services;
 using Nine.Shared.Authorization;
 using Nine.Application.Services;
 using Nine.Application.Services.Workflows;
@@ -17,9 +18,13 @@ using ElectronNET.API;
 using Microsoft.Extensions.Options;
 using Nine.Application.Services.PdfGenerators;
 using Nine.Shared.Components.Account;
+using Microsoft.AspNetCore.DataProtection;
+using Nine.Services;
 
-// Initialize SQLCipher before any database operations
-SQLitePCL.Batteries_V2.Init();
+// EF Core 11 also includes the standard e_sqlite3 bundle. Select SQLCipher explicitly
+// before EF or any other component can initialize the global SQLitePCL provider.
+SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_e_sqlcipher());
+SQLitePCL.raw.FreezeProvider();
 SQLitePCL.raw.sqlite3_initialize();
 
 WebApplication app = null!;
@@ -42,7 +47,7 @@ if (HybridSupport.IsElectronActive)
     NetworkLockdown.RestrictHostsToLoopback(builder.Configuration);
 }
 
-
+ConfigureDataProtection(builder);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -69,7 +74,7 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
-    
+
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityUserAccessor>();
@@ -85,7 +90,6 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, OrganizationPolicyPr
 builder.Services.AddScoped<IAuthorizationHandler, OrganizationRoleAuthorizationHandler>();
 
 builder.Services.Configure<ApplicationSettings>(builder.Configuration.GetSection("ApplicationSettings"));
-builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 // Configure cookie authentication events (cookie lifetime already configured in extension methods)
 builder.Services.ConfigureApplicationCookie(options =>
@@ -131,38 +135,26 @@ builder.Services.AddScoped<LeaseService>(); // New refactored service
 builder.Services.AddScoped<DocumentService>(); // New refactored service
 builder.Services.AddScoped<InvoiceService>(); // New refactored service
 builder.Services.AddScoped<PaymentService>(); // New refactored service
-builder.Services.AddScoped<MaintenanceService>(); // New refactored service
 builder.Services.AddScoped<InspectionService>(); // New refactored service
-builder.Services.AddScoped<TourService>(); // New refactored service
-builder.Services.AddScoped<ProspectiveTenantService>(); // New refactored service
-builder.Services.AddScoped<RentalApplicationService>(); // New refactored service
-builder.Services.AddScoped<ScreeningService>(); // New refactored service
-builder.Services.AddScoped<LeaseOfferService>(); // New refactored service
-builder.Services.AddScoped<ChecklistService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<CalendarSettingsService>();
 builder.Services.AddScoped<CalendarEventService>(); // Concrete class for services that need it
 builder.Services.AddScoped<ICalendarEventService>(sp => sp.GetRequiredService<CalendarEventService>()); // Interface alias
-builder.Services.AddScoped<TenantConversionService>();
 builder.Services.AddScoped<UserContextService>(); // Concrete class for components that need it
 builder.Services.AddScoped<IUserContextService>(sp => sp.GetRequiredService<UserContextService>()); // Interface alias
 builder.Services.AddScoped<NoteService>();
 // Add to service registration section
 builder.Services.AddScoped<NotificationService>();
 
-// Email/SMS not used in desktop app (available in Professional product via Infrastructure layer)
-
 // Workflow services
-builder.Services.AddScoped<ApplicationWorkflowService>();
 builder.Services.AddScoped<SecurityDepositService>();
 builder.Services.AddScoped<OrganizationService>();
-builder.Services.AddSingleton<ToastService>();
+builder.Services.AddScoped<ToastService>();
 builder.Services.AddSingleton<ThemeService>();
 builder.Services.AddScoped<LeaseRenewalPdfGenerator>();
-builder.Services.AddScoped<FinancialReportService>(); // Professional edition uses MaintenanceRequests
+builder.Services.AddScoped<FinancialReportService>();
 builder.Services.AddScoped<NineFinancialReportService>(); // Nine uses Repairs for expense tracking
 builder.Services.AddScoped<FinancialReportPdfGenerator>();
-builder.Services.AddScoped<ChecklistPdfGenerator>();
 builder.Services.AddScoped<DatabaseBackupService>();
 builder.Services.AddScoped<DatabaseHealthService>();
 builder.Services.AddScoped<SchemaValidationService>();
@@ -189,20 +181,20 @@ builder.Services.AddScoped<SessionTimeoutService>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
     var service = new SessionTimeoutService();
-    
+
     // Load configuration
     var timeoutMinutes = config.GetValue<int>("SessionTimeout:InactivityTimeoutMinutes", 30);
     var warningMinutes = config.GetValue<int>("SessionTimeout:WarningDurationMinutes", 2);
     var enabled = config.GetValue<bool>("SessionTimeout:Enabled", true);
-    
+
     // Electron desktop app: extended timeout, disabled by default
     timeoutMinutes = 120;
     enabled = false;
-    
+
     service.InactivityTimeout = TimeSpan.FromMinutes(timeoutMinutes);
     service.WarningDuration = TimeSpan.FromMinutes(warningMinutes);
     service.IsEnabled = enabled;
-    
+
     return service;
 });
 
@@ -226,7 +218,7 @@ using (var scope = app.Services.CreateScope())
     var dbService = scope.ServiceProvider.GetRequiredService<IDatabaseService>();
     var identityContext = scope.ServiceProvider.GetRequiredService<NineDbContext>();
     var backupService = scope.ServiceProvider.GetRequiredService<DatabaseBackupService>();
-    
+
     // Electron-only: database initialization and migrations
     // Declared outside try so the SchemaNotSupportedException catch can access it
     // to quarantine sibling app_v*.db files and break the restart loop.
@@ -242,57 +234,57 @@ using (var scope = app.Services.CreateScope())
             // "Nine");
 
             Console.WriteLine($"[Program] Beginning migrations Electron database path: {dbPath}");
-            
+
             // ✅ v1.0.0: Automatic migration from old Electron folder to Nine config folder
             var basePath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
             {
                 basePath = Environment.GetEnvironmentVariable("HOME")!;
-                basePath = OperatingSystem.IsLinux() 
-                    ? Path.Combine(basePath, ".config") 
+                basePath = OperatingSystem.IsLinux()
+                    ? Path.Combine(basePath, ".config")
                     : Path.Combine(basePath, "Library/Application Support");
             }
-            
+
             var dbFileName = Path.GetFileName(dbPath);
             var oldDbPath = Path.Combine(basePath, "Electron", dbFileName);
             var oldBackupPath = Path.Combine(basePath, "Electron", "Backups");
             var newBackupPath = Path.Combine(Path.GetDirectoryName(dbPath)!, "Backups");
-            
+
             // One-time migration: copy database and backups if old location exists and new doesn't
             if (File.Exists(oldDbPath) && !File.Exists(dbPath))
             {
                 app.Logger.LogInformation("Migrating database from Electron folder to Nine folder");
                 app.Logger.LogInformation("Old path: {OldPath}", oldDbPath);
                 app.Logger.LogInformation("New path: {NewPath}", dbPath);
-                
+
                 // Ensure destination directory exists
                 Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
-                
+
                 // Copy database file
                 File.Copy(oldDbPath, dbPath);
                 app.Logger.LogInformation("Database file migrated successfully");
-                
+
                 // Copy backups folder if it exists
                 if (Directory.Exists(oldBackupPath))
                 {
                     app.Logger.LogInformation("Migrating backups folder");
                     Directory.CreateDirectory(newBackupPath);
-                    
+
                     var backupFiles = Directory.GetFiles(oldBackupPath);
                     foreach (var backupFile in backupFiles)
                     {
                         var destFile = Path.Combine(newBackupPath, Path.GetFileName(backupFile));
                         File.Copy(backupFile, destFile);
                     }
-                    
+
                     app.Logger.LogInformation("Migrated {Count} backup files", backupFiles.Length);
                 }
-                
+
                 app.Logger.LogInformation("Database migration from Electron to Nine folder completed successfully");
             }
-            
+
             // ✅ v2.0.0+: Automatic migration when DatabaseFileName version changes (e.g., app_v1.0.0.db → app_v2.0.0.db)
-            // When bump-version.sh updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
+            // When the version tool updates DatabaseFileName, PreviousDatabaseFileName holds the old name.
             // Without this block the app would not find the new filename and create a blank database,
             // losing all user data. This copies the old file to the new name so that EF's normal
             // pending-migration path can then apply any schema changes on top of the real data.
@@ -361,17 +353,17 @@ using (var scope = app.Services.CreateScope())
 
             var stagedRestorePath = $"{dbPath}.restore_pending";
             bool restoredFromPending = false;
-            
+
             // Check if there's a staged restore waiting
             if (File.Exists(stagedRestorePath))
             {
                 app.Logger.LogInformation("Found staged restore file, applying it now");
                 Console.WriteLine($"[Program] Staged restore found, {stagedRestorePath}");
-                
+
                 // Clear connection pools to release handles opened during startup (e.g. encryption detection)
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
                 await Task.Delay(500);
-                
+
                 // Backup current database if it exists
                 if (File.Exists(dbPath))
                 {
@@ -380,21 +372,21 @@ using (var scope = app.Services.CreateScope())
                     var shmPath = $"{dbPath}-shm";
                     if (File.Exists(walPath)) File.Delete(walPath);
                     if (File.Exists(shmPath)) File.Delete(shmPath);
-                    
+
                     var timestamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
                     var beforeRestorePath = $"{dbPath}.beforeRestore.{timestamp}";
                     File.Move(dbPath, beforeRestorePath);
                     app.Logger.LogInformation("Current database backed up to: {Path}", beforeRestorePath);
                 }
-                
+
                 // Move staged restore into place
                 File.Move(stagedRestorePath, dbPath);
                 app.Logger.LogInformation("Staged restore applied successfully");
                 restoredFromPending = true;
             }
-            
+
             var dbExists = File.Exists(dbPath);
-            
+
             // Check database health if it exists
             // On Windows, skip the health check after a restore swap — the DbContext interceptor
             // may not yet match the new encryption state, causing a false corruption diagnosis.
@@ -406,7 +398,7 @@ using (var scope = app.Services.CreateScope())
                 {
                     app.Logger.LogWarning("Database health check failed: {Message}", healthMessage);
                     app.Logger.LogWarning("Attempting automatic recovery from corruption");
-                    
+
                     var (recovered, recoveryMessage) = await backupService.AutoRecoverFromCorruptionAsync();
                     if (recovered)
                     {
@@ -415,40 +407,40 @@ using (var scope = app.Services.CreateScope())
                     else
                     {
                         app.Logger.LogError("Database recovery failed: {Message}", recoveryMessage);
-                        
+
                         // Instead of throwing, rename corrupted database and create new one
                         var corruptedPath = $"{dbPath}.corrupted.{DateTime.Now:yyyyMMddHHmmss}";
                         File.Move(dbPath, corruptedPath);
                         app.Logger.LogWarning("Corrupted database moved to: {CorruptedPath}", corruptedPath);
                         app.Logger.LogInformation("Creating new database...");
-                        
+
                         dbExists = false; // Treat as new installation
                     }
                 }
             }
-            
+
             if (dbExists)
             {
                 // Existing installation - apply any pending migrations
                 app.Logger.LogInformation("Checking for migrations on existing database at {DbPath}", dbPath);
-                
+
                 // Check pending migrations for both contexts
                 var businessPendingCount = await dbService.GetPendingMigrationsCountAsync();
                 var identityPendingCount = await dbService.GetIdentityPendingMigrationsCountAsync();
-                
+
                 if (businessPendingCount > 0 || identityPendingCount > 0)
                 {
                     var totalCount = businessPendingCount + identityPendingCount;
-                    app.Logger.LogInformation("Found {Count} pending migrations ({BusinessCount} business, {IdentityCount} identity)", 
+                    app.Logger.LogInformation("Found {Count} pending migrations ({BusinessCount} business, {IdentityCount} identity)",
                         totalCount, businessPendingCount, identityPendingCount);
-                    
+
                     // Create backup before migration using the backup service
                     var backupPath = await backupService.CreatePreMigrationBackupAsync();
                     if (backupPath != null)
                     {
                         app.Logger.LogInformation("Database backed up to {BackupPath}", backupPath);
                     }
-                    
+
                     try
                     {
                         // Release all pooled connections before acquiring the exclusive migration lock.
@@ -458,28 +450,28 @@ using (var scope = app.Services.CreateScope())
 
                         // Apply migrations using DatabaseService
                         await dbService.InitializeAsync();
-                        
+
                         app.Logger.LogInformation("Migrations applied successfully");
-                        
+
                         // Verify database health after migration
                         var (isHealthy, healthMessage) = await backupService.ValidateDatabaseHealthAsync();
                         if (!isHealthy)
                         {
                             app.Logger.LogError("Database corrupted after migration: {Message}", healthMessage);
-                            
+
                             if (backupPath != null)
                             {
                                 app.Logger.LogInformation("Rolling back to pre-migration backup");
                                 await backupService.RestoreFromBackupAsync(backupPath);
                             }
-                            
+
                             throw new Exception($"Migration caused database corruption: {healthMessage}");
                         }
                     }
                     catch (Exception migrationEx)
                     {
                         app.Logger.LogError(migrationEx, "Migration failed, attempting to restore from backup");
-                        
+
                         if (backupPath != null)
                         {
                             var restored = await backupService.RestoreFromBackupAsync(backupPath);
@@ -488,7 +480,7 @@ using (var scope = app.Services.CreateScope())
                                 app.Logger.LogInformation("Database restored from pre-migration backup");
                             }
                         }
-                        
+
                         throw;
                     }
                 }
@@ -501,20 +493,20 @@ using (var scope = app.Services.CreateScope())
             {
                 // New installation - create database with migrations
                 app.Logger.LogInformation("Creating new database for Electron app at {DbPath}", dbPath);
-                
+
                 // Apply migrations using DatabaseService
                 await dbService.InitializeAsync();
-                
+
                 app.Logger.LogInformation("Database created successfully");
-                
+
                 // Create initial backup after database creation
                 await backupService.CreateBackupAsync("InitialSetup");
             }
-            
+
             // Update DatabaseSettings.DatabaseEncryptionEnabled flag to match actual encryption status
             var encryptionDetection = scope.ServiceProvider.GetRequiredService<EncryptionDetectionResult>();
             var currentSettings = await dbService.GetDatabaseSettingsAsync();
-            
+
             if (currentSettings.DatabaseEncryptionEnabled != encryptionDetection.IsEncrypted)
             {
                 app.Logger.LogInformation(
@@ -617,11 +609,11 @@ using (var scope = app.Services.CreateScope())
     {
     var schemaService = scope.ServiceProvider.GetRequiredService<SchemaValidationService>();
     var appSettings = scope.ServiceProvider.GetRequiredService<IOptions<ApplicationSettings>>().Value;
-    
+
     app.Logger.LogInformation("Checking schema version...");
     var currentDbVersion = await schemaService.GetCurrentSchemaVersionAsync();
     app.Logger.LogInformation("Current database schema version: {Version}", currentDbVersion ?? "null");
-    
+
     if (currentDbVersion == null)
     {
         // New database or table exists but empty - set initial schema version
@@ -714,7 +706,7 @@ using (var scope = app.Services.CreateScope())
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        
+
         var systemUser = await userManager.FindByIdAsync(ApplicationConstants.SystemUser.Id);
         if (systemUser == null)
         {
@@ -732,15 +724,15 @@ using (var scope = app.Services.CreateScope())
                 LockoutEnd = DateTimeOffset.MaxValue,  // Locked until end of time
                 AccessFailedCount = 0
             };
-            
+
             // Create without password - cannot be used for login
             var result = await userManager.CreateAsync(systemUser);
-            
+
             if (!result.Succeeded)
             {
                 throw new Exception($"Failed to create system user: {string.Join(", ", result.Errors.Select(e => e.Description))}");
             }
-            
+
             // DO NOT assign to any organization - service account is org-agnostic
             // DO NOT create OrganizationUsers entries
             // DO NOT set ActiveOrganizationId
@@ -751,6 +743,33 @@ using (var scope = app.Services.CreateScope())
 // Run the app — blocks until shutdown. ElectronAppReady fires via the callback
 // registered in UseElectron() once the Electron socket bridge is fully ready.
 await app.RunAsync();
+
+static void ConfigureDataProtection(WebApplicationBuilder builder)
+{
+    ElectronPathService pathService = new(builder.Configuration);
+    string userDataPath = Path.GetDirectoryName(pathService.GetDatabasePathSync())
+        ?? throw new InvalidOperationException("Could not determine the Nine user-data directory.");
+    string keyRingPath = Path.Combine(userDataPath, "DataProtection-Keys");
+    Directory.CreateDirectory(keyRingPath);
+
+    if (!OperatingSystem.IsWindows())
+    {
+        File.SetUnixFileMode(
+            keyRingPath,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    IDataProtectionBuilder dataProtection = builder.Services
+        .AddDataProtection()
+        .SetApplicationName(
+            builder.Configuration["DataProtection:ApplicationName"] ?? "Nine")
+        .PersistKeysToFileSystem(new DirectoryInfo(keyRingPath));
+
+    if (OperatingSystem.IsWindows())
+    {
+        dataProtection.ProtectKeysWithDpapi();
+    }
+}
 
 async Task ElectronAppReady()
 {

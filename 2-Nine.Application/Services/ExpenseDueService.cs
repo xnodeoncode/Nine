@@ -28,7 +28,7 @@ public class ExpenseDueService : BaseService<ExpenseDue>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var expenseExists = await _context.PropertyExpenses
-            .AnyAsync(e => e.Id == entity.PropertyExpenseId && e.OrganizationId == orgId && !e.IsDeleted);
+            .AnyAsync(e => e.Id == entity.PropertyExpenseId && e.OrganizationId == orgId && !e.IsArchived);
 
         if (!expenseExists)
         {
@@ -55,7 +55,7 @@ public class ExpenseDueService : BaseService<ExpenseDue>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         var dues = await _dbSet
-            .Where(d => d.PropertyId == propertyId && !d.IsDeleted && d.OrganizationId == orgId)
+            .Where(d => d.PropertyId == propertyId && !d.IsArchived && d.OrganizationId == orgId)
             .Include(d => d.Payments)
             .OrderByDescending(d => d.DueDate)
             .ToListAsync();
@@ -80,7 +80,7 @@ public class ExpenseDueService : BaseService<ExpenseDue>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(d => d.PropertyExpenseId == propertyExpenseId && !d.IsDeleted && d.OrganizationId == orgId)
+            .Where(d => d.PropertyExpenseId == propertyExpenseId && !d.IsArchived && d.OrganizationId == orgId)
             .Include(d => d.Payments)
             .OrderByDescending(d => d.DueDate)
             .FirstOrDefaultAsync();
@@ -100,7 +100,7 @@ public class ExpenseDueService : BaseService<ExpenseDue>
         if (result)
         {
             await _context.Set<ExpensePayment>()
-                .Where(p => p.ExpenseDueId == id && !p.IsDeleted && !p.IsArchived)
+                .Where(p => p.ExpenseDueId == id && !p.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(p => p.IsArchived, true)
                     .SetProperty(p => p.ArchivedOn, now)
@@ -135,7 +135,7 @@ public class ExpenseDueService : BaseService<ExpenseDue>
         var userId = await _userContext.GetUserIdAsync();
 
         var due = await _dbSet
-            .FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted && d.OrganizationId == orgId);
+            .FirstOrDefaultAsync(d => d.Id == id && !d.IsArchived && d.OrganizationId == orgId);
 
         if (due == null)
         {

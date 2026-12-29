@@ -57,11 +57,7 @@ window.viewFile = function (base64Data, mimeType) {
     const newWindow = window.open(url, "_blank");
 
     // If popup was blocked, provide alternative
-    if (
-      !newWindow ||
-      newWindow.closed ||
-      typeof newWindow.closed === "undefined"
-    ) {
+    if (!newWindow) {
       alert("Please allow popups for this site to view files.");
     }
 
@@ -71,6 +67,33 @@ window.viewFile = function (base64Data, mimeType) {
     console.error("Error viewing file:", error);
     alert("Error viewing file. Please try again.");
   }
+};
+
+window.createFileUrl = function (base64Data, mimeType) {
+  const byteCharacters = atob(base64Data);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+
+  return URL.createObjectURL(
+    new Blob([new Uint8Array(byteNumbers)], { type: mimeType })
+  );
+};
+
+window.revokeFileUrl = function (url) {
+  if (url) {
+    URL.revokeObjectURL(url);
+  }
+};
+
+window.printPdfFrame = function (frameId) {
+  const frame = document.getElementById(frameId);
+  if (!frame || !frame.contentWindow) {
+    throw new Error(`PDF viewer frame '${frameId}' was not found.`);
+  }
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
 };
 
 /**

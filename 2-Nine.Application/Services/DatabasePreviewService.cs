@@ -84,7 +84,7 @@ public class DatabasePreviewService
 
         try
         {
-            using var conn = new SqliteConnection($"Data Source={backupPath}");
+            using var conn = new SqliteConnection(CreateBackupConnectionString(backupPath));
             await conn.OpenAsync();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM sqlite_master;";
@@ -119,7 +119,7 @@ public class DatabasePreviewService
 
         try
         {
-            using var conn = new SqliteConnection($"Data Source={backupPath}");
+            using var conn = new SqliteConnection(CreateBackupConnectionString(backupPath));
             await conn.OpenAsync();
             using (var cmd = conn.CreateCommand())
             {
@@ -281,9 +281,6 @@ public class DatabasePreviewService
     private static readonly HashSet<string> PaymentRequiredCols     = new(StringComparer.OrdinalIgnoreCase)
         { "Id", "OrganizationId", "InvoiceId", "PaymentNumber", "PaidOn", "Amount", "PaymentMethod" };
 
-    private static readonly HashSet<string> MaintenanceRequiredCols = new(StringComparer.OrdinalIgnoreCase)
-        { "Id", "OrganizationId", "PropertyId", "Title", "RequestType", "Priority", "Status", "RequestedOn" };
-
     private static readonly HashSet<string> RepairRequiredCols      = new(StringComparer.OrdinalIgnoreCase)
         { "Id", "OrganizationId", "PropertyId", "Description" };
 
@@ -296,12 +293,6 @@ public class DatabasePreviewService
     private static readonly HashSet<string> InspectionRequiredCols  = new(StringComparer.OrdinalIgnoreCase)
         { "Id", "OrganizationId", "PropertyId", "CompletedOn", "InspectionType" };
 
-    private static readonly HashSet<string> ChecklistRequiredCols   = new(StringComparer.OrdinalIgnoreCase)
-        { "Id", "OrganizationId", "Name", "ChecklistType", "Status", "ChecklistTemplateId" };
-
-    private static readonly HashSet<string> ChecklistItemRequiredCols = new(StringComparer.OrdinalIgnoreCase)
-        { "Id", "OrganizationId", "ChecklistId", "ItemText", "ItemOrder" };
-
     private static readonly HashSet<string> SecurityDepositRequiredCols = new(StringComparer.OrdinalIgnoreCase)
         { "Id", "OrganizationId", "LeaseId", "TenantId", "Amount", "DateReceived", "PaymentMethod", "Status" };
 
@@ -310,6 +301,22 @@ public class DatabasePreviewService
 
     private static readonly HashSet<string> NotificationRequiredCols = new(StringComparer.OrdinalIgnoreCase)
         { "Id", "OrganizationId", "Title", "Message", "Type", "Category", "RecipientUserId", "SentOn" };
+
+    private static readonly ImportTableSpec[] AdditionalImportSpecs =
+    {
+        new("PropertyExpenses", new(StringComparer.OrdinalIgnoreCase)
+            { "Id", "OrganizationId", "PropertyId", "ExpenseType", "Amount", "EffectiveDate" }),
+        new("ExpenseDues", new(StringComparer.OrdinalIgnoreCase)
+            { "Id", "OrganizationId", "PropertyExpenseId", "PropertyId", "DueDate", "AmountDue" }),
+        new("ExpensePayments", new(StringComparer.OrdinalIgnoreCase)
+            { "Id", "OrganizationId", "ExpenseDueId", "AmountPaid", "PaidOn" }),
+        new("CalendarSettings", new(StringComparer.OrdinalIgnoreCase)
+            { "Id", "OrganizationId", "EntityType", "ShowOnCalendar", "AutoCreateEvents" }),
+        new("WorkflowAuditLogs", new(StringComparer.OrdinalIgnoreCase)
+            { "Id", "OrganizationId", "EntityType", "EntityId", "Action", "ToStatus", "PerformedBy", "PerformedOn" })
+    };
+
+    private sealed record ImportTableSpec(string TableName, HashSet<string> RequiredColumns);
 
     /// <summary>
     /// Maps backup column names to their renamed equivalents in the current active schema.
@@ -350,7 +357,7 @@ public class DatabasePreviewService
         try
         {
             using var cmd = conn.CreateCommand();
-            var where = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+            var where = BuildVisibilityFilter(cols);
             cmd.CommandText = $"SELECT COUNT(*) FROM [{table}]{where}";
             return Convert.ToInt32(await cmd.ExecuteScalarAsync());
         }
@@ -359,7 +366,7 @@ public class DatabasePreviewService
 
     private static SqliteConnection OpenBackupConnection(string path, string? password)
     {
-        var conn = new SqliteConnection($"Data Source={path}");
+        var conn = new SqliteConnection(CreateBackupConnectionString(path));
         conn.Open();
         if (!string.IsNullOrEmpty(password))
         {
@@ -368,6 +375,17 @@ public class DatabasePreviewService
             cmd.ExecuteNonQuery();
         }
         return conn;
+    }
+
+    private static string CreateBackupConnectionString(string path)
+    {
+        SqliteConnectionStringBuilder builder = new()
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        };
+        return builder.ToString();
     }
 
     // Reader helpers — raw SQLite stores Guids/dates as TEXT
@@ -407,13 +425,10 @@ public class DatabasePreviewService
         var leaseCols = await GetTableColumnsAsync(conn, "Leases");
         var invCols   = await GetTableColumnsAsync(conn, "Invoices");
         var payCols   = await GetTableColumnsAsync(conn, "Payments");
-        var mntCols   = await GetTableColumnsAsync(conn, "MaintenanceRequests");
         var repCols   = await GetTableColumnsAsync(conn, "Repairs");
         var docCols   = await GetTableColumnsAsync(conn, "Documents");
         var calCols   = await GetTableColumnsAsync(conn, "CalendarEvents");
         var insCols   = await GetTableColumnsAsync(conn, "Inspections");
-        var clCols    = await GetTableColumnsAsync(conn, "Checklists");
-        var cliCols   = await GetTableColumnsAsync(conn, "ChecklistItems");
         var sdCols    = await GetTableColumnsAsync(conn, "SecurityDeposits");
         var noteCols  = await GetTableColumnsAsync(conn, "Notes");
         var notiCols  = await GetTableColumnsAsync(conn, "Notifications");
@@ -425,17 +440,15 @@ public class DatabasePreviewService
             LeaseCount           = await CountTableAsync(conn, "Leases",              leaseCols),
             InvoiceCount         = await CountTableAsync(conn, "Invoices",            invCols),
             PaymentCount         = await CountTableAsync(conn, "Payments",            payCols),
-            MaintenanceCount     = await CountTableAsync(conn, "MaintenanceRequests", mntCols),
             RepairCount          = await CountTableAsync(conn, "Repairs",             repCols),
             DocumentCount        = await CountTableAsync(conn, "Documents",           docCols),
             CalendarEventCount   = await CountTableAsync(conn, "CalendarEvents",      calCols),
             InspectionCount      = await CountTableAsync(conn, "Inspections",         insCols),
-            ChecklistCount       = await CountTableAsync(conn, "Checklists",          clCols),
-            ChecklistItemCount   = await CountTableAsync(conn, "ChecklistItems",      cliCols),
             SecurityDepositCount = await CountTableAsync(conn, "SecurityDeposits",    sdCols),
             NoteCount            = await CountTableAsync(conn, "Notes",               noteCols),
             NotificationCount    = await CountTableAsync(conn, "Notifications",       notiCols),
         };
+        data.Tables = await ReadTableInventoryAsync(conn);
 
         if (propCols.IsSupersetOf(PropertyRequiredCols))
             data.Properties = await ReadPropertiesPreviewAsync(conn, propCols);
@@ -452,9 +465,6 @@ public class DatabasePreviewService
         if (payCols.IsSupersetOf(PaymentRequiredCols))
             data.Payments = await ReadPaymentsPreviewAsync(conn, payCols);
 
-        if (mntCols.IsSupersetOf(MaintenanceRequiredCols))
-            data.MaintenanceRequests = await ReadMaintenancePreviewAsync(conn, mntCols);
-
         if (repCols.IsSupersetOf(RepairRequiredCols))
             data.Repairs = await ReadRepairsPreviewAsync(conn, repCols);
 
@@ -463,12 +473,6 @@ public class DatabasePreviewService
 
         if (insCols.IsSupersetOf(InspectionRequiredCols))
             data.Inspections = await ReadInspectionsPreviewAsync(conn, insCols);
-
-        if (clCols.IsSupersetOf(ChecklistRequiredCols))
-            data.Checklists = await ReadChecklistsPreviewAsync(conn, clCols);
-
-        if (cliCols.IsSupersetOf(ChecklistItemRequiredCols))
-            data.ChecklistItems = await ReadChecklistItemsPreviewAsync(conn, cliCols);
 
         if (sdCols.IsSupersetOf(SecurityDepositRequiredCols))
             data.SecurityDeposits = await ReadSecurityDepositsPreviewAsync(conn, sdCols);
@@ -480,21 +484,90 @@ public class DatabasePreviewService
             data.Notifications = await ReadNotificationsPreviewAsync(conn, notiCols);
 
         _logger.LogInformation(
-            "Preview loaded from {File}: {P} props, {T} tenants, {L} leases, {I} invoices, {Pay} payments, {M} maintenance, {R} repairs, {Cal} calendar, {Ins} inspections, {Cl} checklists, {Sd} deposits, {N} notes, {Not} notifications",
+            "Preview loaded from {File}: {P} props, {T} tenants, {L} leases, {I} invoices, {Pay} payments, {R} repairs, {Cal} calendar, {Ins} inspections, {Sd} deposits, {N} notes, {Not} notifications",
             backupFileName,
             data.PropertyCount, data.TenantCount, data.LeaseCount,
-            data.InvoiceCount, data.PaymentCount, data.MaintenanceCount, data.RepairCount,
-            data.CalendarEventCount, data.InspectionCount, data.ChecklistCount,
+            data.InvoiceCount, data.PaymentCount, data.RepairCount,
+            data.CalendarEventCount, data.InspectionCount,
             data.SecurityDepositCount, data.NoteCount, data.NotificationCount);
 
         return data;
+    }
+
+    private static async Task<List<DatabaseTablePreview>> ReadTableInventoryAsync(SqliteConnection conn)
+    {
+        var tables = new List<DatabaseTablePreview>();
+        using (var tableCommand = conn.CreateCommand())
+        {
+            tableCommand.CommandText =
+                """
+                SELECT name
+                FROM sqlite_master
+                WHERE type = 'table'
+                  AND name NOT LIKE 'sqlite_%'
+                ORDER BY name
+                """;
+            using var tableReader = await tableCommand.ExecuteReaderAsync();
+            while (await tableReader.ReadAsync())
+            {
+                tables.Add(new DatabaseTablePreview
+                {
+                    TableName = tableReader.GetString(0),
+                    IsSystemTable = tableReader.GetString(0).StartsWith("__EF", StringComparison.OrdinalIgnoreCase)
+                });
+            }
+        }
+
+        foreach (var table in tables)
+        {
+            var columns = await GetTableColumnsAsync(conn, table.TableName);
+            table.Columns = columns.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+
+            using var countCommand = conn.CreateCommand();
+            countCommand.CommandText = $"SELECT COUNT(*) FROM [{table.TableName.Replace("]", "]]")}]";
+            table.RowCount = Convert.ToInt32(await countCommand.ExecuteScalarAsync());
+
+            using var rowCommand = conn.CreateCommand();
+            rowCommand.CommandText = $"SELECT * FROM [{table.TableName.Replace("]", "]]")}] LIMIT 25";
+            using var reader = await rowCommand.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var row = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+                for (int index = 0; index < reader.FieldCount; index++)
+                {
+                    row[reader.GetName(index)] = FormatPreviewValue(reader, index);
+                }
+                table.Rows.Add(row);
+            }
+        }
+
+        return tables;
+    }
+
+    private static string? FormatPreviewValue(SqliteDataReader reader, int index)
+    {
+        if (reader.IsDBNull(index))
+            return null;
+
+        if (reader.GetFieldType(index) == typeof(byte[]))
+        {
+            var bytes = (byte[])reader.GetValue(index);
+            return $"[BLOB: {bytes.Length:N0} bytes]";
+        }
+
+        var value = Convert.ToString(
+            reader.GetValue(index),
+            System.Globalization.CultureInfo.InvariantCulture);
+        return value is { Length: > 500 }
+            ? $"{value[..500]}…"
+            : value;
     }
 
     private static async Task<List<PropertyPreview>> ReadPropertiesPreviewAsync(
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<PropertyPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols);
         var rent = cols.Contains("MonthlyRent") ? ", MonthlyRent" : "";
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT Id, Address, City, State, ZipCode, PropertyType, Status{rent} FROM [Properties]{del} ORDER BY Address LIMIT 100";
@@ -518,7 +591,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list    = new List<TenantPreview>();
-        var del     = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+        var del     = BuildVisibilityFilter(cols);
         var phone   = cols.Contains("PhoneNumber") ? ", PhoneNumber" : "";
         var created = cols.Contains("CreatedOn")   ? ", CreatedOn"   : "";
         using var cmd = conn.CreateCommand();
@@ -544,7 +617,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<LeasePreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE l.IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols, "l.");
         using var cmd = conn.CreateCommand();
         // LEFT JOIN for display names — COALESCE guards against missing related rows
         cmd.CommandText = $@"
@@ -575,7 +648,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<InvoicePreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE i.IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols, "i.");
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
             SELECT i.Id, i.InvoiceNumber, i.DueOn, i.Amount, i.Status,
@@ -606,7 +679,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<PaymentPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE p.IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols, "p.");
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
             SELECT p.Id, p.PaymentNumber, p.PaidOn, p.Amount, p.PaymentMethod,
@@ -629,39 +702,12 @@ public class DatabasePreviewService
         return list;
     }
 
-    private static async Task<List<MaintenancePreview>> ReadMaintenancePreviewAsync(
-        SqliteConnection conn, HashSet<string> cols)
-    {
-        var list = new List<MaintenancePreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE m.IsDeleted = 0" : "";
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $@"
-            SELECT m.Id, m.Title, m.RequestType, m.Priority, m.Status, m.RequestedOn,
-                   COALESCE(p.Address, 'Unknown') AS PropertyAddress
-            FROM [MaintenanceRequests] m
-            LEFT JOIN [Properties] p ON m.PropertyId = p.Id
-            {del}
-            ORDER BY m.RequestedOn DESC LIMIT 100";
-        using var r = await cmd.ExecuteReaderAsync();
-        while (await r.ReadAsync())
-            list.Add(new MaintenancePreview
-            {
-                Id              = ReadGuid(r, 0),
-                Title           = ReadStr(r, 1),
-                RequestType     = ReadStr(r, 2),
-                Priority        = ReadStr(r, 3),
-                Status          = ReadStr(r, 4),
-                RequestedOn     = ReadDateTime(r, 5),
-                PropertyAddress = ReadStr(r, 6)
-            });
-        return list;
-    }
 
     private static async Task<List<RepairPreview>> ReadRepairsPreviewAsync(
         SqliteConnection conn, HashSet<string> cols)
     {
         var list       = new List<RepairPreview>();
-        var del        = cols.Contains("IsDeleted")   ? " WHERE r.IsDeleted = 0" : "";
+        var del        = BuildVisibilityFilter(cols, "r.");
         var repType    = cols.Contains("RepairType")  ? ", r.RepairType"  : "";
         var completed  = cols.Contains("CompletedOn") ? ", r.CompletedOn" : "";
         var cost       = cols.Contains("Cost")        ? ", r.Cost"        : "";
@@ -695,7 +741,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<CalendarEventPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols);
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT Id, Title, StartOn, EventType, Status FROM [CalendarEvents]{del} ORDER BY StartOn DESC LIMIT 100";
         using var r = await cmd.ExecuteReaderAsync();
@@ -715,7 +761,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list   = new List<InspectionPreview>();
-        var del    = cols.Contains("IsDeleted")   ? " WHERE i.IsDeleted = 0" : "";
+        var del    = BuildVisibilityFilter(cols, "i.");
         var inspBy = cols.Contains("InspectedBy") ? ", i.InspectedBy" : "";
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
@@ -741,49 +787,13 @@ public class DatabasePreviewService
         return list;
     }
 
-    private static async Task<List<ChecklistPreview>> ReadChecklistsPreviewAsync(
-        SqliteConnection conn, HashSet<string> cols)
-    {
-        var list = new List<ChecklistPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT Id, Name, ChecklistType, Status FROM [Checklists]{del} ORDER BY Name LIMIT 100";
-        using var r = await cmd.ExecuteReaderAsync();
-        while (await r.ReadAsync())
-            list.Add(new ChecklistPreview
-            {
-                Id            = ReadGuid(r, 0),
-                Name          = ReadStr(r, 1),
-                ChecklistType = ReadStr(r, 2),
-                Status        = ReadStr(r, 3)
-            });
-        return list;
-    }
 
-    private static async Task<List<ChecklistItemPreview>> ReadChecklistItemsPreviewAsync(
-        SqliteConnection conn, HashSet<string> cols)
-    {
-        var list = new List<ChecklistItemPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT Id, ChecklistId, ItemText, ItemOrder FROM [ChecklistItems]{del} ORDER BY ItemOrder LIMIT 100";
-        using var r = await cmd.ExecuteReaderAsync();
-        while (await r.ReadAsync())
-            list.Add(new ChecklistItemPreview
-            {
-                Id          = ReadGuid(r, 0),
-                ChecklistId = ReadGuid(r, 1),
-                ItemText    = ReadStr(r, 2),
-                ItemOrder   = r.IsDBNull(3) ? 0 : r.GetInt32(3)
-            });
-        return list;
-    }
 
     private static async Task<List<SecurityDepositPreview>> ReadSecurityDepositsPreviewAsync(
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<SecurityDepositPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE sd.IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols, "sd.");
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
             SELECT sd.Id, sd.Amount, sd.DateReceived, sd.PaymentMethod, sd.Status,
@@ -810,7 +820,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list    = new List<NotePreview>();
-        var del     = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+        var del     = BuildVisibilityFilter(cols);
         var created = cols.Contains("CreatedOn") ? ", CreatedOn" : "";
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT Id, EntityType, SUBSTR(Content, 1, 120){created} FROM [Notes]{del} ORDER BY Id DESC LIMIT 100";
@@ -833,7 +843,7 @@ public class DatabasePreviewService
         SqliteConnection conn, HashSet<string> cols)
     {
         var list = new List<NotificationPreview>();
-        var del  = cols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+        var del  = BuildVisibilityFilter(cols);
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT Id, Title, Type, Category, SentOn FROM [Notifications]{del} ORDER BY SentOn DESC LIMIT 100";
         using var r = await cmd.ExecuteReaderAsync();
@@ -859,7 +869,8 @@ public class DatabasePreviewService
     /// ATTACH complications with WAL/shared-cache active connections.
     /// Only inserts rows that don't already exist (matched by Id).
     /// Only columns present in BOTH the backup AND the current schema are copied;
-    /// new columns (e.g. IsSampleData) receive their active-DB defaults.
+    /// new columns receive their active-DB defaults.
+    /// Rows explicitly marked as sample data are excluded.
     /// OrganizationId is always overridden to the active organization.
     /// </summary>
     public async Task<ImportResult> ImportFromPreviewAsync(string backupFileName, string? password)
@@ -903,21 +914,31 @@ public class DatabasePreviewService
             try
             {
                 // Import in FK dependency order
-                result.PropertiesImported          = await ImportTableAsync(backupConn, activeConn, "Properties",          PropertyRequiredCols,    orgId, userId, result.Errors);
-                result.TenantsImported             = await ImportTableAsync(backupConn, activeConn, "Tenants",             TenantRequiredCols,      orgId, userId, result.Errors);
-                result.LeasesImported              = await ImportTableAsync(backupConn, activeConn, "Leases",              LeaseRequiredCols,       orgId, userId, result.Errors);
-                result.InvoicesImported            = await ImportTableAsync(backupConn, activeConn, "Invoices",            InvoiceRequiredCols,     orgId, userId, result.Errors);
-                result.PaymentsImported            = await ImportTableAsync(backupConn, activeConn, "Payments",            PaymentRequiredCols,     orgId, userId, result.Errors);
-                result.MaintenanceRequestsImported = await ImportTableAsync(backupConn, activeConn, "MaintenanceRequests", MaintenanceRequiredCols, orgId, userId, result.Errors);
-                result.RepairsImported             = await ImportTableAsync(backupConn, activeConn, "Repairs",             RepairRequiredCols,      orgId, userId, result.Errors);
-                result.DocumentsImported           = await ImportTableAsync(backupConn, activeConn, "Documents",           DocumentRequiredCols,       orgId, userId, result.Errors);
-                result.CalendarEventsImported      = await ImportTableAsync(backupConn, activeConn, "CalendarEvents",      CalendarEventRequiredCols,  orgId, userId, result.Errors);
-                result.InspectionsImported         = await ImportTableAsync(backupConn, activeConn, "Inspections",         InspectionRequiredCols,     orgId, userId, result.Errors);
-                result.ChecklistsImported          = await ImportTableAsync(backupConn, activeConn, "Checklists",          ChecklistRequiredCols,      orgId, userId, result.Errors);
-                result.ChecklistItemsImported      = await ImportTableAsync(backupConn, activeConn, "ChecklistItems",      ChecklistItemRequiredCols,  orgId, userId, result.Errors);
-                result.SecurityDepositsImported    = await ImportTableAsync(backupConn, activeConn, "SecurityDeposits",    SecurityDepositRequiredCols, orgId, userId, result.Errors);
-                result.NotesImported               = await ImportTableAsync(backupConn, activeConn, "Notes",               NoteRequiredCols,           orgId, userId, result.Errors);
-                result.NotificationsImported       = await ImportNotificationsAsync(backupConn, activeConn, NotificationRequiredCols, orgId, userId, result.Errors);
+                result.PropertiesImported          = await ImportTableAsync(backupConn, activeConn, "Properties",          PropertyRequiredCols,    orgId, userId, result);
+                result.TenantsImported             = await ImportTableAsync(backupConn, activeConn, "Tenants",             TenantRequiredCols,      orgId, userId, result);
+                result.LeasesImported              = await ImportTableAsync(backupConn, activeConn, "Leases",              LeaseRequiredCols,       orgId, userId, result);
+                result.InvoicesImported            = await ImportTableAsync(backupConn, activeConn, "Invoices",            InvoiceRequiredCols,     orgId, userId, result);
+                result.PaymentsImported            = await ImportTableAsync(backupConn, activeConn, "Payments",            PaymentRequiredCols,     orgId, userId, result);
+                result.RepairsImported             = await ImportTableAsync(backupConn, activeConn, "Repairs",             RepairRequiredCols,      orgId, userId, result);
+                result.DocumentsImported           = await ImportTableAsync(backupConn, activeConn, "Documents",           DocumentRequiredCols,       orgId, userId, result);
+                result.CalendarEventsImported      = await ImportTableAsync(backupConn, activeConn, "CalendarEvents",      CalendarEventRequiredCols,  orgId, userId, result);
+                result.InspectionsImported         = await ImportTableAsync(backupConn, activeConn, "Inspections",         InspectionRequiredCols,     orgId, userId, result);
+                result.SecurityDepositsImported    = await ImportTableAsync(backupConn, activeConn, "SecurityDeposits",    SecurityDepositRequiredCols, orgId, userId, result);
+                result.NotesImported               = await ImportTableAsync(backupConn, activeConn, "Notes",               NoteRequiredCols,           orgId, userId, result);
+                result.NotificationsImported       = await ImportNotificationsAsync(backupConn, activeConn, NotificationRequiredCols, orgId, userId, result);
+
+                foreach (var spec in AdditionalImportSpecs)
+                {
+                    result.AdditionalTableCounts[spec.TableName] =
+                        await ImportTableAsync(
+                            backupConn,
+                            activeConn,
+                            spec.TableName,
+                            spec.RequiredColumns,
+                            orgId,
+                            userId,
+                            result);
+                }
 
                 tx.Commit();
             }
@@ -935,7 +956,10 @@ public class DatabasePreviewService
             }
 
             result.Success = true;
-            result.Message = $"Import complete. {result.TotalImported} records imported.";
+            result.Message = $"Import complete. {result.TotalImported} records imported"
+                + (result.SampleDataSkipped > 0
+                    ? $"; {result.SampleDataSkipped} sample-data records excluded."
+                    : ".");
             _logger.LogInformation("Import from {File} complete: {Total} records", backupFileName, result.TotalImported);
         }
         catch (Exception ex)
@@ -973,8 +997,9 @@ public class DatabasePreviewService
         HashSet<string> requiredCols,
         string orgId,
         string currentUserId,
-        List<string> errors)
+        ImportResult result)
     {
+        List<string> errors = result.Errors;
         try
         {
             // Collect all real user IDs from the active database
@@ -1023,7 +1048,9 @@ public class DatabasePreviewService
             var readCols        = colMapping.Select(x => x.BackupCol).ToArray();
             var insertDataCols  = colMapping.Select(x => x.ActiveCol).ToArray();
             var selectColList   = string.Join(", ", readCols.Select(c => $"[{c}]"));
-            var delFilter       = backupCols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+            var sampleRowsSkipped = await CountImportSampleRowsAsync(backupConn, "Notifications", backupCols);
+            result.SampleDataSkipped += sampleRowsSkipped;
+            var delFilter = BuildImportVisibilityFilter(backupCols);
 
             // Read source rows
             var rows = new List<object?[]>();
@@ -1096,6 +1123,54 @@ public class DatabasePreviewService
             return 0;
         }
     }
+    private static string BuildVisibilityFilter(IReadOnlySet<string> columns, string qualifier = "")
+    {
+        List<string> predicates = new();
+        if (columns.Contains("IsArchived"))
+            predicates.Add($"{qualifier}IsArchived = 0");
+        if (columns.Contains("IsDeleted"))
+            predicates.Add($"{qualifier}IsDeleted = 0");
+
+        return predicates.Count == 0
+            ? string.Empty
+            : $" WHERE {string.Join(" AND ", predicates)}";
+    }
+
+    private static string BuildImportVisibilityFilter(IReadOnlySet<string> columns)
+    {
+        List<string> predicates = new();
+        if (columns.Contains("IsArchived"))
+            predicates.Add("IsArchived = 0");
+        if (columns.Contains("IsDeleted"))
+            predicates.Add("IsDeleted = 0");
+        if (columns.Contains("IsSampleData"))
+            predicates.Add("IsSampleData = 0");
+        else if (columns.Contains("CreatedBy"))
+            predicates.Add($"COALESCE(CreatedBy, '') <> '{ApplicationConstants.SystemUser.Id}'");
+
+        return predicates.Count == 0
+            ? string.Empty
+            : $" WHERE {string.Join(" AND ", predicates)}";
+    }
+
+    private static async Task<int> CountImportSampleRowsAsync(
+        SqliteConnection backupConn,
+        string tableName,
+        IReadOnlySet<string> columns)
+    {
+        string predicate;
+        if (columns.Contains("IsSampleData"))
+            predicate = "IsSampleData = 1";
+        else if (columns.Contains("CreatedBy"))
+            predicate = $"CreatedBy = '{ApplicationConstants.SystemUser.Id}'";
+        else
+            return 0;
+
+        using var cmd = backupConn.CreateCommand();
+        cmd.CommandText = $"SELECT COUNT(*) FROM [{tableName.Replace("]", "]]")}] WHERE {predicate}";
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+    }
+
     private static async Task<int> ImportTableAsync(
         SqliteConnection backupConn,
         SqliteConnection activeConn,
@@ -1103,12 +1178,22 @@ public class DatabasePreviewService
         HashSet<string> requiredCols,
         string orgId,
         string currentUserId,
-        List<string> errors)
+        ImportResult result)
     {
+        List<string> errors = result.Errors;
         try
         {
             var backupCols = await GetTableColumnsAsync(backupConn, tableName);
             var activeCols = await GetTableColumnsAsync(activeConn, tableName);
+
+            if (backupCols.Count == 0)
+                return 0;
+
+            if (activeCols.Count == 0)
+            {
+                errors.Add($"{tableName}: target table not found in the active database — skipping.");
+                return 0;
+            }
 
             // Warn about required columns absent from the backup (checking aliases too)
             // but never skip the table — import whatever is available.
@@ -1124,7 +1209,19 @@ public class DatabasePreviewService
 
             // Columns always overridden — never read from backup
             var overrideCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "OrganizationId", "CreatedBy", "LastModifiedBy" };
+            {
+                "OrganizationId",
+                "CreatedBy",
+                "LastModifiedBy",
+                "IsArchived",
+                "ArchivedOn",
+                "ArchivedBy"
+            };
+            if (tableName.Equals("Properties", StringComparison.OrdinalIgnoreCase))
+            {
+                overrideCols.Add("IsActive");
+                overrideCols.Add("Status");
+            }
 
             // Build backup→active column mapping, applying ColumnAliases for renamed columns.
             // Only include cols that resolve to a name present in the active schema.
@@ -1146,6 +1243,14 @@ public class DatabasePreviewService
             var insertOverrides = new List<string> { "OrganizationId" };
             if (activeCols.Contains("CreatedBy"))      insertOverrides.Add("CreatedBy");
             if (activeCols.Contains("LastModifiedBy")) insertOverrides.Add("LastModifiedBy");
+            if (activeCols.Contains("IsArchived"))     insertOverrides.Add("IsArchived");
+            if (activeCols.Contains("ArchivedOn"))     insertOverrides.Add("ArchivedOn");
+            if (activeCols.Contains("ArchivedBy"))     insertOverrides.Add("ArchivedBy");
+            if (tableName.Equals("Properties", StringComparison.OrdinalIgnoreCase))
+            {
+                if (activeCols.Contains("IsActive")) insertOverrides.Add("IsActive");
+                if (activeCols.Contains("Status")) insertOverrides.Add("Status");
+            }
 
             var allInsertCols = new[] { "Id" }.Concat(insertOverrides).Concat(insertActiveCols).ToArray();
             var colList   = string.Join(", ", allInsertCols.Select(c => $"[{c}]"));
@@ -1153,13 +1258,19 @@ public class DatabasePreviewService
                 c.Equals("OrganizationId",  StringComparison.OrdinalIgnoreCase) ? "@orgId" :
                 c.Equals("CreatedBy",       StringComparison.OrdinalIgnoreCase) ? "@currentUser" :
                 c.Equals("LastModifiedBy",  StringComparison.OrdinalIgnoreCase) ? "@currentUser" :
+                c.Equals("IsArchived",      StringComparison.OrdinalIgnoreCase) ? "1" :
+                c.Equals("ArchivedOn",      StringComparison.OrdinalIgnoreCase) ? "@importedOn" :
+                c.Equals("ArchivedBy",      StringComparison.OrdinalIgnoreCase) ? "@currentUser" :
+                c.Equals("IsActive",        StringComparison.OrdinalIgnoreCase) ? "0" :
+                c.Equals("Status",          StringComparison.OrdinalIgnoreCase) && tableName.Equals("Properties", StringComparison.OrdinalIgnoreCase) ? "@offMarketStatus" :
                 c.Equals("Id",              StringComparison.OrdinalIgnoreCase) ? "@c_Id" :
                 $"@c_{c}"));
 
             // SELECT uses backup col names; readCols[0]=Id, readCols[1..]=backup data cols
             var readCols      = new[] { "Id" }.Concat(readBackupCols).ToArray();
             var selectColList = string.Join(", ", readCols.Select(c => $"[{c}]"));
-            var delFilter     = backupCols.Contains("IsDeleted") ? " WHERE IsDeleted = 0" : "";
+            result.SampleDataSkipped += await CountImportSampleRowsAsync(backupConn, tableName, backupCols);
+            var delFilter = BuildImportVisibilityFilter(backupCols);
 
             // Read all rows from backup
             var rows = new List<object?[]>();
@@ -1184,6 +1295,9 @@ public class DatabasePreviewService
             writeCmd.CommandText = $"INSERT OR IGNORE INTO [{tableName}] ({colList}) VALUES ({paramList})";
             writeCmd.Parameters.AddWithValue("@orgId", orgId);
             writeCmd.Parameters.AddWithValue("@currentUser", currentUserId);
+            writeCmd.Parameters.AddWithValue("@importedOn", DateTime.UtcNow);
+            if (tableName.Equals("Properties", StringComparison.OrdinalIgnoreCase))
+                writeCmd.Parameters.AddWithValue("@offMarketStatus", ApplicationConstants.PropertyStatuses.OffMarket);
             writeCmd.Parameters.Add(new SqliteParameter("@c_Id", DBNull.Value));
             foreach (var ac in insertActiveCols)
                 writeCmd.Parameters.Add(new SqliteParameter($"@c_{ac}", DBNull.Value));

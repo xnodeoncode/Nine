@@ -18,12 +18,7 @@
     <div class="row mb-4">
         <div class="col">
             <h1 class="h3">Security Deposits</h1>
-            <p class="text-muted">Manage security deposits, investment pool, and dividend distributions</p>
-        </div>
-        <div class="col-auto">
-            <a href="/property-management/security-deposits/investment-pools" class="btn btn-outline-primary">
-                <i class="bi bi-graph-up"></i> Investment Pools
-            </a>
+            <p class="text-muted">Manage security deposit collection, status, and refunds</p>
         </div>
     </div>
 
@@ -48,17 +43,6 @@
                         </h6>
                         <h3 class="card-title mb-0">@totalDepositsHeld.ToString("C2")</h3>
                         <small class="text-muted">@depositsHeldCount deposits</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card border-success">
-                    <div class="card-body">
-                        <h6 class="card-subtitle mb-2 text-muted">
-                            <i class="bi bi-graph-up"></i> Current Pool Balance
-                        </h6>
-                        <h3 class="card-title mb-0 text-success">@currentPoolBalance.ToString("C2")</h3>
-                        <small class="text-muted">@depositsInPoolCount deposits invested</small>
                     </div>
                 </div>
             </div>
@@ -95,7 +79,6 @@
                         <select class="form-select" @bind="filterStatus" @bind:after="FilterDeposits">
                             <option value="">All Statuses</option>
                             <option value="Held">Held</option>
-                            <option value="InPool">In Investment Pool</option>
                             <option value="Released">Released</option>
                             <option value="Refunded">Refunded</option>
                             <option value="Forfeited">Forfeited</option>
@@ -149,7 +132,6 @@
                                     <th>Date Received</th>
                                     <th>Payment Method</th>
                                     <th class="text-center">Status</th>
-                                    <th class="text-center">In Pool</th>
                                     <th class="text-center">Actions</th>
                                 </tr>
                             </thead>
@@ -206,41 +188,7 @@
                                             }
                                         </td>
                                         <td class="text-center">
-                                            @if (deposit.InInvestmentPool)
-                                            {
-                                                <span class="badge bg-success">
-                                                    <i class="bi bi-check-circle"></i> Yes
-                                                </span>
-                                                @if (deposit.PoolEntryDate.HasValue)
-                                                {
-                                                    <br/><small class="text-muted">Since @deposit.PoolEntryDate.Value.ToString("MMM yyyy")</small>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-secondary">
-                                                    <i class="bi bi-x-circle"></i> No
-                                                </span>
-                                            }
-                                        </td>
-                                        <td class="text-center">
                                             <div class="btn-group btn-group-sm">
-                                                @if (!deposit.InInvestmentPool && deposit.Status == ApplicationConstants.SecurityDepositStatuses.Held)
-                                                {
-                                                    <button class="btn btn-outline-success" 
-                                                            @onclick="() => AddToPool(deposit.Id)"
-                                                            title="Add to Investment Pool">
-                                                        <i class="bi bi-plus-circle"></i>
-                                                    </button>
-                                                }
-                                                else if (deposit.InInvestmentPool && deposit.Status == ApplicationConstants.SecurityDepositStatuses.Held)
-                                                {
-                                                    <button class="btn btn-outline-warning" 
-                                                            @onclick="() => RemoveFromPool(deposit.Id)"
-                                                            title="Remove from Investment Pool">
-                                                        <i class="bi bi-dash-circle"></i>
-                                                    </button>
-                                                }
                                                 @if (deposit.Status == ApplicationConstants.SecurityDepositStatuses.Held)
                                                 {
                                                     <button class="btn btn-outline-danger" 
@@ -273,8 +221,6 @@
     // Summary statistics
     private decimal totalDepositsHeld = 0;
     private int depositsHeldCount = 0;
-    private decimal currentPoolBalance = 0;
-    private int depositsInPoolCount = 0;
     private decimal totalReleased = 0;
     private int releasedCount = 0;
     private decimal totalRefunded = 0;
@@ -311,14 +257,7 @@
         // Filter by status
         if (!string.IsNullOrEmpty(filterStatus))
         {
-            if (filterStatus == "InPool")
-            {
-                filteredDeposits = filteredDeposits.Where(d => d.InInvestmentPool).ToList();
-            }
-            else
-            {
-                filteredDeposits = filteredDeposits.Where(d => d.Status == filterStatus).ToList();
-            }
+            filteredDeposits = filteredDeposits.Where(d => d.Status == filterStatus).ToList();
         }
 
         // Filter by search term
@@ -342,11 +281,6 @@
         depositsHeldCount = heldDeposits.Count;
         totalDepositsHeld = heldDeposits.Sum(d => d.Amount);
 
-        // Deposits in investment pool
-        var poolDeposits = allDeposits.Where(d => d.InInvestmentPool).ToList();
-        depositsInPoolCount = poolDeposits.Count;
-        currentPoolBalance = poolDeposits.Sum(d => d.Amount);
-
         // Released deposits
         var released = allDeposits.Where(d => d.Status == ApplicationConstants.SecurityDepositStatuses.Released).ToList();
         releasedCount = released.Count;
@@ -363,34 +297,6 @@
         filterStatus = "";
         searchTerm = "";
         FilterDeposits();
-    }
-
-    private async Task AddToPool(Guid depositId)
-    {
-        try
-        {
-            await SecurityDepositService.AddToInvestmentPoolAsync(depositId);
-            ToastService.ShowSuccess("Deposit added to investment pool");
-            await LoadDeposits();
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Failed to add to pool: {ex.Message}");
-        }
-    }
-
-    private async Task RemoveFromPool(Guid depositId)
-    {
-        try
-        {
-            await SecurityDepositService.RemoveFromInvestmentPoolAsync(depositId);
-            ToastService.ShowSuccess("Deposit removed from investment pool");
-            await LoadDeposits();
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Failed to remove from pool: {ex.Message}");
-        }
     }
 
     private void InitiateRefund(Guid depositId)

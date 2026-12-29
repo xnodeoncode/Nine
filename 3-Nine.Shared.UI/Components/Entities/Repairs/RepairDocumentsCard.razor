@@ -1,7 +1,9 @@
 @namespace Nine.Shared.UI.Components.Entities.Repairs
 @using Nine.Shared.UI.Components.Entities.Documents
+@using Nine.Shared.UI.Services
 @inject DocumentService DocumentService
 @inject IJSRuntime JSRuntime
+@inject ToastService ToastService
 
 <div class="mb-3">
     <DocumentListView
@@ -82,9 +84,8 @@
 
     /// <summary>
     /// Raised with a user-facing message after a successful upload or delete.
-    /// The host page is responsible for displaying it (e.g., via its own
-    /// ToastService) — ToastService itself lives in the 4-Nine product
-    /// project and is not available for injection from Shared.UI.
+    /// The host page is responsible for displaying it. This keeps the reusable
+    /// component independent from any product-specific presentation.
     /// </summary>
     [Parameter]
     public EventCallback<string> OnSuccess { get; set; }
@@ -171,7 +172,7 @@
         }
         catch (Exception ex)
         {
-            await OnError.InvokeAsync($"Error uploading document: {ex.Message}");
+            ToastService.ShowError($"Error uploading document: {ex.Message}");
         }
         finally
         {
@@ -184,8 +185,15 @@
         var doc = repairDocuments.FirstOrDefault(d => d.Id == documentId);
         if (doc == null) return;
 
-        var base64Data = Convert.ToBase64String(doc.FileData);
-        await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        try
+        {
+            var base64Data = Convert.ToBase64String(doc.FileData);
+            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, doc.FileType);
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error viewing document: {ex.Message}");
+        }
     }
 
     private async Task DownloadRepairDocument(Guid documentId)
@@ -193,7 +201,14 @@
         var doc = repairDocuments.FirstOrDefault(d => d.Id == documentId);
         if (doc == null) return;
 
-        await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("downloadFile", doc.FileName, Convert.ToBase64String(doc.FileData), doc.FileType);
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error downloading document: {ex.Message}");
+        }
     }
 
     private async Task ConfirmDeleteRepairDocument(Guid documentId)
@@ -201,18 +216,18 @@
         var doc = repairDocuments.FirstOrDefault(d => d.Id == documentId);
         if (doc == null) return;
 
-        if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete '{doc.FileName}'?"))
+        try
         {
-            try
+            if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete '{doc.FileName}'?"))
             {
                 await DocumentService.DeleteAsync(documentId);
-                await OnSuccess.InvokeAsync("Document deleted successfully.");
+                ToastService.ShowSuccess("Document deleted successfully.");
                 await LoadDocuments();
             }
-            catch (Exception ex)
-            {
-                await OnError.InvokeAsync($"Error deleting document: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error deleting document: {ex.Message}");
         }
     }
 

@@ -8,7 +8,7 @@ namespace Nine.Application.Services;
 
 /// <summary>
 /// Nine financial report service that uses Repairs for expenses
-/// instead of MaintenanceRequests (which are used in Professional edition).
+/// using direct Repair records for maintenance costs.
 /// </summary>
 public class NineFinancialReportService
 {
@@ -31,8 +31,7 @@ public class NineFinancialReportService
         var query = context.Set<ExpensePayment>()
             .Include(p => p.ExpenseDue)
             .ThenInclude(d => d!.PropertyExpense)
-            .Where(p => !p.IsDeleted &&
-                       p.OrganizationId == organizationId &&
+            .Where(p => !p.IsArchived && p.OrganizationId == organizationId &&
                        p.PaidOn >= startDate &&
                        p.PaidOn <= endDate);
 
@@ -93,10 +92,9 @@ public class NineFinancialReportService
         statement.TotalRentIncome = totalPayments;
         statement.TotalOtherIncome = 0; // No other income tracked currently
 
-        // Get repair expenses (Nine uses Repairs instead of MaintenanceRequests)
+        // Get repair expenses.
         var repairsQuery = context.Repairs
-            .Where(r => !r.IsDeleted &&
-                       r.OrganizationId == organizationId &&
+            .Where(r => !r.IsArchived && r.OrganizationId == organizationId &&
                        r.CompletedOn.HasValue &&
                        r.CompletedOn.Value >= startDate &&
                        r.CompletedOn.Value <= endDate &&
@@ -157,8 +155,7 @@ public class NineFinancialReportService
 
             // Calculate expenses from repairs (Nine approach) plus actual fixed expenses
             var repairCost = await context.Repairs
-                .Where(r => !r.IsDeleted &&
-                           r.PropertyId == property.Id &&
+                .Where(r => !r.IsArchived && r.PropertyId == property.Id &&
                            r.OrganizationId == organizationId &&
                            r.CompletedOn.HasValue &&
                            r.CompletedOn.Value >= startDate &&
@@ -174,8 +171,8 @@ public class NineFinancialReportService
             // renewed (historical), and terminated (to count actual days occupied before move-out)
             var leases = await context.Leases
                 .Where(l => l.PropertyId == property.Id &&
-                           !l.IsDeleted &&
-                           (l.IsActive ||
+                           !l.IsArchived &&
+                                                      (l.IsActive ||
                             l.Status == ApplicationConstants.LeaseStatuses.Terminated ||
                             l.Status == ApplicationConstants.LeaseStatuses.Terminated) &&
                            l.StartDate <= endDate)
@@ -255,8 +252,7 @@ public class NineFinancialReportService
 
             // Get repair expenses (Nine approach)
             var repairExpenses = await context.Repairs
-                .Where(r => !r.IsDeleted &&
-                           r.PropertyId == property.Id &&
+                .Where(r => !r.IsArchived && r.PropertyId == property.Id &&
                            r.OrganizationId == organizationId &&
                            r.CompletedOn.HasValue &&
                            r.CompletedOn.Value >= startDate &&

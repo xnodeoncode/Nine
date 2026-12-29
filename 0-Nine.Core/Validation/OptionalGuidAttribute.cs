@@ -6,7 +6,7 @@ namespace Nine.Core.Validation;
 /// Validates that an optional Guid property, if provided, is not Guid.Empty.
 /// Use this for Guid? properties where null is acceptable but Guid.Empty is not.
 /// 
-/// Example: LeaseId on MaintenanceRequest - can be null (no lease yet) but shouldn't be Guid.Empty (invalid reference)
+/// Example: an optional LeaseId can be null (no lease yet) but should not be Guid.Empty.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
 public class OptionalGuidAttribute : ValidationAttribute

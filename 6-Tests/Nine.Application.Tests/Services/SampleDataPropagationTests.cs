@@ -57,7 +57,6 @@ namespace Nine.Application.Tests.Services
             _settingsMock = new Mock<IOptions<ApplicationSettings>>();
             _settingsMock.Setup(x => x.Value).Returns(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
         }
 
@@ -121,8 +120,6 @@ namespace Nine.Application.Tests.Services
             var notificationService = new NotificationService(
                 _context,
                 _userContextMock.Object,
-                Mock.Of<IEmailService>(),
-                Mock.Of<ISMSService>(),
                 _settingsMock.Object,
                 Mock.Of<Microsoft.AspNetCore.SignalR.IHubContext<Nine.Infrastructure.Hubs.NotificationHub>>(),
                 notificationLogger.Object);
@@ -215,8 +212,6 @@ namespace Nine.Application.Tests.Services
             var notificationService = new NotificationService(
                 _context,
                 _userContextMock.Object,
-                Mock.Of<IEmailService>(),
-                Mock.Of<ISMSService>(),
                 _settingsMock.Object,
                 Mock.Of<Microsoft.AspNetCore.SignalR.IHubContext<Nine.Infrastructure.Hubs.NotificationHub>>(),
                 notificationLogger.Object);
@@ -457,8 +452,6 @@ namespace Nine.Application.Tests.Services
             var notificationService = new NotificationService(
                 _context,
                 _userContextMock.Object,
-                Mock.Of<IEmailService>(),
-                Mock.Of<ISMSService>(),
                 _settingsMock.Object,
                 Mock.Of<Microsoft.AspNetCore.SignalR.IHubContext<Nine.Infrastructure.Hubs.NotificationHub>>(),
                 notificationLogger.Object);

@@ -58,13 +58,13 @@ namespace Nine.Application.Services
                 .Where(n => n.EntityType == entityType 
                     && n.EntityId == entityId 
                     && n.OrganizationId == organizationId
-                    && !n.IsDeleted)
+                    && !n.IsArchived)
                 .OrderByDescending(n => n.CreatedOn)
                 .ToListAsync();
         }
 
         /// <summary>
-        /// Delete a note (soft delete)
+        /// Permanently delete a note.
         /// </summary>
         public async Task<bool> DeleteNoteAsync(Guid noteId)
         {
@@ -72,16 +72,12 @@ namespace Nine.Application.Services
             var note = await _context.Notes
                 .FirstOrDefaultAsync(n => n.Id == noteId 
                     && n.OrganizationId == organizationId
-                    && !n.IsDeleted);
+                    && !n.IsArchived);
 
             if (note == null)
                 return false;
 
-            var userId = await _userContext.GetUserIdAsync();
-            note.IsDeleted = true;
-            note.LastModifiedBy = userId;
-            note.LastModifiedOn = DateTime.UtcNow;
-
+            _context.Notes.Remove(note);
             await _context.SaveChangesAsync();
             return true;
         }
@@ -96,7 +92,7 @@ namespace Nine.Application.Services
                 .CountAsync(n => n.EntityType == entityType 
                     && n.EntityId == entityId 
                     && n.OrganizationId == organizationId
-                    && !n.IsDeleted);
+                    && !n.IsArchived);
         }
     }
 }

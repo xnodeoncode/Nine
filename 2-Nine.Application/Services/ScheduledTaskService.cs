@@ -125,7 +125,7 @@ namespace Nine.Application.Services
 
                     // Get all distinct organization IDs from OrganizationSettings
                     var organizations = await dbContext.OrganizationSettings
-                        .Where(s => !s.IsDeleted)
+                        .Where(s => !s.IsArchived)
                         .Select(s => s.OrganizationId)
                         .Distinct()
                         .ToListAsync(stoppingToken);
@@ -188,8 +188,7 @@ namespace Nine.Application.Services
                 // Find ALL pending invoices that are past due
                 var overdueInvoices = await dbContext.Invoices
                     .Include(i => i.Lease)
-                    .Where(i => !i.IsDeleted &&
-                               i.OrganizationId == organizationId &&
+                    .Where(i => !i.IsArchived && i.OrganizationId == organizationId &&
                                i.Status == "Pending" &&
                                i.DueOn < today)
                     .ToListAsync(stoppingToken);
@@ -262,8 +261,7 @@ namespace Nine.Application.Services
                         .ThenInclude(l => l.Tenant)
                     .Include(i => i.Lease)
                         .ThenInclude(l => l.Property)
-                    .Where(i => !i.IsDeleted &&
-                               i.OrganizationId == organizationId &&
+                    .Where(i => !i.IsArchived && i.OrganizationId == organizationId &&
                                i.Status == "Pending" &&
                                i.DueOn >= today &&
                                i.DueOn <= today.AddDays(settings.PaymentReminderDaysBefore) &&
@@ -317,7 +315,7 @@ namespace Nine.Application.Services
                 var today = DateTime.Today;
                 var todayPayments = await paymentService.GetAllAsync();
                 var dailyTotal = todayPayments
-                    .Where(p => p.PaidOn.Date == today && !p.IsDeleted)
+                    .Where(p => p.PaidOn.Date == today && !p.IsArchived)
                     .Sum(p => p.Amount);
 
                 _logger.LogInformation("Daily Payment Total for {Date}: ${Amount:N2}", 
@@ -349,35 +347,8 @@ namespace Nine.Application.Services
                         dueSoonInspections.Count);
                 }
 
-                // Check for expired rental applications
-                var expiredApplicationsCount = await ExpireOldApplications(dbContext);
-                if (expiredApplicationsCount > 0)
-                {
-                    _logger.LogInformation("Expired {Count} rental application(s) that passed their expiration date", 
-                        expiredApplicationsCount);
-                }
-
-                // Check for expired lease offers (uses workflow service for audit logging)
-                var expiredLeaseOffersCount = await ExpireOldLeaseOffers(scope);
-                if (expiredLeaseOffersCount > 0)
-                {
-                    _logger.LogInformation("Expired {Count} lease offer(s) that passed their expiration date", 
-                        expiredLeaseOffersCount);
-                }
-
-                // Check for year-end dividend calculation (runs in first week of January)
-                if (today.Month == 1 && today.Day <= 7)
-                {
-                    await ProcessYearEndDividends(scope, today.Year - 1);
-                }
-
-                // Send daily digest emails to users who have opted in
-                var digestService = scope.ServiceProvider.GetRequiredService<DigestService>();
-                await digestService.SendDailyDigestsAsync();
-
                 // Additional daily tasks:
                 // - Generate daily reports
-                // - Send payment reminders
                 // - Check for overdue invoices
                 // - Archive old records
             }
@@ -400,9 +371,7 @@ namespace Nine.Application.Services
                 var documentNotificationService = scope.ServiceProvider.GetRequiredService<DocumentNotificationService>();
                 var maintenanceNotificationService = scope.ServiceProvider.GetRequiredService<MaintenanceNotificationService>();
 
-                await digestService.SendWeeklyDigestsAsync();
                 await documentNotificationService.CheckDocumentExpirationsAsync();
-                await maintenanceNotificationService.SendMaintenanceStatusSummaryAsync();
             }
             catch (Exception ex)
             {
@@ -427,54 +396,8 @@ namespace Nine.Application.Services
                     return;
                 }
 
-                var tourService = scope.ServiceProvider.GetRequiredService<TourService>();
                 var leaseService = scope.ServiceProvider.GetRequiredService<LeaseService>();
                 var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-                // Get all organizations
-                var organizations = await dbContext.OrganizationSettings
-                    .Where(s => !s.IsDeleted)
-                    .ToListAsync();
-
-                int totalMarkedNoShow = 0;
-
-                foreach (var orgSettings in organizations)
-                {
-                    var organizationId = orgSettings.OrganizationId;
-                    var gracePeriodHours = orgSettings.TourNoShowGracePeriodHours;
-
-                    // Check for tours that should be marked as no-show
-                    var cutoffTime = DateTime.Now.AddHours(-gracePeriodHours);
-                    
-                    // Query tours directly for this organization (bypass user context)
-                    var potentialNoShowTours = await dbContext.Tours
-                        .Where(t => t.OrganizationId == organizationId && !t.IsDeleted)
-                        .Include(t => t.ProspectiveTenant)
-                        .Include(t => t.Property)
-                        .ToListAsync();
-                    
-                    var noShowTours = potentialNoShowTours
-                        .Where(t => t.Status == ApplicationConstants.TourStatuses.Scheduled &&
-                                   t.ScheduledOn < cutoffTime)
-                        .ToList();
-
-                    foreach (var tour in noShowTours)
-                    {
-                        await tourService.MarkTourAsNoShowAsync(tour.Id);
-                        totalMarkedNoShow++;
-                        
-                        _logger.LogInformation(
-                            "Marked tour {TourId} as No Show - Scheduled: {ScheduledTime}, Grace period: {Hours} hours",
-                            tour.Id,
-                            tour.ScheduledOn.ToString("yyyy-MM-dd HH:mm"),
-                            gracePeriodHours);
-                    }
-                }
-
-                if (totalMarkedNoShow > 0)
-                {
-                    _logger.LogInformation("Marked {Count} tour(s) as No Show across all organizations", totalMarkedNoShow);
-                }
 
                 // Example hourly task: Check for upcoming lease expirations
                 var httpContextAccessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
@@ -486,7 +409,7 @@ namespace Nine.Application.Services
                     var expiringIn30Days = upcomingLeases
                         .Where(l => l.EndDate >= DateTime.Today && 
                                    l.EndDate <= DateTime.Today.AddDays(30) && 
-                                   !l.IsDeleted)
+                                   !l.IsArchived)
                         .Count();
 
                     if (expiringIn30Days > 0)
@@ -517,191 +440,6 @@ namespace Nine.Application.Services
             }
 
             return (next2AM - now).TotalMinutes;
-        }
-
-        private async Task<int> ExpireOldApplications(ApplicationDbContext dbContext)
-        {
-            try
-            {
-                // Find all applications that are expired but not yet marked as such
-                var expiredApplications = await dbContext.RentalApplications
-                    .Where(a => !a.IsDeleted &&
-                               (a.Status == ApplicationConstants.ApplicationStatuses.Submitted ||
-                                a.Status == ApplicationConstants.ApplicationStatuses.UnderReview ||
-                                a.Status == ApplicationConstants.ApplicationStatuses.Screening) &&
-                               a.ExpiresOn.HasValue &&
-                               a.ExpiresOn.Value < DateTime.UtcNow)
-                    .ToListAsync();
-
-                foreach (var application in expiredApplications)
-                {
-                    application.Status = ApplicationConstants.ApplicationStatuses.Expired;
-                    application.LastModifiedOn = DateTime.UtcNow;
-                    application.LastModifiedBy = ApplicationConstants.SystemUser.Id; // Automated task
-                    
-                    _logger.LogInformation("Expired application {ApplicationId} for property {PropertyId} (Expired on: {ExpirationDate})",
-                        application.Id,
-                        application.PropertyId,
-                        application.ExpiresOn!.Value.ToString("yyyy-MM-dd"));
-                }
-
-                if (expiredApplications.Any())
-                {
-                    await dbContext.SaveChangesAsync();
-                }
-
-                return expiredApplications.Count;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error expiring old applications");
-                return 0;
-            }
-        }
-
-        /// <summary>
-        /// Expires lease offers that have passed their expiration date.
-        /// Uses ApplicationWorkflowService for proper audit logging.
-        /// </summary>
-        private async Task<int> ExpireOldLeaseOffers(IServiceScope scope)
-        {
-            try
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var workflowService = scope.ServiceProvider.GetRequiredService<ApplicationWorkflowService>();
-
-                // Find all pending lease offers that have expired
-                var expiredOffers = await dbContext.LeaseOffers
-                    .Where(lo => !lo.IsDeleted &&
-                                lo.Status == "Pending" &&
-                                lo.ExpiresOn < DateTime.UtcNow)
-                    .ToListAsync();
-
-                var expiredCount = 0;
-
-                foreach (var offer in expiredOffers)
-                {
-                    try
-                    {
-                        var result = await workflowService.ExpireLeaseOfferAsync(offer.Id, offer.OrganizationId);
-                        
-                        if (result.Success)
-                        {
-                            expiredCount++;
-                            _logger.LogInformation(
-                                "Expired lease offer {LeaseOfferId} for property {PropertyId} (Expired on: {ExpirationDate})",
-                                offer.Id,
-                                offer.PropertyId,
-                                offer.ExpiresOn.ToString("yyyy-MM-dd"));
-                        }
-                        else
-                        {
-                            _logger.LogWarning(
-                                "Failed to expire lease offer {LeaseOfferId}: {Errors}",
-                                offer.Id,
-                                string.Join(", ", result.Errors));
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error expiring lease offer {LeaseOfferId}", offer.Id);
-                    }
-                }
-
-                return expiredCount;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error expiring old lease offers");
-                return 0;
-            }
-        }
-
-        /// <summary>
-        /// Processes year-end security deposit dividend calculations.
-        /// Runs in the first week of January for the previous year.
-        /// </summary>
-        private async Task ProcessYearEndDividends(IServiceScope scope, int year)
-        {
-            try
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var securityDepositService = scope.ServiceProvider.GetRequiredService<SecurityDepositService>();
-
-                // Get all organizations that have security deposit investment enabled
-                var organizations = await dbContext.OrganizationSettings
-                    .Where(s => !s.IsDeleted && s.SecurityDepositInvestmentEnabled)
-                    .Select(s => s.OrganizationId)
-                    .Distinct()
-                    .ToListAsync();
-
-                foreach (var organizationId in organizations)
-                {
-                    try
-                    {
-                        // Check if pool exists and has performance recorded
-                        var pool = await dbContext.SecurityDepositInvestmentPools
-                            .FirstOrDefaultAsync(p => p.OrganizationId == organizationId &&
-                                                     p.Year == year &&
-                                                     !p.IsDeleted);
-
-                        if (pool == null)
-                        {
-                            _logger.LogInformation(
-                                "No investment pool found for organization {OrganizationId} for year {Year}",
-                                organizationId, year);
-                            continue;
-                        }
-
-                        if (pool.Status == "Distributed" || pool.Status == "Closed")
-                        {
-                            _logger.LogInformation(
-                                "Dividends already processed for organization {OrganizationId} for year {Year}",
-                                organizationId, year);
-                            continue;
-                        }
-
-                        if (pool.TotalEarnings == 0)
-                        {
-                            _logger.LogInformation(
-                                "No earnings recorded for organization {OrganizationId} for year {Year}. " +
-                                "Please record investment performance before dividend calculation.",
-                                organizationId, year);
-                            continue;
-                        }
-
-                        // Calculate dividends
-                        var dividends = await securityDepositService.CalculateDividendsAsync(year);
-
-                        if (dividends.Any())
-                        {
-                            _logger.LogInformation(
-                                "Calculated {Count} dividend(s) for organization {OrganizationId} for year {Year}. " +
-                                "Total tenant share: ${TenantShare:N2}",
-                                dividends.Count,
-                                organizationId,
-                                year,
-                                dividends.Sum(d => d.DividendAmount));
-                        }
-                        else
-                        {
-                            _logger.LogInformation(
-                                "No dividends to calculate for organization {OrganizationId} for year {Year}",
-                                organizationId, year);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex,
-                            "Error processing dividends for organization {OrganizationId} for year {Year}",
-                            organizationId, year);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error processing year-end dividends for year {Year}", year);
-            }
         }
 
         /// <summary>

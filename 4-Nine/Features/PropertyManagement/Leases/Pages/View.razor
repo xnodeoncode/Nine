@@ -1,6 +1,8 @@
 @page "/propertymanagement/leases/{Id:guid}"
 @using Nine.Features.PropertyManagement.Documents.Pages
 @using Nine.Shared.UI.Components.Entities.Leases
+@using Nine.Shared.UI.Components.Common
+@using Nine.Shared.UI.Services
 
 @inject LeaseService LeaseService
 @inject DocumentService DocumentService
@@ -9,6 +11,8 @@
 @inject LeasePdfGenerator LeasePdfGenerator
 @inject LeaseWorkflowService LeaseWorkflowService
 @inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject ILogger<View> Logger
 
 @attribute [OrganizationAuthorize("Owner", "Administrator", "PropertyManager")]
 @rendermode InteractiveServer
@@ -30,6 +34,16 @@
         </button>
     </div>
 </div>
+
+@if (document != null)
+{
+<PdfViewerModal
+    IsVisible="@showPdfViewer"
+    Title="Lease Document"
+    FileName="@document.FileName"
+    FileData="@document.FileData"
+    OnClose="ClosePdfViewer" />
+}
 
     <div class="row">
         <div class="col-md-8">
@@ -72,206 +86,188 @@
     </div>
 
 @* ── Termination Notice Modal ─────────────────────────────────────────── *@
-@if (showTerminationNoticeModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-calendar-x"></i> Record Termination Notice</h5>
-                    <button type="button" class="btn-close" @onclick="() => { showTerminationNoticeModal = false; ResetTerminationNoticeForm(); }"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Notice Type <span class="text-danger">*</span></label>
-                        <select class="form-select" @bind="terminationNoticeType">
-                            <option value="">-- Select --</option>
-                            <option value="Tenant">Tenant-Initiated</option>
-                            <option value="Landlord">Landlord-Initiated</option>
-                            <option value="Mutual">Mutual Agreement</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Notice Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" @bind="terminationNoticeDate" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Expected Move-Out Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" @bind="terminationExpectedMoveOutDate" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Reason</label>
-                        <textarea class="form-control" rows="3" @bind="terminationReason" placeholder="Optional reason..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => { showTerminationNoticeModal = false; ResetTerminationNoticeForm(); }">Cancel</button>
-                    <button class="btn btn-warning" disabled="@isSubmitting" @onclick="RecordTerminationNotice">
-                        @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Record Notice
-                    </button>
-                </div>
-            </div>
+<Modal IsVisible="@showTerminationNoticeModal"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="@(!isSubmitting)"
+       CloseOnBackdropClick="@(!isSubmitting)"
+       OnClose="CancelTerminationNotice">
+    <HeaderContent>
+        <h5 class="modal-title"><i class="bi bi-calendar-x"></i> Record Termination Notice</h5>
+    </HeaderContent>
+    <ChildContent>
+        <div class="mb-3">
+            <label class="form-label">Notice Type <span class="text-danger">*</span></label>
+            <select class="form-select" @bind="terminationNoticeType">
+                <option value="">-- Select --</option>
+                <option value="Tenant">Tenant-Initiated</option>
+                <option value="Landlord">Landlord-Initiated</option>
+                <option value="Mutual">Mutual Agreement</option>
+            </select>
         </div>
-    </div>
-}
+        <div class="mb-3">
+            <label class="form-label">Notice Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" @bind="terminationNoticeDate" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Expected Move-Out Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" @bind="terminationExpectedMoveOutDate" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Reason</label>
+            <textarea class="form-control" rows="3" @bind="terminationReason" placeholder="Optional reason..."></textarea>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" disabled="@isSubmitting" @onclick="CancelTerminationNotice">Cancel</button>
+        <button class="btn btn-warning" disabled="@isSubmitting" @onclick="RecordTerminationNotice">
+            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Record Notice
+        </button>
+    </FooterContent>
+</Modal>
 
 @* ── Early Termination Modal ──────────────────────────────────────────── *@
-@if (showEarlyTerminationModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title text-danger"><i class="bi bi-x-octagon"></i> Early Termination</h5>
-                    <button type="button" class="btn-close" @onclick="() => { showEarlyTerminationModal = false; ResetEarlyTerminationForm(); }"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-warning">
-                        <small><strong>Warning:</strong> This immediately terminates the lease. Use only for eviction, breach, or mutual agreement.</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Termination Type <span class="text-danger">*</span></label>
-                        <select class="form-select" @bind="earlyTerminationType">
-                            <option value="">-- Select --</option>
-                            <option value="Eviction">Eviction</option>
-                            <option value="Breach">Breach of Contract</option>
-                            <option value="Mutual">Mutual Agreement</option>
-                            <option value="Emergency">Emergency</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Effective Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" @bind="earlyTerminationDate" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Reason <span class="text-danger">*</span></label>
-                        <textarea class="form-control" rows="3" @bind="earlyTerminationReason" placeholder="Required reason for termination..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => { showEarlyTerminationModal = false; ResetEarlyTerminationForm(); }">Cancel</button>
-                    <button class="btn btn-danger" disabled="@isSubmitting" @onclick="EarlyTerminateLease">
-                        @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Terminate Lease
-                    </button>
-                </div>
-            </div>
+<Modal IsVisible="@showEarlyTerminationModal"
+       HeaderCssClass="bg-danger text-white"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="@(!isSubmitting)"
+       CloseOnBackdropClick="@(!isSubmitting)"
+       OnClose="CancelEarlyTermination">
+    <HeaderContent>
+        <h5 class="modal-title"><i class="bi bi-x-octagon"></i> Early Termination</h5>
+    </HeaderContent>
+    <ChildContent>
+        <div class="alert alert-warning">
+            <small><strong>Warning:</strong> This immediately terminates the lease. Use only for eviction, breach, or mutual agreement.</small>
         </div>
-    </div>
-}
+        <div class="mb-3">
+            <label class="form-label">Termination Type <span class="text-danger">*</span></label>
+            <select class="form-select" @bind="earlyTerminationType">
+                <option value="">-- Select --</option>
+                <option value="Eviction">Eviction</option>
+                <option value="Breach">Breach of Contract</option>
+                <option value="Mutual">Mutual Agreement</option>
+                <option value="Emergency">Emergency</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Effective Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" @bind="earlyTerminationDate" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Reason <span class="text-danger">*</span></label>
+            <textarea class="form-control" rows="3" @bind="earlyTerminationReason" placeholder="Required reason for termination..."></textarea>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" disabled="@isSubmitting" @onclick="CancelEarlyTermination">Cancel</button>
+        <button class="btn btn-danger" disabled="@isSubmitting" @onclick="EarlyTerminateLease">
+            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Terminate Lease
+        </button>
+    </FooterContent>
+</Modal>
 
 @* ── Complete Move-Out Modal ──────────────────────────────────────────── *@
-@if (showMoveOutModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-box-seam"></i> Complete Move-Out</h5>
-                    <button type="button" class="btn-close" @onclick="() => { showMoveOutModal = false; ResetMoveOutForm(); }"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Actual Move-Out Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" @bind="actualMoveOutDate" />
-                    </div>
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="finalInspection" @bind="moveOutFinalInspection" />
-                            <label class="form-check-label" for="finalInspection">Final inspection completed</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="keysReturned" @bind="moveOutKeysReturned" />
-                            <label class="form-check-label" for="keysReturned">Keys returned</label>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Notes</label>
-                        <textarea class="form-control" rows="3" @bind="moveOutNotes" placeholder="Optional notes..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => { showMoveOutModal = false; ResetMoveOutForm(); }">Cancel</button>
-                    <button class="btn btn-primary" disabled="@isSubmitting" @onclick="CompleteMoveOut">
-                        @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Complete Move-Out
-                    </button>
-                </div>
+<Modal IsVisible="@showMoveOutModal"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="@(!isSubmitting)"
+       CloseOnBackdropClick="@(!isSubmitting)"
+       OnClose="CancelMoveOut">
+    <HeaderContent>
+        <h5 class="modal-title"><i class="bi bi-box-seam"></i> Complete Move-Out</h5>
+    </HeaderContent>
+    <ChildContent>
+        <div class="mb-3">
+            <label class="form-label">Actual Move-Out Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" @bind="actualMoveOutDate" />
+        </div>
+        <div class="mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="finalInspection" @bind="moveOutFinalInspection" />
+                <label class="form-check-label" for="finalInspection">Final inspection completed</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="keysReturned" @bind="moveOutKeysReturned" />
+                <label class="form-check-label" for="keysReturned">Keys returned</label>
             </div>
         </div>
-    </div>
-}
+        <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" rows="3" @bind="moveOutNotes" placeholder="Optional notes..."></textarea>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" disabled="@isSubmitting" @onclick="CancelMoveOut">Cancel</button>
+        <button class="btn btn-primary" disabled="@isSubmitting" @onclick="CompleteMoveOut">
+            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Complete Move-Out
+        </button>
+    </FooterContent>
+</Modal>
 
 @* ── Convert to Month-to-Month Modal ─────────────────────────────────── *@
-@if (showConvertMTMModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-arrow-repeat"></i> Convert to Month-to-Month</h5>
-                    <button type="button" class="btn-close" @onclick="() => showConvertMTMModal = false"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted">The lease will continue on a month-to-month basis. You may optionally update the monthly rent.</p>
-                    <div class="mb-3">
-                        <label class="form-label">New Monthly Rent (leave blank to keep current: $@lease?.MonthlyRent.ToString("N2"))</label>
-                        <input type="number" class="form-control" @bind="mtmNewRent" placeholder="Optional new rent amount" min="0" step="0.01" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => showConvertMTMModal = false">Cancel</button>
-                    <button class="btn btn-outline-secondary" disabled="@isSubmitting" @onclick="ConvertToMonthToMonth">
-                        @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Convert to Month-to-Month
-                    </button>
-                </div>
-            </div>
+<Modal IsVisible="@showConvertMTMModal"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="@(!isSubmitting)"
+       CloseOnBackdropClick="@(!isSubmitting)"
+       OnClose="CancelConvertToMonthToMonth">
+    <HeaderContent>
+        <h5 class="modal-title"><i class="bi bi-arrow-repeat"></i> Convert to Month-to-Month</h5>
+    </HeaderContent>
+    <ChildContent>
+        <p class="text-muted">The lease will continue on a month-to-month basis. You may optionally update the monthly rent.</p>
+        <div class="mb-3">
+            <label class="form-label">New Monthly Rent (leave blank to keep current: $@lease?.MonthlyRent.ToString("N2"))</label>
+            <input type="number" class="form-control" @bind="mtmNewRent" placeholder="Optional new rent amount" min="0" step="0.01" />
         </div>
-    </div>
-}
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" disabled="@isSubmitting" @onclick="CancelConvertToMonthToMonth">Cancel</button>
+        <button class="btn btn-outline-secondary" disabled="@isSubmitting" @onclick="ConvertToMonthToMonth">
+            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Convert to Month-to-Month
+        </button>
+    </FooterContent>
+</Modal>
 
 @* ── Renew Lease Modal ────────────────────────────────────────────────── *@
-@if (showRenewLeaseModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,.5)">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title text-success"><i class="bi bi-arrow-clockwise"></i> Renew Lease</h5>
-                    <button type="button" class="btn-close" @onclick="() => showRenewLeaseModal = false"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">New Start Date</label>
-                        <input type="date" class="form-control" @bind="renewalNewStartDate" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">New End Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" @bind="renewalNewEndDate" />
-                        <div class="form-text">Must be after current end date (@lease?.EndDate.ToString("MMM dd, yyyy")).</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Monthly Rent <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control" @bind="renewalNewRent" min="0.01" step="0.01" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Updated Terms (optional)</label>
-                        <textarea class="form-control" rows="3" @bind="renewalNewTerms" placeholder="Leave blank to carry over existing terms..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="() => showRenewLeaseModal = false">Cancel</button>
-                    <button class="btn btn-success" disabled="@isSubmitting" @onclick="RenewLease">
-                        @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Renew Lease
-                    </button>
-                </div>
-            </div>
+<Modal IsVisible="@showRenewLeaseModal"
+       HeaderCssClass="text-success"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="@(!isSubmitting)"
+       CloseOnBackdropClick="@(!isSubmitting)"
+       OnClose="CancelRenewLease">
+    <HeaderContent>
+        <h5 class="modal-title"><i class="bi bi-arrow-clockwise"></i> Renew Lease</h5>
+    </HeaderContent>
+    <ChildContent>
+        <div class="mb-3">
+            <label class="form-label">New Start Date</label>
+            <input type="date" class="form-control" @bind="renewalNewStartDate" />
         </div>
-    </div>
-}
+        <div class="mb-3">
+            <label class="form-label">New End Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control" @bind="renewalNewEndDate" />
+            <div class="form-text">Must be after current end date (@lease?.EndDate.ToString("MMM dd, yyyy")).</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Monthly Rent <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" @bind="renewalNewRent" min="0.01" step="0.01" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Updated Terms (optional)</label>
+            <textarea class="form-control" rows="3" @bind="renewalNewTerms" placeholder="Leave blank to carry over existing terms..."></textarea>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" disabled="@isSubmitting" @onclick="CancelRenewLease">Cancel</button>
+        <button class="btn btn-success" disabled="@isSubmitting" @onclick="RenewLease">
+            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Renew Lease
+        </button>
+    </FooterContent>
+</Modal>
 
 @code {
     [Parameter]
@@ -289,6 +285,7 @@
 
     private bool isGenerating = false; // flag to indicate if pdf document generation is in progress
     private bool isSubmitting = false;
+    private bool showPdfViewer = false;
 
     // Termination Notice modal state
     private bool showTerminationNoticeModal = false;
@@ -386,24 +383,29 @@
         Navigation.NavigateTo($"/propertymanagement/invoices/{invoiceId}");
     }
 
-    private void GenerateLeaseDocument(Guid leaseId)
+    private async Task GenerateLeaseDocument(Guid leaseId)
     {
-        // Implement document generation logic here
+        if (leaseId != Guid.Empty && lease?.Id != leaseId)
+            return;
+
+        await GenerateLeaseDocumentAsync();
     }
 
     private async Task ViewDocument()
     {
         if (document != null)
-        {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
-        }
+            showPdfViewer = true;
     }
 
-    private async Task GenerateLeaseDocument()
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
+    }
+
+    private async Task GenerateLeaseDocumentAsync()
     {
         isGenerating = true;
-        StateHasChanged();
+        await Task.Yield();
 
         try
         {
@@ -430,30 +432,40 @@
 
             // Reload lease and document
             await LoadLease();
-            StateHasChanged();
-
-            await JSRuntime.InvokeVoidAsync("alert", "Lease document generated successfully!");
+            ToastService.ShowSuccess("Lease document generated successfully.");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error generating lease document: {ex.Message}");
+            Logger.LogError(ex, "Failed to generate lease document for LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError($"Error generating lease document: {ex.Message}");
         }
         finally
         {
             isGenerating = false;
-            StateHasChanged();
         }
     }
 
     private async Task DownloadDocument()
     {
-        if (document != null)
+        if (document == null)
+            return;
+
+        try
         {
             var fileName = document.FileName;
             var fileData = document.FileData;
             var mimeType = document.FileType;
 
             await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to download lease document for LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError("Failed to download the lease document.");
         }
     }
 
@@ -499,8 +511,16 @@
                 showTerminationNoticeModal = false;
                 ResetTerminationNoticeForm();
                 await LoadLease();
-                StateHasChanged();
             }
+            else
+            {
+                ToastService.ShowWarning(result.Message ?? "Termination notice could not be recorded.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to record termination notice for LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError($"Failed to record termination notice: {ex.Message}");
         }
         finally { isSubmitting = false; }
     }
@@ -518,8 +538,16 @@
                 showEarlyTerminationModal = false;
                 ResetEarlyTerminationForm();
                 await LoadLease();
-                StateHasChanged();
             }
+            else
+            {
+                ToastService.ShowWarning(result.Message ?? "Lease could not be terminated.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to terminate LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError($"Failed to terminate lease: {ex.Message}");
         }
         finally { isSubmitting = false; }
     }
@@ -542,8 +570,16 @@
                 showMoveOutModal = false;
                 ResetMoveOutForm();
                 await LoadLease();
-                StateHasChanged();
             }
+            else
+            {
+                ToastService.ShowWarning(result.Message ?? "Move-out could not be completed.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to complete move-out for LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError($"Failed to complete move-out: {ex.Message}");
         }
         finally { isSubmitting = false; }
     }
@@ -560,8 +596,16 @@
                 showConvertMTMModal = false;
                 mtmNewRent = null;
                 await LoadLease();
-                StateHasChanged();
             }
+            else
+            {
+                ToastService.ShowWarning(result.Message ?? "Lease could not be converted to month-to-month.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to convert LeaseId={LeaseId} to month-to-month", lease?.Id);
+            ToastService.ShowError($"Failed to convert lease: {ex.Message}");
         }
         finally { isSubmitting = false; }
     }
@@ -584,10 +628,16 @@
             {
                 showRenewLeaseModal = false;
                 Navigation.NavigateTo($"/propertymanagement/leases/{result.Data.Id}");
-            } else
-            {
-                await JSRuntime.InvokeVoidAsync("alert", $"Error renewing lease: {result.Message}");
             }
+            else
+            {
+                ToastService.ShowWarning(result.Message ?? "Lease could not be renewed.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to renew LeaseId={LeaseId}", lease?.Id);
+            ToastService.ShowError($"Failed to renew lease: {ex.Message}");
         }
         finally { isSubmitting = false; }
     }
@@ -613,5 +663,44 @@
         moveOutFinalInspection = false;
         moveOutKeysReturned = false;
         moveOutNotes = "";
+    }
+
+    private void CancelTerminationNotice()
+    {
+        if (isSubmitting)
+            return;
+
+        showTerminationNoticeModal = false;
+        ResetTerminationNoticeForm();
+    }
+
+    private void CancelEarlyTermination()
+    {
+        if (isSubmitting)
+            return;
+
+        showEarlyTerminationModal = false;
+        ResetEarlyTerminationForm();
+    }
+
+    private void CancelMoveOut()
+    {
+        if (isSubmitting)
+            return;
+
+        showMoveOutModal = false;
+        ResetMoveOutForm();
+    }
+
+    private void CancelConvertToMonthToMonth()
+    {
+        if (!isSubmitting)
+            showConvertMTMModal = false;
+    }
+
+    private void CancelRenewLease()
+    {
+        if (!isSubmitting)
+            showRenewLeaseModal = false;
     }
 }

@@ -4,6 +4,7 @@
 @using Nine.Features.PropertyManagement
 @using Nine.Application.Services
 @using Nine.Shared.Services
+@using Nine.Shared.UI.Services
 @using Nine.Application.Services.PdfGenerators
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components
@@ -243,6 +244,16 @@ else
     Cascade="@_cascade" IsProcessing="@_isProcessing"
     OnConfirm="ConfirmDelete" OnCancel="CloseDeleteModal" />
 
+@if (document != null)
+{
+    <PdfViewerModal
+        IsVisible="@_showPdfViewer"
+        Title="Inspection PDF"
+        FileName="@document.FileName"
+        FileData="@document.FileData"
+        OnClose="ClosePdfViewer" />
+}
+
 @code {
     [Parameter]
     public Guid InspectionId { get; set; }
@@ -255,11 +266,12 @@ else
     private bool _showDeleteModal = false;
     private CascadeSummary? _cascade;
     private bool _isProcessing = false;
+    private bool _showPdfViewer;
 
     protected override async Task OnInitializedAsync()
     {
         inspection = await InspectionService.GetByIdAsync(InspectionId);
-        
+
         // Load the document if it exists
         if (inspection?.DocumentId != null)
         {
@@ -317,7 +329,7 @@ else
     private int GetIssuesCount()
     {
         if (inspection == null) return 0;
-        
+
         var allItems = new List<bool>
         {
             inspection.ExteriorRoofGood, inspection.ExteriorGuttersGood, inspection.ExteriorSidingGood,
@@ -330,7 +342,7 @@ else
             inspection.ElectricalSystemGood, inspection.PlumbingSystemGood, inspection.SmokeDetectorsGood,
             inspection.CarbonMonoxideDetectorsGood
         };
-        
+
         return allItems.Count(x => !x);
     }
 
@@ -402,7 +414,7 @@ else
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error generating PDF: {ex.Message}";
+            ToastService.ShowError($"Error generating PDF: {ex.Message}");
         }
         finally
         {
@@ -410,24 +422,38 @@ else
         }
     }
 
-    private async Task ViewDocument()
+    private void ViewDocument()
     {
         if (document != null)
         {
-            var base64Data = Convert.ToBase64String(document.FileData);
-            await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
+            _showPdfViewer = true;
         }
+    }
+
+    private void ClosePdfViewer()
+    {
+        _showPdfViewer = false;
     }
 
     private async Task DownloadDocument()
     {
         if (document != null)
         {
-            var fileName = document.FileName;
-            var fileData = document.FileData;
-            var mimeType = document.FileType;
+            try
+            {
+                var fileName = document.FileName;
+                var fileData = document.FileData;
+                var mimeType = document.FileType;
 
-            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(fileData), mimeType);
+            }
+            catch (Exception ex)
+            {
+                ToastService.ShowError($"Error downloading document: {ex.Message}");
+            }
+        } else
+        {
+            ToastService.ShowError("Document not found.");
         }
     }
 
@@ -480,7 +506,7 @@ else
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error archiving inspection: {ex.Message}";
+            ToastService.ShowError($"Error archiving inspection: {ex.Message}");
         }
     }
 
@@ -494,7 +520,7 @@ else
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error restoring inspection: {ex.Message}";
+            ToastService.ShowError($"Error restoring inspection: {ex.Message}");
         }
     }
 }

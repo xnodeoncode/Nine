@@ -1,7 +1,9 @@
 @page "/calendar/listview"
 @using Nine.Core.Entities
 @using Nine.Application.Services
+@using Nine.Application.Models
 @using Nine.Shared.Services
+@using Nine.Shared.UI.Components.Common
 @using Nine.Application.Services.PdfGenerators
 @using Nine.Core.Utilities
 @using Nine.Core.Constants
@@ -14,9 +16,7 @@
 @inject NavigationManager Navigation
 @inject ToastService ToastService
 
-@inject TourService TourService
 @inject InspectionService InspectionService
-@inject MaintenanceService MaintenanceService
 @inject LeaseService LeaseService
 @inject IJSRuntime JSRuntime
 
@@ -40,6 +40,11 @@
             <button class="btn btn-outline-secondary me-2" @onclick="ToggleFilters">
                 <i class="bi bi-funnel"></i>
             </button>
+            <div class="form-check form-switch d-inline-block me-2 align-middle">
+                <input class="form-check-input" type="checkbox" id="showArchivedCalendarList"
+                       @bind="_showArchived" @bind:after="LoadEvents" />
+                <label class="form-check-label" for="showArchivedCalendarList">Show Archived</label>
+            </div>
             <button class="btn btn-primary" @onclick="NavigateToCalendar">
                 <i class="bi bi-calendar3"></i>
             </button>
@@ -334,48 +339,6 @@
                         </div>
                     }
 
-                    <!-- Entity-Specific Details -->
-                    @if (selectedTour != null)
-                    {
-                        <hr/>
-                        <h6 class="text-primary"><i class="bi bi-house-door"></i> Tour Details</h6>
-                        <div class="row mt-3">
-                            <div class="col-md-6">
-                                <strong>Prospective Tenant</strong>
-                                <p>
-                                    @selectedTour.ProspectiveTenant?.FullName<br/>
-                                    <small class="text-muted">
-                                        <i class="bi bi-envelope"></i> @selectedTour.ProspectiveTenant?.Email<br/>
-                                        <i class="bi bi-telephone"></i> @selectedTour.ProspectiveTenant?.Phone
-                                    </small>
-                                </p>
-                            </div>
-                            <div class="col-md-6">
-                                <strong>Property</strong>
-                                <p>
-                                    @selectedTour.Property?.Address<br/>
-                                    <small class="text-muted">@selectedTour.Property?.City, @selectedTour.Property?.State @selectedTour.Property?.ZipCode</small>
-                                </p>
-                            </div>
-                        </div>
-                        @if (!string.IsNullOrEmpty(selectedTour.InterestLevel))
-                        {
-                            <div class="mt-2">
-                                <strong>Interest Level:</strong>
-                                <span class="badge @GetInterestBadgeClass(selectedTour.InterestLevel) ms-2">
-                                    @GetInterestDisplay(selectedTour.InterestLevel)
-                                </span>
-                            </div>
-                        }
-                        @if (!string.IsNullOrEmpty(selectedTour.Feedback))
-                        {
-                            <div class="mt-2">
-                                <strong>Feedback:</strong>
-                                <p class="text-muted">@selectedTour.Feedback</p>
-                            </div>
-                        }
-                    }
-
                     @if (selectedInspection != null)
                     {
                         <hr/>
@@ -419,90 +382,8 @@
                         }
                     }
 
-                    @if (selectedMaintenanceRequest != null)
-                    {
-                        <hr/>
-                        <h6 class="text-danger"><i class="bi bi-tools"></i> Maintenance Details</h6>
-                        <div class="row mt-3">
-                            <div class="col-md-6">
-                                <strong>Type</strong>
-                                <p>@selectedMaintenanceRequest.RequestType</p>
-                                <strong>Priority</strong>
-                                <p>
-                                    <span class="badge @GetPriorityBadgeClass(selectedMaintenanceRequest.Priority)">
-                                        @selectedMaintenanceRequest.Priority
-                                    </span>
-                                </p>
-                            </div>
-                            <div class="col-md-6">
-                                <strong>Property</strong>
-                                <p>
-                                    @selectedMaintenanceRequest.Property?.Address<br/>
-                                    <small class="text-muted">@selectedMaintenanceRequest.Property?.City, @selectedMaintenanceRequest.Property?.State</small>
-                                </p>
-                            </div>
-                        </div>
-                        @if (!string.IsNullOrEmpty(selectedMaintenanceRequest.AssignedTo))
-                        {
-                            <div class="mt-2">
-                                <strong>Assigned To:</strong> @selectedMaintenanceRequest.AssignedTo
-                            </div>
-                        }
-                        @if (!string.IsNullOrEmpty(selectedMaintenanceRequest.RequestedBy))
-                        {
-                            <div class="mt-2">
-                                <strong>Requested By:</strong> @selectedMaintenanceRequest.RequestedBy
-                                @if (!string.IsNullOrEmpty(selectedMaintenanceRequest.RequestedByPhone))
-                                {
-                                    <text> - <i class="bi bi-telephone"></i> @selectedMaintenanceRequest.RequestedByPhone</text>
-                                }
-                            </div>
-                        }
-                        @if (selectedMaintenanceRequest.EstimatedCost > 0)
-                        {
-                            <div class="mt-2">
-                                <strong>Estimated Cost:</strong> @selectedMaintenanceRequest.EstimatedCost.ToString("C")
-                            </div>
-                        }
-                    }
                 </div>
                 <div class="modal-footer">
-                    <!-- Entity-specific actions -->
-                    @if (selectedTour != null && selectedTour.Status == ApplicationConstants.TourStatuses.Scheduled)
-                    {
-                        <button class="btn btn-success" @onclick="() => CompleteTour(selectedTour.Id)">
-                            <i class="bi bi-check-circle"></i> Complete Tour
-                        </button>
-                        <button class="btn btn-warning text-dark" @onclick="() => MarkTourAsNoShow(selectedTour.Id)">
-                            <i class="bi bi-person-x"></i> Mark as No Show
-                        </button>
-                        <button class="btn btn-danger" @onclick="() => CancelTour(selectedTour.Id)">
-                            <i class="bi bi-x-circle"></i> Cancel
-                        </button>
-                    }
-
-                    @if (selectedMaintenanceRequest != null)
-                    {
-                        @if (selectedMaintenanceRequest.Status == ApplicationConstants.MaintenanceRequestStatuses.Submitted)
-                        {
-                            <button class="btn btn-primary" @onclick="() => StartWork(selectedMaintenanceRequest.Id)">
-                                <i class="bi bi-play-circle"></i> Start Work
-                            </button>
-                            <button class="btn btn-danger" @onclick="() => CancelMaintenanceRequest(selectedMaintenanceRequest.Id)">
-                                <i class="bi bi-x-circle"></i> Cancel Request
-                            </button>
-                        }
-                        else if (selectedMaintenanceRequest.Status == ApplicationConstants.MaintenanceRequestStatuses.InProgress)
-                        {
-                            <button class="btn btn-success" @onclick="() => CompleteMaintenanceRequest(selectedMaintenanceRequest.Id)">
-                                <i class="bi bi-check-circle"></i> Mark Complete
-                            </button>
-                            <button class="btn btn-danger" @onclick="() => CancelMaintenanceRequest(selectedMaintenanceRequest.Id)">
-                                <i class="bi bi-x-circle"></i> Cancel Request
-                            </button>
-                        }
-                    }
-
                     @* Show Complete Inspection button for property-based routine inspections *@
                     @if (selectedEvent != null && selectedEvent.EventType == CalendarEventTypes.Inspection && 
                          selectedEvent.SourceEntityType == "Property" && selectedEvent.PropertyId.HasValue)
@@ -520,6 +401,24 @@
                     }
 
                     <button class="btn btn-secondary" @onclick="CloseModal">Close</button>
+                    @if (selectedEvent != null)
+                    {
+                        @if (selectedEvent.IsArchived)
+                        {
+                            <button class="btn btn-warning" @onclick="RestoreSelectedEvent">
+                                <i class="bi bi-arrow-counterclockwise"></i> Restore
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline-warning" @onclick="ShowArchiveEventModal">
+                                <i class="bi bi-archive"></i> Archive
+                            </button>
+                        }
+                        <button class="btn btn-danger" @onclick="ShowDeleteEventModal">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    }
                 </div>
             </div>
         </div>
@@ -536,6 +435,26 @@
     }
 </style>
 
+<ActionConfirmModal IsVisible="@_showArchiveEventModal"
+                    Variant="warning"
+                    Title="Archive Calendar Event"
+                    Message="This event will be hidden from the active calendar and can be restored later."
+                    ConfirmText="Archive"
+                    IsProcessing="@_isCalendarActionProcessing"
+                    Cascade="@_calendarActionCascade"
+                    OnConfirm="ConfirmArchiveEvent"
+                    OnCancel="CloseCalendarActionModals" />
+
+<ActionConfirmModal IsVisible="@_showDeleteEventModal"
+                    Variant="danger"
+                    Title="Delete Calendar Event"
+                    Message="This event and the related records listed below will be permanently deleted."
+                    ConfirmText="Delete Permanently"
+                    IsProcessing="@_isCalendarActionProcessing"
+                    Cascade="@_calendarActionCascade"
+                    OnConfirm="ConfirmDeleteEvent"
+                    OnCancel="CloseCalendarActionModals" />
+
 @code {
     private List<CalendarEvent> allEvents = new();
     private List<CalendarEvent> filteredEvents = new();
@@ -546,9 +465,12 @@
 
     // Modal state
     private CalendarEvent? selectedEvent;
-    private Tour? selectedTour;
     private Inspection? selectedInspection;
-    private MaintenanceRequest? selectedMaintenanceRequest;
+    private bool _showArchived;
+    private bool _showArchiveEventModal;
+    private bool _showDeleteEventModal;
+    private bool _isCalendarActionProcessing;
+    private CascadeSummary? _calendarActionCascade;
 
     // Pagination
     private int currentPage = 1;
@@ -593,7 +515,7 @@
         {
             // Query for overdue events (past events that aren't completed/cancelled)
             var today = DateTime.Today;
-            var startDate = today.AddDays(-365); // Look back 1 year
+            var startDate = DateTime.MinValue;
             var endDate = today.AddSeconds(-1); // Up to end of yesterday
             
             var overdueEvents = await CalendarEventService.GetEventsAsync(startDate, endDate);
@@ -616,21 +538,29 @@
         if (firstRender && !firstRenderCompleted)
         {
             firstRenderCompleted = true;
-            
-            // Check if user prefers grid view - redirect if so
-            var savedPagePreference = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "calendarViewPage");
-            await JSRuntime.InvokeVoidAsync("console.log", $"Retrieved calendarViewPage: {savedPagePreference ?? "null"}");
-            
-            if (savedPagePreference == "grid")
+
+            try
             {
-                await JSRuntime.InvokeVoidAsync("console.log", "User prefers grid view, redirecting...");
-                Navigation.NavigateTo("/Calendar");
-                return; // Stop execution, we're navigating away
+                var savedPagePreference = await JSRuntime.InvokeAsync<string>(
+                    "localStorage.getItem",
+                    "calendarViewPage");
+
+                if (savedPagePreference == "grid")
+                {
+                    Navigation.NavigateTo("/Calendar");
+                    return;
+                }
+
+                await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "list");
             }
-            
-            // User is staying on list view - update preference
-            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "list");
-            await JSRuntime.InvokeVoidAsync("console.log", "Saved preference: calendarViewPage = list");
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+            catch (JSException ex)
+            {
+                ToastService.ShowWarning($"Calendar view preference could not be loaded: {ex.Message}");
+            }
         }
     }
 
@@ -659,7 +589,7 @@
                     endDate = DateTime.Today.AddDays(90);
                     break;
                 case "overdue":
-                    startDate = DateTime.Today.AddDays(-365); // Look back 1 year for overdue
+                    startDate = DateTime.MinValue;
                     endDate = DateTime.Today.AddSeconds(-1); // Up to end of yesterday
                     break;
                 case "custom":
@@ -680,7 +610,9 @@
                     break;
             }
             
-            allEvents = await CalendarEventService.GetEventsAsync(startDate, endDate);
+            allEvents = _showArchived
+                ? await CalendarEventService.GetArchivedEventsAsync(startDate, endDate)
+                : await CalendarEventService.GetEventsAsync(startDate, endDate);
             
             // Calculate overdue count (events in the past that aren't completed/cancelled)
             var today = DateTime.Today;
@@ -795,17 +727,16 @@
         showFilters = !showFilters;
     }
 
-    private async void NavigateToCalendar()
+    private async Task NavigateToCalendar()
     {
         // Save preference for grid view before navigating back
         try
         {
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "calendarViewPage", "grid");
-            await JSRuntime.InvokeVoidAsync("console.log", "Saved preference: calendarViewPage = grid");
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("console.error", $"Failed to save grid view preference: {ex.Message}");
+            ToastService.ShowWarning($"Failed to save grid view preference: {ex.Message}");
         }
         
         Navigation.NavigateTo("/Calendar");
@@ -835,10 +766,6 @@
 
             switch (calendarEvent.EventType)
             {
-                case CalendarEventTypes.Tour:
-                    await ShowTourDetailById(calendarEvent.SourceEntityId.Value);
-                    break;
-
                 case CalendarEventTypes.Inspection:
                     // Check if this is a property-based routine inspection or an actual inspection record
                     if (calendarEvent.SourceEntityType == "Property")
@@ -853,10 +780,6 @@
                     }
                     break;
 
-                case CalendarEventTypes.Maintenance:
-                    await ShowMaintenanceRequestDetailById(calendarEvent.SourceEntityId.Value);
-                    break;
-
                 // Other event types (LeaseExpiry, RentDue, Custom) just show basic info
                 default:
                     break;
@@ -865,19 +788,6 @@
         catch (Exception ex)
         {
             ToastService.ShowError($"Error loading event details: {ex.Message}");
-        }
-    }
-
-    private async Task ShowTourDetailById(Guid tourId)
-    {
-        var tour = await TourService.GetByIdAsync(tourId);
-        if (tour != null)
-        {
-            selectedTour = tour;
-        }
-        else
-        {
-            ToastService.ShowError("Tour not found");
         }
     }
 
@@ -894,25 +804,90 @@
         }
     }
 
-    private async Task ShowMaintenanceRequestDetailById(Guid maintenanceId)
-    {
-        var maintenanceRequest = await MaintenanceService.GetByIdAsync(maintenanceId);
-        if (maintenanceRequest != null)
-        {
-            selectedMaintenanceRequest = maintenanceRequest;
-        }
-        else
-        {
-            ToastService.ShowError("Maintenance request not found");
-        }
-    }
-
     private void CloseModal()
     {
         selectedEvent = null;
-        selectedTour = null;
         selectedInspection = null;
-        selectedMaintenanceRequest = null;
+    }
+
+    private async Task ShowArchiveEventModal()
+    {
+        if (selectedEvent == null)
+            return;
+
+        _calendarActionCascade = await CalendarEventService.GetArchiveCascadeSummaryAsync(selectedEvent.Id);
+        _showArchiveEventModal = true;
+    }
+
+    private async Task ShowDeleteEventModal()
+    {
+        if (selectedEvent == null)
+            return;
+
+        _calendarActionCascade = await CalendarEventService.GetDeleteCascadeSummaryAsync(selectedEvent.Id);
+        _showDeleteEventModal = true;
+    }
+
+    private async Task ConfirmArchiveEvent()
+    {
+        if (selectedEvent == null)
+            return;
+
+        _isCalendarActionProcessing = true;
+        try
+        {
+            if (await CalendarEventService.ArchiveEventAsync(selectedEvent.Id))
+                ToastService.ShowSuccess("Calendar event archived.");
+        }
+        finally
+        {
+            _isCalendarActionProcessing = false;
+            CloseCalendarActionModals();
+            CloseModal();
+            await LoadEvents();
+        }
+    }
+
+    private async Task ConfirmDeleteEvent()
+    {
+        if (selectedEvent == null)
+            return;
+
+        _isCalendarActionProcessing = true;
+        try
+        {
+            if (await CalendarEventService.DeleteEventAsync(selectedEvent.Id))
+                ToastService.ShowSuccess("Calendar event deleted.");
+        }
+        finally
+        {
+            _isCalendarActionProcessing = false;
+            CloseCalendarActionModals();
+            CloseModal();
+            await LoadEvents();
+        }
+    }
+
+    private async Task RestoreSelectedEvent()
+    {
+        if (selectedEvent == null)
+            return;
+
+        if (await CalendarEventService.RestoreEventAsync(selectedEvent.Id))
+            ToastService.ShowSuccess("Calendar event restored.");
+
+        CloseModal();
+        await LoadEvents();
+    }
+
+    private void CloseCalendarActionModals()
+    {
+        if (_isCalendarActionProcessing)
+            return;
+
+        _showArchiveEventModal = false;
+        _showDeleteEventModal = false;
+        _calendarActionCascade = null;
     }
 
     private string GetInspectionStatusBadgeClass(string status) => status switch
@@ -928,20 +903,6 @@
     {
         if (selectedEvent == null) return;
 
-        // For tours, navigate to checklist if available
-        if (selectedEvent.SourceEntityType == nameof(Tour) && selectedTour != null)
-        {
-            if (selectedTour.ChecklistId.HasValue)
-            {
-                Navigation.NavigateTo($"/PropertyManagement/Checklists/View/{selectedTour.ChecklistId.Value}");
-            }
-            else
-            {
-                ToastService.ShowWarning("No checklist found for this tour");
-            }
-            return;
-        }
-
         // For other event types, use the router
         if (CalendarEventRouter.IsRoutable(selectedEvent))
         {
@@ -952,171 +913,6 @@
             }
         }
     }
-
-    private async Task CompleteTour(Guid tourId)
-    {
-        try
-        {
-            var organizationId = await UserContext.GetActiveOrganizationIdAsync();
-            if (organizationId.HasValue)
-            {
-                var tour = await TourService.GetByIdAsync(tourId);
-                if (tour != null)
-                {
-                    CloseModal();
-                    if (tour.ChecklistId.HasValue)
-                    {
-                        Navigation.NavigateTo($"/PropertyManagement/Checklists/View/{tour.ChecklistId.Value}");
-                    }
-                    else
-                    {
-                        ToastService.ShowWarning("No property tour checklist found for this tour");
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error completing tour: {ex.Message}");
-        }
-    }
-
-    private async Task CancelTour(Guid tourId)
-    {
-        try
-        {
-            var organizationId = await UserContext.GetActiveOrganizationIdAsync();
-            var userId = await UserContext.GetUserIdAsync();
-            
-            if (organizationId.HasValue && !string.IsNullOrEmpty(userId))
-            {
-                await TourService.CancelTourAsync(tourId);
-                ToastService.ShowSuccess("Tour cancelled successfully");
-                CloseModal();
-                await LoadEvents();
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error cancelling tour: {ex.Message}");
-        }
-    }
-
-    private async Task MarkTourAsNoShow(Guid tourId)
-    {
-        try
-        {
-            var organizationId = await UserContext.GetActiveOrganizationIdAsync();
-            var userId = await UserContext.GetUserIdAsync();
-            
-            if (organizationId.HasValue && !string.IsNullOrEmpty(userId))
-            {
-                await TourService.MarkTourAsNoShowAsync(tourId);
-                ToastService.ShowSuccess("Tour marked as No Show");
-                CloseModal();
-                await LoadEvents();
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error marking tour as no show: {ex.Message}");
-        }
-    }
-
-    private async Task StartWork(Guid maintenanceRequestId)
-    {
-        try
-        {
-            var request = await MaintenanceService.GetByIdAsync(maintenanceRequestId);
-            if (request != null)
-            {
-                request.Status = ApplicationConstants.MaintenanceRequestStatuses.InProgress;
-                
-                await MaintenanceService.UpdateAsync(request);
-                ToastService.ShowSuccess("Work started on maintenance request");
-                
-                await ShowMaintenanceRequestDetailById(maintenanceRequestId);
-                await LoadEvents();
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error starting work: {ex.Message}");
-        }
-    }
-
-    private async Task CompleteMaintenanceRequest(Guid maintenanceRequestId)
-    {
-        try
-        {
-            var organizationId = await UserContext.GetActiveOrganizationIdAsync();
-            var userId = await UserContext.GetUserIdAsync();
-            
-            if (organizationId.HasValue && !string.IsNullOrEmpty(userId))
-            {
-                var request = await MaintenanceService.GetByIdAsync(maintenanceRequestId);
-                if (request != null)
-                {
-                    request.Status = ApplicationConstants.MaintenanceRequestStatuses.Completed;
-                    
-                    await MaintenanceService.UpdateAsync(request);
-                    ToastService.ShowSuccess("Maintenance request marked as complete");
-                    
-                    await ShowMaintenanceRequestDetailById(maintenanceRequestId);
-                    await LoadEvents();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error completing request: {ex.Message}");
-        }
-    }
-
-    private async Task CancelMaintenanceRequest(Guid maintenanceRequestId)
-    {
-        try
-        {
-            var organizationId = await UserContext.GetActiveOrganizationIdAsync();
-            var userId = await UserContext.GetUserIdAsync();
-            
-            if (organizationId.HasValue && !string.IsNullOrEmpty(userId))
-            {
-                var request = await MaintenanceService.GetByIdAsync(maintenanceRequestId);
-                if (request != null)
-                {
-                    request.Status = ApplicationConstants.MaintenanceRequestStatuses.Cancelled;
-                    
-                    await MaintenanceService.UpdateAsync(request);
-                    ToastService.ShowSuccess("Maintenance request cancelled");
-                    CloseModal();
-                    await LoadEvents();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            ToastService.ShowError($"Error cancelling request: {ex.Message}");
-        }
-    }
-
-    private string GetInterestBadgeClass(string? level) => level switch
-    {
-        var l when l == ApplicationConstants.TourInterestLevels.VeryInterested => "bg-success",
-        var l when l == ApplicationConstants.TourInterestLevels.Interested => "bg-primary",
-        var l when l == ApplicationConstants.TourInterestLevels.Neutral => "bg-secondary",
-        var l when l == ApplicationConstants.TourInterestLevels.NotInterested => "bg-danger",
-        _ => "bg-secondary"
-    };
-
-    private string GetInterestDisplay(string? level) => level switch
-    {
-        var l when l == ApplicationConstants.TourInterestLevels.VeryInterested => "Very Interested",
-        var l when l == ApplicationConstants.TourInterestLevels.Interested => "Interested",
-        var l when l == ApplicationConstants.TourInterestLevels.Neutral => "Neutral",
-        var l when l == ApplicationConstants.TourInterestLevels.NotInterested => "Not Interested",
-        _ => "Unknown"
-    };
 
     private string GetPriorityBadgeClass(string priority) => priority switch
     {

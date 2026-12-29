@@ -9,8 +9,7 @@ namespace Nine.Application.Services.PdfGenerators
     {
         public static async Task<byte[]> GenerateLeasePdf(Lease lease)
         {
-            // Configure QuestPDF license
-            QuestPDF.Settings.License = LicenseType.Community;
+            PdfFontInitializer.EnsureInitialized();
 
             var document = QuestPDF.Fluent.Document.Create(container =>
             {
@@ -19,7 +18,7 @@ namespace Nine.Application.Services.PdfGenerators
                     page.Size(PageSizes.Letter);
                     page.Margin(2, Unit.Centimetre);
                     page.PageColor(Colors.White);
-                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily("Arial"));
+                    page.DefaultTextStyle(x => x.FontSize(11).FontFamily(PdfFontInitializer.DefaultFontFamily));
 
                     page.Header().Element(ComposeHeader);
                     page.Content().Element(content => ComposeContent(content, lease));

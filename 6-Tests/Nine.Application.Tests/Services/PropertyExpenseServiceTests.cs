@@ -66,7 +66,7 @@ namespace Nine.Application.Tests
             _context.Properties.Add(property);
             _context.SaveChanges();
 
-            var mockSettings = Options.Create(new ApplicationSettings { SoftDeleteEnabled = true });
+            var mockSettings = Options.Create(new ApplicationSettings {});
             var mockLogger = new Mock<ILogger<PropertyExpenseService>>();
             var mockGenerationLogger = new Mock<ILogger<ExpenseGenerationService>>();
             var expenseGenerationService = new ExpenseGenerationService(_context, mockGenerationLogger.Object);

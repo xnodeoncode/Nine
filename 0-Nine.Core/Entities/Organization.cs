@@ -30,7 +30,7 @@ namespace Nine.Core.Entities
         public string? State { get; set; }
         
         /// <summary>
-        /// Active/inactive flag for soft delete
+        /// Active/inactive organization state.
         /// </summary>
         public bool IsActive { get; set; } = true;
 
@@ -38,7 +38,9 @@ namespace Nine.Core.Entities
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
         public string? LastModifiedBy { get; set; } = string.Empty;
         public DateTime? LastModifiedOn { get; set; }
-        public bool IsDeleted { get; set; } = false;
+        public bool IsArchived { get; set; } = false;
+        public DateTime? ArchivedOn { get; set; }
+        public string? ArchivedBy { get; set; }
 
         // Navigation properties
         public virtual ICollection<OrganizationUser> OrganizationUsers { get; set; } = new List<OrganizationUser>();

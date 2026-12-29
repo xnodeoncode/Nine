@@ -12,7 +12,6 @@ namespace Nine.Application.Services
 
         public ApplicationSettings ApplicationSettings => _settings;
         
-        public bool SoftDeleteEnabled { get; }
 
         public ApplicationService(
             IOptions<ApplicationSettings> settings,
@@ -22,7 +21,6 @@ namespace Nine.Application.Services
             _settings = settings.Value;
             _paymentService = paymentService;
             _leaseService = leaseService;
-            SoftDeleteEnabled = _settings.SoftDeleteEnabled;
         }
 
         public string GetAppInfo()
@@ -42,7 +40,7 @@ namespace Nine.Application.Services
         {
             var payments = await _paymentService.GetAllAsync();
             return payments
-                .Where(p => p.PaidOn.Date == date.Date && !p.IsDeleted)
+                .Where(p => p.PaidOn.Date == date.Date && !p.IsArchived)
                 .Sum(p => p.Amount);
         }
 
@@ -63,7 +61,7 @@ namespace Nine.Application.Services
             return payments
                 .Where(p => p.PaidOn.Date >= startDate.Date && 
                            p.PaidOn.Date <= endDate.Date && 
-                           !p.IsDeleted)
+                           !p.IsArchived)
                 .Sum(p => p.Amount);
         }
 
@@ -76,7 +74,7 @@ namespace Nine.Application.Services
             var periodPayments = payments
                 .Where(p => p.PaidOn.Date >= startDate.Date && 
                            p.PaidOn.Date <= endDate.Date && 
-                           !p.IsDeleted)
+                           !p.IsArchived)
                 .ToList();
 
             return new PaymentStatistics
@@ -101,7 +99,7 @@ namespace Nine.Application.Services
             return leases
                 .Where(l => l.EndDate >= DateTime.Today && 
                            l.EndDate <= DateTime.Today.AddDays(daysAhead) && 
-                           !l.IsDeleted)
+                           !l.IsArchived)
                 .Count();
         }
     }

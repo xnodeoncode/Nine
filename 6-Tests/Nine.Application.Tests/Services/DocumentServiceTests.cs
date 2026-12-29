@@ -131,7 +131,6 @@ namespace Nine.Application.Tests
 
             _mockSettings = Options.Create(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
 
             // Create service instance
@@ -500,7 +499,7 @@ namespace Nine.Application.Tests
                     PropertyId = _testPropertyId,
                     CreatedBy = _testUserId,
                     CreatedOn = DateTime.UtcNow.AddMinutes(i), // doc2 is most recent, doc0 is oldest
-                    IsDeleted = false
+                    IsArchived = false
                 };
                 _context.Documents.Add(doc);
             }

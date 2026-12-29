@@ -19,9 +19,8 @@ namespace Nine.Core.Utilities
 
             return evt.SourceEntityType switch
             {
-                nameof(Tour) => $"/PropertyManagement/Tours/{evt.SourceEntityId}",
                 nameof(Inspection) => $"/PropertyManagement/Inspections/{evt.SourceEntityId}",
-                nameof(MaintenanceRequest) => $"/PropertyManagement/Maintenance/{evt.SourceEntityId}",
+                nameof(Repair) => $"/propertymanagement/repairs/{evt.SourceEntityId}",
                 // Add new schedulable entity routes here as they are created
                 _ => null
             };
@@ -49,9 +48,8 @@ namespace Nine.Core.Utilities
 
             return evt.SourceEntityType switch
             {
-                nameof(Tour) => "Property Tour",
                 nameof(Inspection) => "Property Inspection",
-                nameof(MaintenanceRequest) => "Maintenance Request",
+                nameof(Repair) => "Repair",
                 _ => evt.EventType
             };
         }

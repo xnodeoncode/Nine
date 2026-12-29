@@ -1,39 +1,39 @@
 @inject SessionTimeoutService SessionTimeoutService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
-@implements IDisposable
+@inject ILogger<SessionTimeoutModal> Logger
+@implements IAsyncDisposable
 
-@if (ShowWarning)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        Session Timeout Warning
-                    </h5>
-                </div>
-                <div class="modal-body text-center">
-                    <p class="mb-3">Your session is about to expire due to inactivity.</p>
-                    <div class="alert alert-warning mb-3">
-                        <h2 class="mb-0">@SecondsRemaining</h2>
-                        <small>seconds remaining</small>
-                    </div>
-                    <p class="text-muted">You will be automatically logged out unless you choose to stay logged in.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="Logout">
-                        <i class="bi bi-box-arrow-right me-1"></i> Logout Now
-                    </button>
-                    <button type="button" class="btn btn-primary" @onclick="ExtendSession">
-                        <i class="bi bi-check-circle me-1"></i> Stay Logged In
-                    </button>
-                </div>
+<Modal IsVisible="@ShowWarning"
+       Position="ModalPosition.Centered"
+       ShowCloseButton="false"
+       CloseOnBackdropClick="false"
+       HeaderCssClass="bg-warning text-dark">
+    <HeaderContent>
+        <h5 class="modal-title">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            Session Timeout Warning
+        </h5>
+    </HeaderContent>
+    <ChildContent>
+        <div class="text-center">
+            <p class="mb-3">Your session is about to expire due to inactivity.</p>
+            <div class="alert alert-warning mb-3">
+                <h2 class="mb-0">@SecondsRemaining</h2>
+                <small>seconds remaining</small>
             </div>
+            <p class="text-muted">You will be automatically logged out unless you choose to stay logged in.</p>
         </div>
-    </div>
-}
+    </ChildContent>
+    <FooterContent>
+        <button type="button" class="btn btn-secondary" @onclick="Logout">
+            <i class="bi bi-box-arrow-right me-1"></i> Logout Now
+        </button>
+        <button type="button" class="btn btn-primary" @onclick="ExtendSession">
+            <i class="bi bi-check-circle me-1"></i> Stay Logged In
+        </button>
+    </FooterContent>
+</Modal>
 
 @code {
     private bool ShowWarning { get; set; }
@@ -55,7 +55,17 @@
         if (firstRender)
         {
             _dotNetRef = DotNetObjectReference.Create(this);
-            await JSRuntime.InvokeVoidAsync("sessionTimeoutManager.initialize", _dotNetRef);
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("sessionTimeoutManager.initialize", _dotNetRef);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to initialize session timeout JavaScript.");
+            }
         }
     }
 
@@ -92,7 +102,7 @@
             SessionTimeoutService.Stop();
             
             // Find and submit the logout form that exists in NavMenu
-            await JSRuntime.InvokeVoidAsync("eval", "document.querySelector('form[action=\"Account/Logout\"]')?.submit()");
+            await SubmitLogoutAsync();
         });
     }
 
@@ -106,12 +116,13 @@
         {
             await JSRuntime.InvokeVoidAsync("fetch", "/api/session/refresh", new { method = "POST" });
         }
-        catch
+        catch (JSDisconnectedException)
         {
-            // If refresh fails, just continue - the activity recording should be enough
         }
-        
-        StateHasChanged();
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to refresh the session cookie.");
+        }
     }
 
     private async Task Logout()
@@ -120,10 +131,25 @@
         SessionTimeoutService.Stop();
         
         // Find and submit the logout form that exists in NavMenu
-        await JSRuntime.InvokeVoidAsync("eval", "document.querySelector('form[action=\"Account/Logout\"]')?.submit()");
+        await SubmitLogoutAsync();
     }
 
-    public void Dispose()
+    private async Task SubmitLogoutAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", "document.querySelector('form[action=\"Account/Logout\"]')?.submit()");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogError(ex, "Failed to submit the logout form.");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
     {
         SessionTimeoutService.OnWarningTriggered -= HandleWarningTriggered;
         SessionTimeoutService.OnWarningCountdown -= HandleCountdown;
@@ -132,7 +158,18 @@
         
         if (_dotNetRef != null)
         {
-            JSRuntime.InvokeVoidAsync("sessionTimeoutManager.dispose");
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("sessionTimeoutManager.dispose");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException ex)
+            {
+                Logger.LogDebug(ex, "Failed to dispose session timeout JavaScript.");
+            }
+
             _dotNetRef.Dispose();
         }
     }

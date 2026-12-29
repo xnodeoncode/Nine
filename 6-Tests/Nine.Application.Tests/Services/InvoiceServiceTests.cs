@@ -131,7 +131,6 @@ namespace Nine.Application.Tests
 
             _mockSettings = Options.Create(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
 
             // Create service instance
@@ -709,7 +708,7 @@ namespace Nine.Application.Tests
                 PaidOn = DateTime.Today,
                 CreatedBy = _testUserId,
                 CreatedOn = DateTime.UtcNow,
-                IsDeleted = false
+                IsArchived = false
             };
             _context.Payments.Add(payment);
             await _context.SaveChangesAsync();

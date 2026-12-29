@@ -53,11 +53,6 @@ namespace Nine.Core.Constants
             public const string PropertyManager = "PropertyManager";
 
             /// <summary>
-            /// Maintenance - Maintenance requests, work orders, and vendors
-            /// </summary>
-            public const string Maintenance = "Maintenance";
-            
-            /// <summary>
             /// User - Limited feature access (view-only or basic operations)
             /// </summary>
             public const string User = "User";
@@ -86,17 +81,8 @@ namespace Nine.Core.Constants
 
             public static bool CanManageDocuments(string role) => role == Owner || role == Administrator || role == PropertyManager;
 
-            public static bool CanManageMaintenanceRequests(string role) => role == Owner || role == Administrator || role == PropertyManager;
 
             public static bool CanManageInspections(string role) => role == Owner || role == Administrator || role == PropertyManager;
-
-            public static bool CanManageProspectiveTenants(string role) => role == Owner || role == Administrator || role == PropertyManager;
-
-            public static bool CanManageApplications(string role) => role == Owner || role == Administrator || role == PropertyManager;
-
-            public static bool CanManageTours(string role) => role == Owner || role == Administrator || role == PropertyManager;
-
-            public static bool CanManageChecklists(string role) => role == Owner || role == Administrator || role == PropertyManager;
 
 
 
@@ -151,7 +137,6 @@ namespace Nine.Core.Constants
             public const string DebitCard = "Debit Card";
             public const string CreditCard = "Credit Card";
             public const string BankTransfer = "Bank Transfer";
-            public const string CryptoCurrency = "Crypto Currency";
             public const string Cash = "Cash";
             public const string Check = "Check";
             public const string Other = "Other";
@@ -162,7 +147,6 @@ namespace Nine.Core.Constants
                 DebitCard,
                 CreditCard,
                 BankTransfer,
-                CryptoCurrency,
                 Cash,
                 Check,
                 Other
@@ -318,24 +302,18 @@ namespace Nine.Core.Constants
         public static class PropertyStatuses
         {
             public const string Available = "Available";
-            public const string ApplicationPending = "Application Pending";
-            public const string LeasePending = "Lease Pending";
-            public const string MoveInPending = "Accepted - Move-In Pending";
             public const string Occupied = "Occupied";
-            public const string MoveOutPending = "Move-Out Pending";
             public const string UnderRenovation = "Under Renovation";
             public const string OffMarket = "Off Market";
             
             public static IReadOnlyList<string> OccupiedStatuses { get; } = new List<string>
             {
-                MoveInPending,
-                Occupied,
-                MoveOutPending
+                Occupied
             };
 
             /// <summary>
-            /// Statuses that classify a property as Inactive (off-market). User-driven only.
-            /// All other statuses are considered Active.
+            /// Inactive operational states. These properties still remain in the active
+            /// portfolio and count toward the property limit unless archived.
             /// </summary>
             public static IReadOnlyList<string> InactiveStatuses { get; } = new List<string>
             {
@@ -346,38 +324,9 @@ namespace Nine.Core.Constants
             public static IReadOnlyList<string> AllPropertyStatuses { get; } = new List<string>
             {
                 Available,
-                ApplicationPending,
-                LeasePending,
                 Occupied,
                 UnderRenovation,
                 OffMarket
-            };
-        }
-
-       
-
-        public static class MaintenanceRequestTypes
-        {
-
-            public const string Plumbing = "Plumbing";
-            public const string Electrical = "Electrical";
-            public const string HeatingCooling = "Heating/Cooling";
-            public const string Appliance = "Appliance";
-            public const string Structural = "Structural";
-            public const string Landscaping = "Landscaping";
-            public const string PestControl = "Pest Control";
-            public const string Other = "Other";
-
-            public static IReadOnlyList<string> AllMaintenanceRequestTypes { get; } = new List<string>
-            {
-                Plumbing,
-                Electrical,
-                HeatingCooling,
-                Appliance,
-                Structural,
-                Landscaping,
-                PestControl,
-                Other
             };
         }
 
@@ -469,57 +418,22 @@ namespace Nine.Core.Constants
             };
         }
 
-        public static class MaintenanceRequestPriorities
-        {
-            public const string Low = "Low";
-            public const string Medium = "Medium";
-            public const string High = "High";
-            public const string Urgent = "Urgent";
-
-            public static IReadOnlyList<string> AllMaintenanceRequestPriorities { get; } = new List<string>
-            {
-                Low,
-                Medium,
-                High,
-                Urgent
-            };
-        }
-
-        public static class MaintenanceRequestStatuses
-        {
-            public const string Submitted = "Submitted";
-            public const string InProgress = "In Progress";
-            public const string Completed = "Completed";
-            public const string Cancelled = "Cancelled";
-
-            public static IReadOnlyList<string> AllMaintenanceRequestStatuses { get; } = new List<string>
-            {
-                Submitted,
-                InProgress,
-                Completed,
-                Cancelled
-            };
-        }
 
         public static class TenantStatuses
         {
-            public const string Prospective = "Prospective";
             public const string Pending = "Pending";
             public const string MoveInPending = "Move-In Pending";
             public const string Active = "Active";
             public const string MoveOutPending = "Move-Out Pending";
             public const string Inactive = "Inactive";
-            public const string Evicted = "Evicted";
 
             public static IReadOnlyList<string> AllTenantStatuses { get; } = new List<string>
             {
-                Prospective,
                 Pending,       
                 MoveInPending,
                 Active,
                 MoveOutPending,
                 Inactive,
-                Evicted
             };
 
         }
@@ -572,166 +486,6 @@ namespace Nine.Core.Constants
 
         }
 
-        public static class ChecklistTypes
-        {
-            public const string MoveIn = "Move-In";
-            public const string MoveOut = "Move-Out";
-            public const string OpenHouse = "Open House";
-            public const string Tour = "Tour";
-            public const string Custom = "Custom";
-
-            public static IReadOnlyList<string> AllChecklistTypes { get; } = new List<string>
-            {
-                MoveIn,
-                MoveOut,
-                OpenHouse,
-                Tour,
-                Custom
-            };
-        }
-
-        public static class ChecklistStatuses
-        {
-            public const string Draft = "Draft";
-            public const string InProgress = "In Progress";
-            public const string Completed = "Completed";
-
-            public static IReadOnlyList<string> AllChecklistStatuses { get; } = new List<string>
-            {
-                Draft,
-                InProgress,
-                Completed
-            };
-        }
-
-        public static class ProspectiveStatuses
-        {
-            public const string Lead = "Lead";
-            public const string TourScheduled = "Tour Scheduled";
-            public const string Applied = "Applied";
-            public const string Screening = "Screening";
-            public const string Approved = "Approved";
-            public const string Denied = "Denied";
-            public const string Withdrawn = "Withdrawn";
-            public const string LeaseOffered = "Lease Offered";
-            public const string LeaseDeclined = "Lease Declined";
-            public const string ConvertedToTenant = "Converted To Tenant";
-
-            public static IReadOnlyList<string> AllProspectiveStatuses { get; } = new List<string>
-            {
-                Lead,
-                TourScheduled,
-                Applied,
-                Screening,
-                Approved,
-                Denied,
-                Withdrawn,
-                LeaseOffered,
-                LeaseDeclined,
-                ConvertedToTenant
-            };
-        }
-
-        public static class ProspectiveSources
-        {
-            public const string Website = "Website";
-            public const string Referral = "Referral";
-            public const string WalkIn = "Walk-in";
-            public const string Zillow = "Zillow";
-            public const string Apartments = "Apartments.com";
-            public const string SignCall = "Sign Call";
-            public const string SocialMedia = "Social Media";
-            public const string Other = "Other";
-
-            public static IReadOnlyList<string> AllProspectiveSources { get; } = new List<string>
-            {
-                Website,
-                Referral,
-                WalkIn,
-                Zillow,
-                Apartments,
-                SignCall,
-                SocialMedia,
-                Other
-            };
-        }
-
-        public static class TourStatuses
-        {
-            public const string Scheduled = "Scheduled";
-            public const string Completed = "Completed";
-            public const string Cancelled = "Cancelled";
-            public const string NoShow = "NoShow";
-
-            public static IReadOnlyList<string> AllTourStatuses { get; } = new List<string>
-            {
-                Scheduled,
-                Completed,
-                Cancelled,
-                NoShow
-            };
-        }
-
-        public static class TourInterestLevels
-        {
-            public const string VeryInterested = "Very Interested";
-            public const string Interested = "Interested";
-            public const string Neutral = "Neutral";
-            public const string NotInterested = "Not Interested";
-
-            public static IReadOnlyList<string> AllTourInterestLevels { get; } = new List<string>
-            {
-                VeryInterested,
-                Interested,
-                Neutral,
-                NotInterested
-            };
-        }
-
-        public static class ApplicationStatuses
-        {
-            public const string Submitted = "Submitted";
-            public const string UnderReview = "Under Review";
-            public const string Screening = "Screening";
-            public const string Approved = "Approved";
-            public const string Denied = "Denied";
-            public const string Expired = "Expired";
-            public const string Withdrawn = "Withdrawn";
-            public const string LeaseOffered = "Lease Offered";
-            public const string LeaseAccepted = "Lease Accepted";
-            public const string LeaseDeclined = "Lease Declined";
-
-            public static IReadOnlyList<string> AllApplicationStatuses { get; } = new List<string>
-            {
-                Submitted,
-                UnderReview,
-                Screening,
-                Approved,
-                Denied,
-                Expired,
-                Withdrawn,
-                LeaseOffered,
-                LeaseAccepted,
-                LeaseDeclined
-            };
-        }
-
-        public static class ScreeningResults
-        {
-            public const string Pending = "Pending";
-            public const string Passed = "Passed";
-            public const string Failed = "Failed";
-            public const string ConditionalPass = "Conditional Pass";
-
-            public static IReadOnlyList<string> AllScreeningResults { get; } = new List<string>
-            {
-                Pending,
-                Passed,
-                Failed,
-                ConditionalPass
-            };
-        }
-
         public static class SecurityDepositStatuses
         {
             public const string Held = "Held";
@@ -750,52 +504,6 @@ namespace Nine.Core.Constants
             };
         }
 
-        public static class InvestmentPoolStatuses
-        {
-            public const string Open = "Open";
-            public const string Calculated = "Calculated";
-            public const string Distributed = "Distributed";
-            public const string Closed = "Closed";
-
-            public static IReadOnlyList<string> AllInvestmentPoolStatuses { get; } = new List<string>
-            {
-                Open,
-                Calculated,
-                Distributed,
-                Closed
-            };
-        }
-
-        public static class DividendPaymentMethods
-        {
-            public const string Pending = "Pending";
-            public const string LeaseCredit = "Lease Credit";
-            public const string Check = "Check";
-
-            public static IReadOnlyList<string> AllDividendPaymentMethods { get; } = new List<string>
-            {
-                Pending,
-                LeaseCredit,
-                Check
-            };
-        }
-
-        public static class DividendStatuses
-        {
-            public const string Pending = "Pending";
-            public const string ChoiceMade = "Choice Made";
-            public const string Applied = "Applied";
-            public const string Paid = "Paid";
-
-            public static IReadOnlyList<string> AllDividendStatuses { get; } = new List<string>
-            {
-                Pending,
-                ChoiceMade,
-                Applied,
-                Paid
-            };
-        }
-
         public static class EntityTypes
         {
             public const string Property = "Property";
@@ -803,13 +511,9 @@ namespace Nine.Core.Constants
             public const string Lease = "Lease";
             public const string Invoice = "Invoice";
             public const string Payment = "Payment";
-            public const string MaintenanceRequest = "MaintenanceRequest";
             public const string Document = "Document";
             public const string Inspection = "Inspection";
-            public const string ProspectiveTenant = "ProspectiveTenant";
-            public const string Application = "Application";
-            public const string Tour = "Tour";
-            public const string Checklist = "Checklist";
+            public const string Repair = "Repair";
             public const string Note = "Note";
         }
 

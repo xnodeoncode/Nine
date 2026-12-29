@@ -46,7 +46,5 @@ public class RepairFormModel
 
     public DateTime? WarrantyExpiresOn { get; set; }
 
-    public Guid? MaintenanceRequestId { get; set; }
-
     public Guid? LeaseId { get; set; }
 }

@@ -18,6 +18,8 @@ namespace Nine.Application.Services.Workflows
         private readonly PaymentService _paymentService;
         private readonly NotificationService _notificationService;
         private readonly Random _random;
+        private static DateTime SampleCreationStart => DateTime.Today.AddMonths(-18).Date;
+        private static DateTime SampleCreationEnd => DateTime.Today.AddMonths(-6).Date;
 
         public SampleDataWorkflowService(
             ApplicationDbContext context,
@@ -134,18 +136,6 @@ namespace Nine.Application.Services.Workflows
                     var notesDeleted = await RemoveNotesAsync(orgId);
                     _logger.LogInformation($"Deleted {notesDeleted} notes");
                     
-                    var checklistItemsDeleted = await RemoveChecklistItemsAsync(orgId);
-                    _logger.LogInformation($"Deleted {checklistItemsDeleted} checklist items");
-                    
-                    var checklistsDeleted = await RemoveChecklistsAsync(orgId);
-                    _logger.LogInformation($"Deleted {checklistsDeleted} checklists");
-                    
-                    var checklistTemplateItemsDeleted = await RemoveChecklistTemplateItemsAsync(orgId);
-                    _logger.LogInformation($"Deleted {checklistTemplateItemsDeleted} checklist template items");
-                    
-                    var checklistTemplatesDeleted = await RemoveChecklistTemplatesAsync(orgId);
-                    _logger.LogInformation($"Deleted {checklistTemplatesDeleted} checklist templates");
-                    
                     var calendarEventsDeleted = await RemoveCalendarEventsAsync(orgId);
                     _logger.LogInformation($"Deleted {calendarEventsDeleted} calendar events");
                     
@@ -162,35 +152,11 @@ namespace Nine.Application.Services.Workflows
                     var repairsDeleted = await RemoveRepairsAsync(orgId);
                     _logger.LogInformation($"Deleted {repairsDeleted} repairs");
                     
-                    var maintenanceRequestsDeleted = await RemoveMaintenanceRequestsAsync(orgId);
-                    _logger.LogInformation($"Deleted {maintenanceRequestsDeleted} maintenance requests");
-                    
                     var inspectionsDeleted = await RemoveInspectionsAsync(orgId);
                     _logger.LogInformation($"Deleted {inspectionsDeleted} inspections");
                     
-                    var toursDeleted = await RemoveToursAsync(orgId);
-                    _logger.LogInformation($"Deleted {toursDeleted} tours");
-                    
-                    var applicationScreeningsDeleted = await RemoveApplicationScreeningsAsync(orgId);
-                    _logger.LogInformation($"Deleted {applicationScreeningsDeleted} application screenings");
-                    
-                    var rentalApplicationsDeleted = await RemoveRentalApplicationsAsync(orgId);
-                    _logger.LogInformation($"Deleted {rentalApplicationsDeleted} rental applications");
-                    
-                    var prospectiveTenantsDeleted = await RemoveProspectiveTenantsAsync(orgId);
-                    _logger.LogInformation($"Deleted {prospectiveTenantsDeleted} prospective tenants");
-                    
-                    var leaseOffersDeleted = await RemoveLeaseOffersAsync(orgId);
-                    _logger.LogInformation($"Deleted {leaseOffersDeleted} lease offers");
-                    
                     var securityDepositsDeleted = await RemoveSecurityDepositsAsync(orgId);
                     _logger.LogInformation($"Deleted {securityDepositsDeleted} security deposits");
-                    
-                    var securityDepositDividendsDeleted = await RemoveSecurityDepositDividendsAsync(orgId);
-                    _logger.LogInformation($"Deleted {securityDepositDividendsDeleted} security deposit dividends");
-                    
-                    var securityDepositInvestmentPoolsDeleted = await RemoveSecurityDepositInvestmentPoolsAsync(orgId);
-                    _logger.LogInformation($"Deleted {securityDepositInvestmentPoolsDeleted} security deposit investment pools");
                     
                     var leasesDeleted = await RemoveLeasesAsync(orgId);
                     _logger.LogInformation($"Deleted {leasesDeleted} leases");
@@ -207,11 +173,8 @@ namespace Nine.Application.Services.Workflows
                     // Calculate total records deleted
                     var totalDeleted = propertiesDeleted + tenantsDeleted + leasesDeleted + invoicesDeleted + paymentsDeleted +
                                      documentsDeleted + calendarEventsDeleted + notificationsDeleted + notesDeleted +
-                                     checklistItemsDeleted + checklistsDeleted + checklistTemplateItemsDeleted + checklistTemplatesDeleted +
-                                     repairsDeleted + maintenanceRequestsDeleted + inspectionsDeleted + toursDeleted +
-                                     applicationScreeningsDeleted + rentalApplicationsDeleted + prospectiveTenantsDeleted +
-                                     leaseOffersDeleted + securityDepositsDeleted + securityDepositDividendsDeleted +
-                                     securityDepositInvestmentPoolsDeleted + propertyExpensesDeleted;
+                                     repairsDeleted + inspectionsDeleted +
+                                     securityDepositsDeleted + propertyExpensesDeleted;
 
                     // Log workflow completion
                     await LogTransitionAsync(
@@ -227,8 +190,7 @@ namespace Nine.Application.Services.Workflows
                         $"Successfully removed {totalDeleted} sample data records: " +
                         $"{propertiesDeleted} properties, {tenantsDeleted} tenants, {leasesDeleted} leases, " +
                         $"{invoicesDeleted} invoices, {paymentsDeleted} payments, {documentsDeleted} documents, " +
-                        $"{maintenanceRequestsDeleted} maintenance requests, {inspectionsDeleted} inspections, " +
-                        $"{rentalApplicationsDeleted} applications, {prospectiveTenantsDeleted} prospects");
+                        $"{inspectionsDeleted} inspections");
                 }
                 catch (Exception ex)
                 {
@@ -265,7 +227,7 @@ namespace Nine.Application.Services.Workflows
             for (int i = 0; i < propertyData.Length; i++)
             {
                 var data = propertyData[i];
-                var createdDate = GetRandomDate(new DateTime(2025, 4, 1), new DateTime(2025, 6, 30));
+                var createdDate = GetRandomDate(SampleCreationStart, SampleCreationEnd);
 
                 // Calculate expense totals from square footage so rent can be set at 1.5x.
                 var totalMonthlyExpenses = CalculateSampleMonthlyExpenses(data.SqFt);
@@ -292,7 +254,7 @@ namespace Nine.Application.Services.Workflows
                     NextRoutineInspectionDueDate = createdDate.AddDays(30),
                     CreatedBy = userId,
                     CreatedOn = createdDate,
-                    IsDeleted = false,
+                    IsArchived = false,
                     IsSampleData = true
                 };
 
@@ -564,7 +526,7 @@ namespace Nine.Application.Services.Workflows
             for (int i = 0; i < tenantData.Length; i++)
             {
                 var data = tenantData[i];
-                var createdDate = GetRandomDate(new DateTime(2025, 5, 1), new DateTime(2025, 7, 31));
+                var createdDate = GetRandomDate(SampleCreationStart, SampleCreationEnd);
 
                 var tenant = new Tenant
                 {
@@ -582,7 +544,7 @@ namespace Nine.Application.Services.Workflows
                     Notes = $"Emergency contact relationship: {data.Relationship}",
                     CreatedBy = userId,
                     CreatedOn = createdDate,
-                    IsDeleted = false,
+                    IsArchived = false,
                     IsSampleData = true
                 };
 
@@ -609,19 +571,20 @@ namespace Nine.Application.Services.Workflows
             var leases = new List<Lease>();
             var currentDate = DateTime.UtcNow.Date;
 
-            // Create 3 standard leases for first 3 properties (original logic)
-            var leaseStartMonths = new[] { 5, 6, 7 }; // May, June, July 2025
-
+            // Create 3 standard leases across the same broad historical window.
             for (int i = 0; i < 3; i++)
             {
                 var property = properties[i];
                 var tenant = tenants[i];
-                var startMonth = leaseStartMonths[i];
+                var earliestStart = property.CreatedOn > tenant.CreatedOn
+                    ? property.CreatedOn.Date
+                    : tenant.CreatedOn.Date;
+                if (earliestStart < SampleCreationStart)
+                    earliestStart = SampleCreationStart;
 
-                // Random start day (1-5 of month)
-                var startDay = _random.Next(1, 6);
-                var startDate = new DateTime(2025, startMonth, startDay);
+                var startDate = GetRandomDate(earliestStart, SampleCreationEnd);
                 var endDate = startDate.AddYears(1); // 12-month lease
+                var isActive = endDate >= currentDate;
 
                 var lease = new Lease
                 {
@@ -633,16 +596,17 @@ namespace Nine.Application.Services.Workflows
                     EndDate = endDate,
                     MonthlyRent = property.MonthlyRent,
                     SecurityDeposit = property.MonthlyRent, // 1x rent
-                    Status = ApplicationConstants.LeaseStatuses.Active,
+                    Status = isActive
+                        ? ApplicationConstants.LeaseStatuses.Active
+                        : ApplicationConstants.LeaseStatuses.Expired,
                     LeaseType = ApplicationConstants.LeaseTypes.Term,
-                    IsActive = true,
+                    IsActive = isActive,
                     Terms = $"12-month {ApplicationConstants.LeaseTypes.Term} lease. Rent: ${property.MonthlyRent}/month. " +
                            $"Security Deposit: ${property.MonthlyRent}. Payment due on the 5th of each month.",
                     SignedOn = startDate.AddDays(-10), // Signed 10 days before start
-                    OfferedOn = startDate.AddDays(-20), // Offered 20 days before start
                     CreatedBy = userId,
                     CreatedOn = startDate.AddDays(-25),
-                    IsDeleted = false,
+                    IsArchived = false,
                     IsSampleData = true
                 };
 
@@ -650,7 +614,9 @@ namespace Nine.Application.Services.Workflows
                 leases.Add(lease);
 
                 // Update property status to Occupied
-                property.Status = ApplicationConstants.PropertyStatuses.Occupied;
+                property.Status = isActive
+                    ? ApplicationConstants.PropertyStatuses.Occupied
+                    : ApplicationConstants.PropertyStatuses.Available;
             }
 
             // Create 2 new leases expiring soon (properties 6 and 7, tenants 3 and 4)
@@ -673,10 +639,9 @@ namespace Nine.Application.Services.Workflows
                 Terms = $"12-month {ApplicationConstants.LeaseTypes.Term} lease. Rent: ${properties[6].MonthlyRent}/month. " +
                        $"Security Deposit: ${properties[6].MonthlyRent}. Payment due on the 5th of each month. EXPIRING SOON.",
                 SignedOn = startDate30.AddDays(-10), // Signed 10 days before start
-                OfferedOn = startDate30.AddDays(-20), // Offered 20 days before start
                 CreatedBy = userId,
                 CreatedOn = startDate30.AddDays(-25),
-                IsDeleted = false,
+                IsArchived = false,
                 IsSampleData = true
             };
             _context.Leases.Add(lease30Days);
@@ -702,10 +667,9 @@ namespace Nine.Application.Services.Workflows
                 Terms = $"12-month {ApplicationConstants.LeaseTypes.Term} lease. Rent: ${properties[7].MonthlyRent}/month. " +
                        $"Security Deposit: ${properties[7].MonthlyRent}. Payment due on the 5th of each month. EXPIRING SOON.",
                 SignedOn = startDate60.AddDays(-10), // Signed 10 days before start
-                OfferedOn = startDate60.AddDays(-20), // Offered 20 days before start
                 CreatedBy = userId,
                 CreatedOn = startDate60.AddDays(-25),
-                IsDeleted = false,
+                IsArchived = false,
                 IsSampleData = true
             };
             _context.Leases.Add(lease60Days);
@@ -761,7 +725,7 @@ namespace Nine.Application.Services.Workflows
                         Description = $"Monthly Rent - {invoiceDate:MMMM yyyy}",
                         CreatedBy = userId,
                         CreatedOn = invoiceDate,
-                        IsDeleted = false,
+                        IsArchived = false,
                         IsSampleData = true
                     };
 
@@ -883,7 +847,7 @@ namespace Nine.Application.Services.Workflows
                             : $"Payment for {invoice.Description}",
                         CreatedBy = userId,
                         CreatedOn = paymentDate,
-                        IsDeleted = false,
+                        IsArchived = false,
                         IsSampleData = true
                     };
 
@@ -971,7 +935,7 @@ namespace Nine.Application.Services.Workflows
 
             var notifications = new List<Notification>();
             var users = await _context.OrganizationUsers
-                .Where(o => o.OrganizationId == properties.First().OrganizationId && !o.IsDeleted && o.IsActive).ToListAsync();
+                .Where(o => o.OrganizationId == properties.First().OrganizationId && !o.IsArchived && o.IsActive).ToListAsync();
             
             foreach(var user in users)
             {
@@ -1115,53 +1079,9 @@ namespace Nine.Application.Services.Workflows
             return notes.Count;
         }
 
-        private async Task<int> RemoveChecklistItemsAsync(Guid organizationId)
-        {
-            var checklistItems = await _context.ChecklistItems
-                .Where(ci => ci.OrganizationId == organizationId && ci.IsSampleData)
-                .ToListAsync();
 
-            _context.ChecklistItems.RemoveRange(checklistItems);
-            await _context.SaveChangesAsync();
 
-            return checklistItems.Count;
-        }
 
-        private async Task<int> RemoveChecklistsAsync(Guid organizationId)
-        {
-            var checklists = await _context.Checklists
-                .Where(c => c.OrganizationId == organizationId && c.IsSampleData)
-                .ToListAsync();
-
-            _context.Checklists.RemoveRange(checklists);
-            await _context.SaveChangesAsync();
-
-            return checklists.Count;
-        }
-
-        private async Task<int> RemoveChecklistTemplateItemsAsync(Guid organizationId)
-        {
-            var checklistTemplateItems = await _context.ChecklistTemplateItems
-                .Where(cti => cti.OrganizationId == organizationId && cti.IsSampleData)
-                .ToListAsync();
-
-            _context.ChecklistTemplateItems.RemoveRange(checklistTemplateItems);
-            await _context.SaveChangesAsync();
-
-            return checklistTemplateItems.Count;
-        }
-
-        private async Task<int> RemoveChecklistTemplatesAsync(Guid organizationId)
-        {
-            var checklistTemplates = await _context.ChecklistTemplates
-                .Where(ct => ct.OrganizationId == organizationId && ct.IsSampleData)
-                .ToListAsync();
-
-            _context.ChecklistTemplates.RemoveRange(checklistTemplates);
-            await _context.SaveChangesAsync();
-
-            return checklistTemplates.Count;
-        }
 
         private async Task<int> RemoveRepairsAsync(Guid organizationId)
         {
@@ -1189,18 +1109,6 @@ namespace Nine.Application.Services.Workflows
             return expenses.Count;
         }
 
-        private async Task<int> RemoveMaintenanceRequestsAsync(Guid organizationId)
-        {
-            var maintenanceRequests = await _context.MaintenanceRequests
-                .Where(mr => mr.OrganizationId == organizationId && mr.IsSampleData)
-                .ToListAsync();
-
-            _context.MaintenanceRequests.RemoveRange(maintenanceRequests);
-            await _context.SaveChangesAsync();
-
-            return maintenanceRequests.Count;
-        }
-
         private async Task<int> RemoveInspectionsAsync(Guid organizationId)
         {
             var inspections = await _context.Inspections
@@ -1213,65 +1121,10 @@ namespace Nine.Application.Services.Workflows
             return inspections.Count;
         }
 
-        private async Task<int> RemoveToursAsync(Guid organizationId)
-        {
-            var tours = await _context.Tours
-                .Where(t => t.OrganizationId == organizationId && t.IsSampleData)
-                .ToListAsync();
 
-            _context.Tours.RemoveRange(tours);
-            await _context.SaveChangesAsync();
 
-            return tours.Count;
-        }
 
-        private async Task<int> RemoveApplicationScreeningsAsync(Guid organizationId)
-        {
-            var applicationScreenings = await _context.ApplicationScreenings
-                .Where(a => a.OrganizationId == organizationId && a.IsSampleData)
-                .ToListAsync();
 
-            _context.ApplicationScreenings.RemoveRange(applicationScreenings);
-            await _context.SaveChangesAsync();
-
-            return applicationScreenings.Count;
-        }
-
-        private async Task<int> RemoveRentalApplicationsAsync(Guid organizationId)
-        {
-            var rentalApplications = await _context.RentalApplications
-                .Where(ra => ra.OrganizationId == organizationId && ra.IsSampleData)
-                .ToListAsync();
-
-            _context.RentalApplications.RemoveRange(rentalApplications);
-            await _context.SaveChangesAsync();
-
-            return rentalApplications.Count;
-        }
-
-        private async Task<int> RemoveProspectiveTenantsAsync(Guid organizationId)
-        {
-            var prospectiveTenants = await _context.ProspectiveTenants
-                .Where(pt => pt.OrganizationId == organizationId && pt.IsSampleData)
-                .ToListAsync();
-
-            _context.ProspectiveTenants.RemoveRange(prospectiveTenants);
-            await _context.SaveChangesAsync();
-
-            return prospectiveTenants.Count;
-        }
-
-        private async Task<int> RemoveLeaseOffersAsync(Guid organizationId)
-        {
-            var leaseOffers = await _context.LeaseOffers
-                .Where(lo => lo.OrganizationId == organizationId && lo.IsSampleData)
-                .ToListAsync();
-
-            _context.LeaseOffers.RemoveRange(leaseOffers);
-            await _context.SaveChangesAsync();
-
-            return leaseOffers.Count;
-        }
 
         private async Task<int> RemoveSecurityDepositsAsync(Guid organizationId)
         {
@@ -1285,29 +1138,7 @@ namespace Nine.Application.Services.Workflows
             return securityDeposits.Count;
         }
 
-        private async Task<int> RemoveSecurityDepositDividendsAsync(Guid organizationId)
-        {
-            var securityDepositDividends = await _context.SecurityDepositDividends
-                .Where(sdd => sdd.OrganizationId == organizationId && sdd.IsSampleData)
-                .ToListAsync();
 
-            _context.SecurityDepositDividends.RemoveRange(securityDepositDividends);
-            await _context.SaveChangesAsync();
-
-            return securityDepositDividends.Count;
-        }
-
-        private async Task<int> RemoveSecurityDepositInvestmentPoolsAsync(Guid organizationId)
-        {
-            var securityDepositInvestmentPools = await _context.SecurityDepositInvestmentPools
-                .Where(sdip => sdip.OrganizationId == organizationId && sdip.IsSampleData)
-                .ToListAsync();
-
-            _context.SecurityDepositInvestmentPools.RemoveRange(securityDepositInvestmentPools);
-            await _context.SaveChangesAsync();
-
-            return securityDepositInvestmentPools.Count;
-        }
 
         private async Task<int> RemoveCalendarEventsAsync(Guid organizationId)
         {
@@ -1369,24 +1200,24 @@ namespace Nine.Application.Services.Workflows
             
             // Check any entity type - if any sample data exists, return true
             var hasSampleData = await _context.Properties
-                .AnyAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsDeleted);
+                .AnyAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsArchived);
             
             if (!hasSampleData)
             {
                 hasSampleData = await _context.Tenants
-                    .AnyAsync(t => t.OrganizationId == orgId && t.IsSampleData && !t.IsDeleted);
+                    .AnyAsync(t => t.OrganizationId == orgId && t.IsSampleData && !t.IsArchived);
             }
             
             if (!hasSampleData)
             {
                 hasSampleData = await _context.Leases
-                    .AnyAsync(l => l.OrganizationId == orgId && l.IsSampleData && !l.IsDeleted);
+                    .AnyAsync(l => l.OrganizationId == orgId && l.IsSampleData && !l.IsArchived);
             }
             
             if (!hasSampleData)
             {
                 hasSampleData = await _context.CalendarEvents
-                    .AnyAsync(ce => ce.OrganizationId == orgId && ce.IsSampleData && !ce.IsDeleted);
+                    .AnyAsync(ce => ce.OrganizationId == orgId && ce.IsSampleData && !ce.IsArchived);
             }
             
             return hasSampleData;
@@ -1402,13 +1233,14 @@ namespace Nine.Application.Services.Workflows
             
             return new SampleDataSummary
             {
-                PropertyCount = await _context.Properties.CountAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsDeleted),
-                TenantCount = await _context.Tenants.CountAsync(t => t.OrganizationId == orgId && t.IsSampleData && !t.IsDeleted),
-                LeaseCount = await _context.Leases.CountAsync(l => l.OrganizationId == orgId && l.IsSampleData && !l.IsDeleted),
-                InvoiceCount = await _context.Invoices.CountAsync(i => i.OrganizationId == orgId && i.IsSampleData && !i.IsDeleted),
-                PaymentCount = await _context.Payments.CountAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsDeleted),
-                DocumentCount = await _context.Documents.CountAsync(d => d.OrganizationId == orgId && d.IsSampleData && !d.IsDeleted),
-                CalendarEventCount = await _context.CalendarEvents.CountAsync(ce => ce.OrganizationId == orgId && ce.IsSampleData && !ce.IsDeleted)
+                PropertyCount = await _context.Properties.CountAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsArchived),
+                TenantCount = await _context.Tenants.CountAsync(t => t.OrganizationId == orgId && t.IsSampleData && !t.IsArchived),
+                LeaseCount = await _context.Leases.CountAsync(l => l.OrganizationId == orgId && l.IsSampleData && !l.IsArchived),
+                InvoiceCount = await _context.Invoices.CountAsync(i => i.OrganizationId == orgId && i.IsSampleData && !i.IsArchived),
+                PaymentCount = await _context.Payments.CountAsync(p => p.OrganizationId == orgId && p.IsSampleData && !p.IsArchived),
+                DocumentCount = await _context.Documents.CountAsync(d => d.OrganizationId == orgId && d.IsSampleData && !d.IsArchived),
+                CalendarEventCount = await _context.CalendarEvents.CountAsync(ce => ce.OrganizationId == orgId && ce.IsSampleData && !ce.IsArchived),
+                NotificationCount = await _context.Notifications.CountAsync(n => n.OrganizationId == orgId && n.IsSampleData && !n.IsArchived)
             };
         }
 

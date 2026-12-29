@@ -186,7 +186,7 @@ namespace Nine.Application.Services.Workflows
             var entity = await query
                 .Where(e => EF.Property<Guid>(e, "Id") == entityId)
                 .Where(e => EF.Property<Guid>(e, "OrganizationId") == activeOrgId)
-                .Where(e => EF.Property<bool>(e, "IsDeleted") == false)
+                .Where(e => EF.Property<bool>(e, "IsArchived") == false)
                 .FirstOrDefaultAsync();
 
             return entity != null;

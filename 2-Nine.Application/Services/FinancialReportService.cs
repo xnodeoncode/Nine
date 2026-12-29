@@ -25,8 +25,7 @@ public class FinancialReportService
         var query = context.Set<ExpensePayment>()
             .Include(p => p.ExpenseDue)
             .ThenInclude(d => d!.PropertyExpense)
-            .Where(p => !p.IsDeleted &&
-                       p.OrganizationId == organizationId &&
+            .Where(p => !p.IsArchived && p.OrganizationId == organizationId &&
                        p.PaidOn >= startDate &&
                        p.PaidOn <= endDate);
 
@@ -86,17 +85,17 @@ public class FinancialReportService
         statement.TotalRentIncome = totalPayments;
         statement.TotalOtherIncome = 0; // No other income tracked currently
 
-        // Get maintenance expenses (this is the ONLY expense type tracked)
-        var maintenanceQuery = context.MaintenanceRequests
-            .Where(m => m.CompletedOn.HasValue &&
-                       m.CompletedOn.Value >= startDate &&
-                       m.CompletedOn.Value <= endDate &&
-                       m.Status == "Completed" &&
-                       m.ActualCost > 0);
+        // Direct repair costs are the current maintenance expense model for Nine.
+        var maintenanceQuery = context.Repairs
+            .Where(r => !r.IsArchived &&
+                        r.CompletedOn.HasValue &&
+                        r.CompletedOn.Value >= startDate &&
+                        r.CompletedOn.Value <= endDate &&
+                        r.Cost > 0);
 
         if (propertyId.HasValue)
         {
-            maintenanceQuery = maintenanceQuery.Where(m => m.PropertyId == propertyId.Value);
+            maintenanceQuery = maintenanceQuery.Where(r => r.PropertyId == propertyId.Value);
         }
         else
         {
@@ -105,18 +104,16 @@ public class FinancialReportService
                 .Where(p => p.OrganizationId == organizationId)
                 .Select(p => p.Id)
                 .ToListAsync();
-            maintenanceQuery = maintenanceQuery.Where(m => userPropertyIds.Contains(m.PropertyId));
+            maintenanceQuery = maintenanceQuery.Where(r => userPropertyIds.Contains(r.PropertyId));
         }
 
-        var maintenanceRequests = await maintenanceQuery.ToListAsync();
+        var repairs = await maintenanceQuery.ToListAsync();
 
         var fixedExpenses = await GetActualFixedExpensesByCategoryAsync(context, organizationId, propertyId, startDate, endDate);
         decimal GetCategory(string type) => fixedExpenses.TryGetValue(type, out var amt) ? amt : 0m;
 
-        // Maintenance & Repairs combines ad hoc MaintenanceRequests with recurring
-        // PropertyExpense "Maintenance" entries (e.g. a lawn/pest contract) — both
-        // are genuine upkeep costs, not a double count of the same expense.
-        statement.MaintenanceExpenses = maintenanceRequests.Sum(m => m.ActualCost) + GetCategory(ApplicationConstants.PropertyExpenseTypes.Maintenance);
+        // Combine direct repairs with recurring maintenance property expenses.
+        statement.MaintenanceExpenses = repairs.Sum(r => r.Cost) + GetCategory(ApplicationConstants.PropertyExpenseTypes.Maintenance);
         statement.UtilityExpenses = GetCategory(ApplicationConstants.PropertyExpenseTypes.Utilities);
         statement.InsuranceExpenses = GetCategory(ApplicationConstants.PropertyExpenseTypes.Insurance);
         statement.TaxExpenses = GetCategory(ApplicationConstants.PropertyExpenseTypes.PropertyTax);
@@ -193,15 +190,15 @@ public class FinancialReportService
                            p.PaidOn <= endDate)
                 .SumAsync(p => p.Amount);
 
-            // Calculate expenses from maintenance requests plus actual fixed expenses
-            var maintenanceCost = await context.MaintenanceRequests
-                .Where(m => m.PropertyId == property.Id &&
-                           m.CompletedOn.HasValue &&
-                           m.CompletedOn.Value >= startDate &&
-                           m.CompletedOn.Value <= endDate &&
-                           m.Status == "Completed" &&
-                           m.ActualCost > 0)
-                .SumAsync(m => m.ActualCost);
+            // Calculate expenses from direct repairs plus actual fixed expenses.
+            var maintenanceCost = await context.Repairs
+                .Where(r => !r.IsArchived &&
+                           r.PropertyId == property.Id &&
+                           r.CompletedOn.HasValue &&
+                           r.CompletedOn.Value >= startDate &&
+                           r.CompletedOn.Value <= endDate &&
+                           r.Cost > 0)
+                .SumAsync(r => r.Cost);
 
             var fixedExpenses = await GetActualFixedExpensesByCategoryAsync(context, organizationId, property.Id, startDate, endDate);
             var expenses = maintenanceCost + fixedExpenses.Values.Sum();
@@ -275,21 +272,20 @@ public class FinancialReportService
                            p.PaidOn <= endDate)
                 .SumAsync(p => p.Amount);
 
-            // Get maintenance expenses (this is the only expense type currently tracked)
-            var maintenanceExpenses = await context.MaintenanceRequests
-                .Where(m => m.PropertyId == property.Id &&
-                           m.CompletedOn.HasValue &&
-                           m.CompletedOn.Value >= startDate &&
-                           m.CompletedOn.Value <= endDate &&
-                           m.Status == "Completed" &&
-                           m.ActualCost > 0)
+            var maintenanceExpenses = await context.Repairs
+                .Where(r => !r.IsArchived &&
+                           r.PropertyId == property.Id &&
+                           r.CompletedOn.HasValue &&
+                           r.CompletedOn.Value >= startDate &&
+                           r.CompletedOn.Value <= endDate &&
+                           r.Cost > 0)
                 .ToListAsync();
 
             // Calculate depreciation (simplified - 27.5 years for residential rental)
             // Note: Since we don't track purchase price, this should be manually entered
             var depreciationAmount = 0m;
 
-            var totalMaintenanceCost = maintenanceExpenses.Sum(m => m.ActualCost);
+            var totalMaintenanceCost = maintenanceExpenses.Sum(r => r.Cost);
 
             var fixedExpenses = await GetActualFixedExpensesByCategoryAsync(context, organizationId, property.Id, startDate, endDate);
             decimal GetCategory(string type) => fixedExpenses.TryGetValue(type, out var amt) ? amt : 0m;

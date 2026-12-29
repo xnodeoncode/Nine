@@ -16,7 +16,7 @@ namespace Nine.Shared.Services
     /// Provides cached access to the current user's context information including OrganizationId.
     /// This service is scoped per Blazor circuit, so the data is cached for the user's session.
     /// </summary>
-    public class UserContextService : IUserContextService
+    public class UserContextService : IUserContextService, IDisposable
     {
         private readonly AuthenticationStateProvider _authenticationStateProvider;
         private readonly ApplicationDbContext _dbContext;
@@ -45,6 +45,7 @@ namespace Nine.Shared.Services
                 await Task.CompletedTask;
                 return serviceProvider.GetRequiredService<OrganizationService>();
             };
+            _authenticationStateProvider.AuthenticationStateChanged += HandleAuthenticationStateChanged;
         }
 
         /// <summary>
@@ -331,12 +332,27 @@ namespace Nine.Shared.Services
         /// </summary>
         public async Task RefreshAsync()
         {
+            ClearCache();
+            await EnsureInitializedAsync();
+        }
+
+        public void Dispose()
+        {
+            _authenticationStateProvider.AuthenticationStateChanged -= HandleAuthenticationStateChanged;
+        }
+
+        private void HandleAuthenticationStateChanged(Task<AuthenticationState> authenticationStateTask)
+        {
+            ClearCache();
+        }
+
+        private void ClearCache()
+        {
             _isInitialized = false;
             _userId = null;
             _organizationId = null;
             _activeOrganizationId = null;
             _userProfile = null;
-            await EnsureInitializedAsync();
         }
 
         /// <summary>

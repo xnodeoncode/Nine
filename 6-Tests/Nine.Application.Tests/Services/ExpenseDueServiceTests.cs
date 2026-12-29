@@ -106,7 +106,7 @@ namespace Nine.Application.Tests
 
             _context.SaveChanges();
 
-            var mockSettings = Options.Create(new ApplicationSettings { SoftDeleteEnabled = true });
+            var mockSettings = Options.Create(new ApplicationSettings {});
             var mockLogger = new Mock<ILogger<ExpenseDueService>>();
 
             _service = new ExpenseDueService(_context, mockLogger.Object, _mockUserContext.Object, mockSettings);

@@ -12,27 +12,15 @@ public static class EntityTypeNames
     public const string Property = "Nine.Core.Entities.Property";
     public const string Tenant = "Nine.Core.Entities.Tenant";
     public const string Lease = "Nine.Core.Entities.Lease";
-    public const string LeaseOffer = "Nine.Core.Entities.LeaseOffer";
     public const string Invoice = "Nine.Core.Entities.Invoice";
     public const string Payment = "Nine.Core.Entities.Payment";
-    public const string MaintenanceRequest = "Nine.Core.Entities.MaintenanceRequest";
     public const string Inspection = "Nine.Core.Entities.Inspection";
     public const string Document = "Nine.Core.Entities.Document";
-    
-    // Application/Prospect Domain
-    public const string ProspectiveTenant = "Nine.Core.Entities.ProspectiveTenant";
-    public const string Application = "Nine.Core.Entities.Application";
-    public const string Tour = "Nine.Core.Entities.Tour";
-    
-    // Checklist Domain
-    public const string Checklist = "Nine.Core.Entities.Checklist";
-    public const string ChecklistTemplate = "Nine.Core.Entities.ChecklistTemplate";
     
     // Calendar/Events
     public const string CalendarEvent = "Nine.Core.Entities.CalendarEvent";
     
     // Security Deposits
-    public const string SecurityDepositPool = "Nine.Core.Entities.SecurityDepositPool";
     public const string SecurityDepositTransaction = "Nine.Core.Entities.SecurityDepositTransaction";
     
     /// <summary>

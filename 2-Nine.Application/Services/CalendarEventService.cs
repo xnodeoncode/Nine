@@ -2,6 +2,7 @@ using Nine.Core.Interfaces.Services;
 using Microsoft.EntityFrameworkCore;
 using Nine.Core.Entities;
 using Nine.Core.Interfaces;
+using Nine.Application.Models;
 
 namespace Nine.Application.Services
 {
@@ -88,16 +89,29 @@ namespace Nine.Application.Services
         /// <summary>
         /// Delete a calendar event
         /// </summary>
-        public async Task DeleteEventAsync(Guid? calendarEventId)
+        public async Task<bool> DeleteEventAsync(Guid? calendarEventId)
         {
-            if (!calendarEventId.HasValue) return;
+            if (!calendarEventId.HasValue) return false;
 
-            var evt = await _context.CalendarEvents.FindAsync(calendarEventId.Value);
+            var organizationId = await _userContextService.GetActiveOrganizationIdAsync();
+            var evt = await _context.CalendarEvents
+                .FirstOrDefaultAsync(e => e.Id == calendarEventId.Value &&
+                                          e.OrganizationId == organizationId);
             if (evt != null)
             {
+                var notes = await _context.Notes
+                    .Where(n => n.EntityType == nameof(CalendarEvent) &&
+                                n.EntityId == evt.Id &&
+                                n.OrganizationId == organizationId)
+                    .ToListAsync();
+                _context.Notes.RemoveRange(notes);
+                await ClearSourceCalendarLinkAsync(evt);
                 _context.CalendarEvents.Remove(evt);
                 await _context.SaveChangesAsync();
+                return true;
             }
+
+            return false;
         }
 
         /// <summary>
@@ -114,7 +128,7 @@ namespace Nine.Application.Services
                 .Where(e => e.OrganizationId == organizationId
                     && e.StartOn >= startDate
                     && e.StartOn <= endDate
-                    && !e.IsDeleted);
+                    && !e.IsArchived);
 
             if (eventTypes?.Any() == true)
             {
@@ -134,7 +148,80 @@ namespace Nine.Application.Services
                 .Include(e => e.Property)
                 .FirstOrDefaultAsync(e => e.Id == eventId 
                     && e.OrganizationId == organizationId 
-                    && !e.IsDeleted);
+                    && !e.IsArchived);
+        }
+
+        public async Task<List<CalendarEvent>> GetArchivedEventsAsync(
+            DateTime startDate,
+            DateTime endDate,
+            List<string>? eventTypes = null)
+        {
+            var organizationId = await _userContextService.GetActiveOrganizationIdAsync();
+            var query = _context.CalendarEvents
+                .Include(e => e.Property)
+                .Where(e => e.OrganizationId == organizationId
+                    && e.StartOn >= startDate
+                    && e.StartOn <= endDate
+                    && e.IsArchived);
+
+            if (eventTypes?.Any() == true)
+                query = query.Where(e => eventTypes.Contains(e.EventType));
+
+            return await query.OrderBy(e => e.StartOn).ToListAsync();
+        }
+
+        public async Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid eventId)
+        {
+            var organizationId = await _userContextService.GetActiveOrganizationIdAsync();
+            return new CascadeSummary
+            {
+                EntityName = "Calendar Event",
+                Counts = new Dictionary<string, int>
+                {
+                    ["Notes"] = await _context.Notes.CountAsync(n =>
+                        n.EntityType == nameof(CalendarEvent) &&
+                        n.EntityId == eventId &&
+                        n.OrganizationId == organizationId)
+                }
+            };
+        }
+
+        public Task<CascadeSummary> GetArchiveCascadeSummaryAsync(Guid eventId)
+            => Task.FromResult(new CascadeSummary
+            {
+                EntityName = "Calendar Event",
+                Counts = new Dictionary<string, int>()
+            });
+
+        public async Task<bool> ArchiveEventAsync(Guid eventId)
+        {
+            var organizationId = await _userContextService.GetActiveOrganizationIdAsync();
+            var userId = await _userContextService.GetUserIdAsync();
+            int rows = await _context.CalendarEvents
+                .Where(e => e.Id == eventId &&
+                            e.OrganizationId == organizationId &&
+                            !e.IsArchived)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(e => e.IsArchived, true)
+                    .SetProperty(e => e.ArchivedOn, DateTime.UtcNow)
+                    .SetProperty(e => e.ArchivedBy, userId));
+
+            return rows > 0;
+        }
+
+        public async Task<bool> RestoreEventAsync(Guid eventId)
+        {
+            var organizationId = await _userContextService.GetActiveOrganizationIdAsync();
+            int rows = await _context.CalendarEvents
+                .Where(e => e.Id == eventId &&
+                            e.OrganizationId == organizationId &&
+                            e.IsArchived)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(e => e.IsArchived, false)
+                    .SetProperty(e => e.ArchivedOn, (DateTime?)null)
+                    .SetProperty(e => e.ArchivedBy, (string?)null));
+
+            return rows > 0;
         }
 
         /// <summary>
@@ -183,7 +270,7 @@ namespace Nine.Application.Services
                 .FirstOrDefaultAsync(e => e.Id == calendarEvent.Id 
                     && e.OrganizationId == organizationId
                     && e.SourceEntityType == null
-                    && !e.IsDeleted);
+                    && !e.IsArchived);
 
             if (existing == null) return null;
 
@@ -215,7 +302,7 @@ namespace Nine.Application.Services
                 .Include(e => e.Property)
                 .Where(e => e.PropertyId == propertyId 
                     && e.OrganizationId == organizationId 
-                    && !e.IsDeleted)
+                    && !e.IsArchived)
                 .OrderByDescending(e => e.StartOn)
                 .ToListAsync();
         }
@@ -292,6 +379,27 @@ namespace Nine.Application.Services
             evt.Color = CalendarEventTypes.GetColor(entity.GetEventType());
             evt.Icon = CalendarEventTypes.GetIcon(entity.GetEventType());
             evt.IsSampleData = entity.IsSampleData; // Inherit sample data flag from entity
+        }
+
+        private async Task ClearSourceCalendarLinkAsync(CalendarEvent calendarEvent)
+        {
+            if (!calendarEvent.SourceEntityId.HasValue)
+                return;
+
+            Guid sourceId = calendarEvent.SourceEntityId.Value;
+            switch (calendarEvent.SourceEntityType)
+            {
+                case nameof(Inspection):
+                    await _context.Inspections
+                        .Where(i => i.Id == sourceId && i.CalendarEventId == calendarEvent.Id)
+                        .ExecuteUpdateAsync(s => s.SetProperty(i => i.CalendarEventId, (Guid?)null));
+                    break;
+                case nameof(Repair):
+                    await _context.Repairs
+                        .Where(r => r.Id == sourceId && r.CalendarEventId == calendarEvent.Id)
+                        .ExecuteUpdateAsync(s => s.SetProperty(r => r.CalendarEventId, (Guid?)null));
+                    break;
+            }
         }
     }
 }

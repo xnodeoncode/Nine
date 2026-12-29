@@ -2,7 +2,7 @@
 
 ## Overview
 
-`Nine.UI.Shared` is a Razor Class Library (RCL) that provides reusable UI components, layouts, and assets shared between Nine and Nine.Professional. This library eliminates code duplication and ensures a consistent user experience across all Nine products.
+`Nine.UI.Shared` is a Razor Class Library (RCL) that provides reusable UI components, layouts, and assets shared throughout the Nine application. This library eliminates code duplication and ensures a consistent user experience across all Nine pages. It also simplifies UI changes and theming.
 
 ## Purpose
 
@@ -363,7 +363,6 @@ touch Components/Common/YourComponentTests.cs
 ```csharp
 using Nine.UI.Shared.Components.Common;
 using Bunit;
-using FluentAssertions;
 using Xunit;
 
 namespace Nine.UI.Shared.Tests.Components.Common;
@@ -379,8 +378,8 @@ public class YourComponentTests : TestContext
         );
 
         // Assert
-        cut.Markup.Should().Contain("Test Content");
-        cut.Markup.Should().Contain("your-component");
+        Assert.Contains("Test Content", cut.Markup);
+        Assert.Contains("your-component", cut.Markup);
     }
 }
 ```
@@ -642,4 +641,3 @@ For questions or issues:
 1. Check this README
 2. Review existing component implementations
 3. Consult the test suite for usage examples
-4. Refer to the [11-Shared-UI-Implementation-Plan.md](../../Documents/Orion/Projects/Nine/Plans%20Pending%20Scope/11-Shared-UI-Implementation-Plan.md)

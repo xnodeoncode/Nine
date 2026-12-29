@@ -14,9 +14,6 @@ namespace Nine.Core.Entities
         [RequiredGuid]
         public Guid TenantId { get; set; }
 
-        // Reference to the lease offer if this lease was created from an accepted offer
-        public Guid? LeaseOfferId { get; set; }
-
         [Required]
         [DataType(DataType.Date)]
         public DateTime StartDate { get; set; }
@@ -52,14 +49,8 @@ namespace Nine.Core.Entities
         [StringLength(500)]
         public string Notes { get; set; } = string.Empty;
 
-        // Lease Offer & Acceptance Tracking
-        public DateTime? OfferedOn { get; set; }
-        
+        // Acceptance Tracking
         public DateTime? SignedOn { get; set; }
-        
-        public DateTime? DeclinedOn { get; set; }
-        
-        public DateTime? ExpiresOn { get; set; } // Lease offer expires 30 days from OfferedOn
 
         // Lease Renewal Tracking
         public bool? RenewalNotificationSent { get; set; }

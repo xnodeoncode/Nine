@@ -19,13 +19,6 @@
                  ColorClass="bg-danger"
                  Count="@OccupiedCount.ToString()" />
     }
-    @if(ShowLeasePendingProperties){
-    <MetricsCard Title="Pending Leases" 
-                 IconCssClass="bi bi-file-text" 
-                 ColorClass="bg-secondary"
-                 Count="@PendingCount.ToString()" />
-    }
-
     @if(ShowActiveLeases){
     <MetricsCard Title="Active Leases" 
                  IconCssClass="bi bi-file-text" 
@@ -70,9 +63,6 @@
     public bool ShowAvailableProperties { get; set; } = false;
 
     [Parameter]
-    public bool ShowLeasePendingProperties { get; set; } = false;
-
-    [Parameter]
     public bool ShowOccupiedProperties { get; set; } = false;
     
     [Parameter]
@@ -105,8 +95,6 @@
     [Parameter]
     public int AvailableCount { get; set; }
 
-    [Parameter]
-    public int PendingCount { get; set; }
 
     [Parameter]
     public int OccupiedCount { get; set; }

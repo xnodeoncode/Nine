@@ -6,6 +6,7 @@
 @using Nine.Core.Interfaces
 @using Nine.Core.Interfaces.Services
 @using Nine.Infrastructure.Services
+@using Nine.Services
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Options
 @using ElectronNET.API
@@ -23,6 +24,7 @@
 @using Nine.Application.Models.DTOs
 @inject PasswordDerivationService PasswordDerivation
 @inject UserContextService UserContext
+@inject ILogger<DatabaseSettings> Logger
 @attribute [OrganizationAuthorize("Owner", "Administrator")]
 @rendermode InteractiveServer
 
@@ -48,21 +50,12 @@
         </div>
     </div>
 
-    @if (!string.IsNullOrEmpty(successMessage))
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle-fill"></i> @successMessage
-            <button type="button" class="btn-close" @onclick="() => successMessage = null"></button>
-        </div>
-    }
-
-    @if (!string.IsNullOrEmpty(errorMessage))
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle-fill"></i> @errorMessage
-            <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
-        </div>
-    }
+    <PageAlert Variant="PageAlertVariant.Success"
+               Message="@successMessage"
+               OnDismiss="() => successMessage = null" />
+    <PageAlert Variant="PageAlertVariant.Error"
+               Message="@errorMessage"
+               OnDismiss="() => errorMessage = null" />
 
     <!-- Database Encryption -->
     <div class="row mb-4">
@@ -474,6 +467,16 @@
 @* Password input modal for Electron compatibility *@
 <PasswordInputModal @ref="passwordModal" />
 
+<ActionConfirmModal
+    IsVisible="@_showConfirmModal"
+    Title="@_confirmTitle"
+    Message="@_confirmMessage"
+    ConfirmText="@_confirmText"
+    Variant="@_confirmVariant"
+    IsProcessing="@_isConfirming"
+    OnConfirm="ConfirmPendingAction"
+    OnCancel="CancelPendingAction" />
+
 @code {
     private List<BackupInfo> backups = new();
     private List<OtherDatabaseFile> otherDatabases = new();
@@ -496,21 +499,81 @@
     private bool isEncryptionEnabled = false;
     private bool isChangingPassword = false;
     private bool isExporting = false;
+    private bool _showConfirmModal;
+    private bool _isConfirming;
+    private string _confirmTitle = "Confirm Action";
+    private string _confirmMessage = string.Empty;
+    private string _confirmText = "Confirm";
+    private string _confirmVariant = "danger";
+    private Func<Task>? _confirmAction;
+    private Action? _cancelAction;
     
     // Password modal reference
     private PasswordInputModal passwordModal = null!;
 
-    private async Task ResetDatabase()
+    private void RequestConfirmation(
+        string title,
+        string message,
+        string confirmText,
+        string variant,
+        Func<Task> confirmAction,
+        Action? cancelAction = null)
     {
-        // Show confirmation dialog
-        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-            "WARNING: This will delete the current database and create a new blank one. All data will be lost!\n\n" +
-            "A backup will be created before deletion.\n\n" +
-            "Are you absolutely sure you want to continue?");
-        
-        if (!confirmed)
+        if (_isConfirming)
             return;
-            
+
+        _confirmTitle = title;
+        _confirmMessage = message;
+        _confirmText = confirmText;
+        _confirmVariant = variant;
+        _confirmAction = confirmAction;
+        _cancelAction = cancelAction;
+        _showConfirmModal = true;
+    }
+
+    private void CancelPendingAction()
+    {
+        if (_isConfirming)
+            return;
+
+        _showConfirmModal = false;
+        _cancelAction?.Invoke();
+        _confirmAction = null;
+        _cancelAction = null;
+    }
+
+    private async Task ConfirmPendingAction()
+    {
+        if (_isConfirming || _confirmAction == null)
+            return;
+
+        _isConfirming = true;
+        try
+        {
+            Func<Task> action = _confirmAction;
+            await action();
+        }
+        finally
+        {
+            _showConfirmModal = false;
+            _confirmAction = null;
+            _cancelAction = null;
+            _isConfirming = false;
+        }
+    }
+
+    private void ResetDatabase()
+    {
+        RequestConfirmation(
+            "Reset Database",
+            "This will delete the current database and create a new blank one. All data will be lost. A backup will be created before deletion. Are you absolutely sure you want to continue?",
+            "Reset Database",
+            "danger",
+            ResetDatabaseConfirmedAsync);
+    }
+
+    private async Task ResetDatabaseConfirmedAsync()
+    {
         try
         {
             isResetting = true;
@@ -561,7 +624,7 @@
                 // Restart the application using Electron API
                 if (HybridSupport.IsElectronActive)
                 {
-                    Electron.App.Relaunch();
+                    ElectronRestartService.Relaunch();
                     Electron.App.Exit();
                 }
                 else
@@ -577,6 +640,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error resetting database: {ex.Message}";
+            Logger.LogError(ex, "Failed to reset the database");
         }
         finally
         {
@@ -584,14 +648,18 @@
         }
     }
     
-    private async Task RestartApplication()
+    private void RestartApplication()
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-            "Are you sure you want to restart the application?\n\n" +
-            "All users will be disconnected and the application will reload.");
-        
-        if (!confirmed) return;
-        
+        RequestConfirmation(
+            "Restart Application",
+            "All users will be disconnected and the application will reload. Continue?",
+            "Restart",
+            "warning",
+            RestartApplicationConfirmedAsync);
+    }
+
+    private async Task RestartApplicationConfirmedAsync()
+    {
         isRestarting = true;
         successMessage = "Restarting application...";
         StateHasChanged();
@@ -606,6 +674,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error restarting application: {ex.Message}";
+            Logger.LogError(ex, "Failed to restart the application from database settings");
             isRestarting = false;
         }
     }
@@ -630,6 +699,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Failed to load backups: {ex.Message}";
+            Logger.LogError(ex, "Failed to load database backups");
         }
         finally
         {
@@ -646,25 +716,18 @@
     {
         try
         {
-            await JSRuntime.InvokeVoidAsync("console.log", "CreateManualBackup called");
-            
+            Logger.LogDebug("Manual database backup requested");
             isCreatingBackup = true;
             errorMessage = null;
             successMessage = null;
-            StateHasChanged(); // Force UI update to show spinner
-            
-            await JSRuntime.InvokeVoidAsync("console.log", "About to call BackupService.CreateBackupAsync");
-            
-            await Task.Delay(100); // Small delay to ensure UI updates
+            await Task.Yield();
+
             var backupPath = await BackupService.CreateBackupAsync("Manual");
-            
-            await JSRuntime.InvokeVoidAsync("console.log", $"Backup result: {backupPath ?? "null"}");
-            
+
             if (backupPath != null)
             {
                 successMessage = $"Backup created successfully: {Path.GetFileName(backupPath)}";
                 await LoadBackups();
-                StateHasChanged(); // Force UI update to show success message
             }
             else
             {
@@ -674,25 +737,26 @@
         catch (Exception ex)
         {
             errorMessage = $"Error creating backup: {ex.Message}";
-            await JSRuntime.InvokeVoidAsync("console.error", $"Backup error: {ex}");
-            Console.WriteLine($"Backup error: {ex}"); // Log full exception to console
+            Logger.LogError(ex, "Failed to create a manual database backup");
         }
         finally
         {
             isCreatingBackup = false;
-            StateHasChanged(); // Force UI update
         }
     }
 
-    private async Task RestoreBackup(BackupInfo backup)
+    private void RestoreBackup(BackupInfo backup)
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-            $"Are you sure you want to restore from '{backup.FileName}'?\n\n" +
-            $"This will replace your current database and the application will restart automatically.\n\n" +
-            $"Current database will be saved as .beforeRestore backup.");
-        
-        if (!confirmed) return;
+        RequestConfirmation(
+            "Restore Database Backup",
+            $"Restore from '{backup.FileName}'? This will replace the current database, save it as a .beforeRestore backup, and restart the application.",
+            "Restore Backup",
+            "danger",
+            () => RestoreBackupConfirmedAsync(backup));
+    }
 
+    private async Task RestoreBackupConfirmedAsync(BackupInfo backup)
+    {
         isRestoring = true;
         errorMessage = null;
         successMessage = null;
@@ -723,7 +787,7 @@
             // Restart the application - on startup it will apply the staged restore
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
             }
             else
@@ -735,6 +799,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error staging restore: {ex.Message}";
+            Logger.LogError(ex, "Failed to stage database restore from BackupFile={BackupFile}", backup.FileName);
         }
         finally
         {
@@ -742,13 +807,18 @@
         }
     }
 
-    private async Task DeleteBackup(BackupInfo backup)
+    private void DeleteBackup(BackupInfo backup)
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-            $"Are you sure you want to delete '{backup.FileName}'?\n\nThis cannot be undone.");
-        
-        if (!confirmed) return;
+        RequestConfirmation(
+            "Delete Backup",
+            $"Delete '{backup.FileName}'? This cannot be undone.",
+            "Delete Backup",
+            "danger",
+            () => DeleteBackupConfirmedAsync(backup));
+    }
 
+    private async Task DeleteBackupConfirmedAsync(BackupInfo backup)
+    {
         isDeleting = true;
         errorMessage = null;
         successMessage = null;
@@ -769,6 +839,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error deleting backup: {ex.Message}";
+            Logger.LogError(ex, "Failed to delete database backup {BackupFile}", backup.FileName);
         }
         finally
         {
@@ -802,6 +873,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Failed to add database: {ex.Message}";
+            Logger.LogError(ex, "Failed to add database file {DatabaseFile} to backups", db.FileName);
         }
         finally
         {
@@ -809,13 +881,18 @@
         }
     }
 
-    private async Task DeleteOtherDatabase(OtherDatabaseFile db)
+    private void DeleteOtherDatabase(OtherDatabaseFile db)
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
-            $"Are you sure you want to delete '{db.FileName}'?\n\nThis cannot be undone.");
+        RequestConfirmation(
+            "Delete Database File",
+            $"Delete '{db.FileName}'? This cannot be undone.",
+            "Delete File",
+            "danger",
+            () => DeleteOtherDatabaseConfirmedAsync(db));
+    }
 
-        if (!confirmed) return;
-
+    private async Task DeleteOtherDatabaseConfirmedAsync(OtherDatabaseFile db)
+    {
         isDeleting = true;
         errorMessage = null;
         successMessage = null;
@@ -836,6 +913,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error deleting file: {ex.Message}";
+            Logger.LogError(ex, "Failed to delete database file {DatabaseFile}", db.FileName);
         }
         finally
         {
@@ -843,13 +921,18 @@
         }
     }
 
-    private async Task AttemptAutoRecovery()
+    private void AttemptAutoRecovery()
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-            "This will attempt to restore from the most recent valid backup. Continue?");
-        
-        if (!confirmed) return;
+        RequestConfirmation(
+            "Recover Database",
+            "Attempt to restore from the most recent valid backup?",
+            "Recover",
+            "warning",
+            AttemptAutoRecoveryConfirmedAsync);
+    }
 
+    private async Task AttemptAutoRecoveryConfirmedAsync()
+    {
         isRecovering = true;
         errorMessage = null;
         successMessage = null;
@@ -870,6 +953,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Recovery error: {ex.Message}";
+            Logger.LogError(ex, "Automatic database recovery failed");
         }
         finally
         {
@@ -890,6 +974,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Health check error: {ex.Message}";
+            Logger.LogError(ex, "Database health check failed");
         }
         finally
         {
@@ -916,6 +1001,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error downloading backup: {ex.Message}";
+            Logger.LogError(ex, "Failed to download database backup {BackupFile}", backup.FileName);
         }
         finally
         {
@@ -925,8 +1011,16 @@
 
     private async Task TriggerFileUpload()
     {
-        // Call JavaScript helper function to click the hidden file input
-        await JSRuntime.InvokeVoidAsync("clickElementById", "backupFileInput");
+        try
+        {
+            // Call JavaScript helper function to click the hidden file input
+            await JSRuntime.InvokeVoidAsync("clickElementById", "backupFileInput");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error opening file picker: {ex.Message}";
+            Logger.LogError(ex, "Failed to open the backup file picker");
+        }
     }
 
     private async Task HandleFileUpload(InputFileChangeEventArgs e)
@@ -934,7 +1028,7 @@
         isUploading = true;
         errorMessage = null;
         successMessage = null;
-        StateHasChanged();
+        await Task.Yield();
         
         try
         {
@@ -982,12 +1076,11 @@
         catch (Exception ex)
         {
             errorMessage = $"Error uploading backup: {ex.Message}";
-            await JSRuntime.InvokeVoidAsync("console.error", $"Upload error: {ex}");
+            Logger.LogError(ex, "Failed to upload a database backup");
         }
         finally
         {
             isUploading = false;
-            StateHasChanged();
         }
     }
     
@@ -1015,8 +1108,7 @@
         }
         catch (Exception ex)
         {
-            // Log to server console (not JavaScript) since this runs during prerender
-            Console.WriteLine($"Error checking encryption status: {ex.Message}");
+            Logger.LogError(ex, "Failed to check database encryption status");
             isEncryptionEnabled = false;
         }
     }
@@ -1039,27 +1131,20 @@
             {
                 errorMessage = "Encryption cancelled - no password provided.";
                 isEncryptionEnabled = false; // Reset toggle to OFF
-                StateHasChanged();
                 return;
             }
             
-            var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-                "⚠️ IMPORTANT WARNINGS ⚠️\n\n" +
-                "• A backup will be created before encryption\n" +
-                "• Application will restart after encryption\n" +
-                "• You'll need this password to access the database\n" +
-                "• Lost password = Lost data (no recovery possible)\n\n" +
-                "Proceed with encryption?");
-            
-            if (!confirmed)
-            {
-                errorMessage = "Encryption cancelled by user.";
-                isEncryptionEnabled = false; // Reset toggle to OFF
-                StateHasChanged();
-                return;
-            }
-            
-            await EnableEncryption(password);
+            RequestConfirmation(
+                "Enable Database Encryption",
+                "A backup will be created before encryption, the application will restart, and your master password will be required to access the database. A lost password cannot be recovered. Proceed with encryption?",
+                "Encrypt Database",
+                "warning",
+                () => EnableEncryption(password),
+                () =>
+                {
+                    isEncryptionEnabled = false;
+                    errorMessage = "Encryption cancelled by user.";
+                });
         }
         else
         {
@@ -1073,25 +1158,20 @@
             {
                 errorMessage = "Decryption cancelled - no password provided.";
                 isEncryptionEnabled = true; // Keep it enabled since decrypt was cancelled
-                StateHasChanged();
                 return;
             }
             
-            var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
-                "⚠️ WARNING ⚠️\n\n" +
-                "This will decrypt your database and store it in plaintext.\n" +
-                "A backup will be created before decryption.\n\n" +
-                "Proceed with decryption?");
-            
-            if (!confirmed)
-            {
-                errorMessage = "Decryption cancelled by user.";
-                isEncryptionEnabled = true; // Keep it enabled since decrypt was cancelled
-                StateHasChanged();
-                return;
-            }
-            
-            await DisableEncryption(password);
+            RequestConfirmation(
+                "Disable Database Encryption",
+                "This will decrypt the database and store it in plaintext. A backup will be created before decryption. Proceed with decryption?",
+                "Decrypt Database",
+                "warning",
+                () => DisableEncryption(password),
+                () =>
+                {
+                    errorMessage = "Decryption cancelled by user.";
+                    isEncryptionEnabled = true;
+                });
         }
     }
     
@@ -1101,7 +1181,6 @@
         {
             errorMessage = null;
             successMessage = "Creating backup before encryption...";
-            StateHasChanged();
             
             // Step 1: Create backup
             var backupPath = await BackupService.CreateBackupAsync("BeforeEncryption");
@@ -1110,12 +1189,10 @@
             {
                 errorMessage = "Failed to create backup. Encryption cancelled.";
                 isEncryptionEnabled = false;
-                StateHasChanged();
                 return;
             }
             
             successMessage = "Encrypting database... This may take a moment.";
-            StateHasChanged();
             
             // Step 2: Get database path
             var dbPath = await PathService.GetDatabasePathAsync();
@@ -1129,7 +1206,6 @@
                 errorMessage = $"Encryption failed: {errorMsg}";
                 isEncryptionEnabled = false;
                 if (encryptedPath != null && File.Exists(encryptedPath)) File.Delete(encryptedPath);
-                StateHasChanged();
                 return;
             }
             
@@ -1138,13 +1214,12 @@
             File.Move(encryptedPath, stagedRestorePath, overwrite: true);
             
             successMessage = "✅ Database encrypted successfully! Application will restart...";
-            StateHasChanged();
             await Task.Delay(2000);
             
             // Step 6: Restart - Program.cs will swap in .restore_pending
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
             }
             else
@@ -1155,8 +1230,8 @@
         catch (Exception ex)
         {
             errorMessage = $"Error enabling encryption: {ex.Message}";
+            Logger.LogError(ex, "Failed to enable database encryption");
             isEncryptionEnabled = false;
-            StateHasChanged();
         }
     }
     
@@ -1175,7 +1250,6 @@
             {
                 errorMessage = "Failed to create backup. Decryption cancelled.";
                 isEncryptionEnabled = true;
-                StateHasChanged();
                 return;
             }
             
@@ -1195,7 +1269,6 @@
                 {
                     errorMessage = $"Decryption failed: {errorMsg ?? "Invalid password or corrupted database"}";
                     isEncryptionEnabled = true;
-                    StateHasChanged();
                     if (decryptedPath != null && File.Exists(decryptedPath)) File.Delete(decryptedPath);
                     return;
                 }
@@ -1211,7 +1284,7 @@
                 // Restart the application - on startup it will swap in the decrypted database
                 if (HybridSupport.IsElectronActive)
                 {
-                    Electron.App.Relaunch();
+                    ElectronRestartService.Relaunch();
                     Electron.App.Exit();
                 }
                 else
@@ -1222,15 +1295,15 @@
             catch (Exception ex)
             {
                 errorMessage = $"Decryption error: {ex.Message}";
+                Logger.LogError(ex, "Failed while decrypting the database");
                 isEncryptionEnabled = true;
-                StateHasChanged();
             }
         }
         catch (Exception ex)
         {
             errorMessage = $"Error disabling encryption: {ex.Message}";
+            Logger.LogError(ex, "Failed to disable database encryption");
             isEncryptionEnabled = true;
-            StateHasChanged();
         }
     }
     
@@ -1279,13 +1352,14 @@
 
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit(0);
             }
         }
         catch (Exception ex)
         {
             errorMessage = $"Error changing password: {ex.Message}";
+            Logger.LogError(ex, "Failed to change the database encryption password");
         }
         finally
         {
@@ -1350,6 +1424,7 @@
         catch (Exception ex)
         {
             errorMessage = $"Error exporting backup: {ex.Message}";
+            Logger.LogError(ex, "Failed to export an unencrypted database backup");
         }
         finally
         {
