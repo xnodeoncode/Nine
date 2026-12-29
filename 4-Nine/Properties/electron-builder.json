@@ -8,12 +8,12 @@
   "files": ["**/*"],
   "mac": {
     "target": "dmg",
-    "icon": "Assets/icon.icns",
+    "icon": "bin/Assets/icon.icns",
     "category": "public.app-category.business"
   },
   "win": {
     "target": ["nsis", "portable"],
-    "icon": "Assets/icon.ico",
+    "icon": "bin/Assets/icon.ico",
     "artifactName": "${productName}-${version}-${arch}-Setup.${ext}"
   },
   "nsis": {
