@@ -106,9 +106,6 @@ if [ "$NINE_INSTALL_CONTEXT" = "install" ] || [ "$NINE_INSTALL_CONTEXT" = "repai
     fi
 fi
 
-# Current Nine AppImages require the FUSE2 library (libfuse.so.2).
-# FUSE3 may also be installed and must remain untouched.
-FUSE2_INSTALLED_BY_NINE="$(previous_manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 APPARMOR_PROFILE_INSTALLED_BY_NINE="$(previous_manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || echo false)"
 
 # Register the recovery tool before system dependency or application integration work.
@@ -121,7 +118,7 @@ mkdir -p "$APP_INSTALL_DIR" "$UTILITIES_DIR" "$USER_BIN_DIR"
 read_toolset_version() {
     local script_path="$1"
     local version
-    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=1.3.0//p' "$script_path" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
     echo "${version:-0}"
 }
 
@@ -240,23 +237,6 @@ case ":${PATH:-}:" in
 esac
 echo ""
 
-fuse2_is_available() {
-    if command -v ldconfig > /dev/null 2>&1 &&
-       ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
-        return 0
-    fi
-
-    for library_path in \
-        /lib/libfuse.so.2 \
-        /lib64/libfuse.so.2 \
-        /usr/lib/libfuse.so.2 \
-        /usr/lib64/libfuse.so.2; do
-        [ -e "$library_path" ] && return 0
-    done
-
-    return 1
-}
-
 detect_linux_family() {
     local os_release_file="${NINE_OS_RELEASE_FILE:-/etc/os-release}"
     if [ -r "$os_release_file" ]; then
@@ -284,91 +264,9 @@ detect_linux_family() {
     esac
 }
 
-get_fuse2_package() {
-    case "$DISTRO_FAMILY" in
-        rhel)
-            echo "fuse-libs"
-            ;;
-        debian)
-            if [ "$(printf '%s\n%s\n' "24.04" "$DISTRO_VERSION" | sort -V | head -n 1)" = "24.04" ]; then
-                echo "libfuse2t64"
-            else
-                echo "libfuse2"
-            fi
-            ;;
-        arch)
-            echo "fuse2"
-            ;;
-        *)
-            echo ""
-            ;;
-    esac
-}
-
-get_fuse2_install_command() {
-    local package="$1"
-    case "$DISTRO_FAMILY" in
-        rhel) echo "sudo dnf install $package" ;;
-        debian) echo "sudo apt install $package" ;;
-        arch) echo "sudo pacman -S $package" ;;
-        *) echo "" ;;
-    esac
-}
-
-install_fuse2_package() {
-    local package="$1"
-    case "$DISTRO_FAMILY" in
-        rhel)
-            sudo dnf install -y "$package"
-            ;;
-        debian)
-            sudo apt update && sudo apt install -y "$package"
-            ;;
-        arch)
-            sudo pacman -S --needed --noconfirm "$package"
-            ;;
-        *)
-            return 1
-            ;;
-    esac
-}
-
 detect_linux_family
-FUSE2_PACKAGE="$(get_fuse2_package)"
-FUSE2_INSTALL_COMMAND="$(get_fuse2_install_command "$FUSE2_PACKAGE")"
-
-if fuse2_is_available; then
-    echo "✓ FUSE2 library detected (libfuse.so.2)"
-else
-    echo -e "${YELLOW}FUSE2 library not found (libfuse.so.2).${NC}"
-    echo "Current Nine AppImages require FUSE2. An existing FUSE3 installation is not replaced."
-    if [ -z "$FUSE2_PACKAGE" ] || [ -z "$FUSE2_INSTALL_COMMAND" ]; then
-        echo -e "${RED}Error: could not determine the FUSE2 package for $DISTRO_ID $DISTRO_VERSION.${NC}"
-        echo "Install the package that provides libfuse.so.2, or run the AppImage with --appimage-extract-and-run."
-        exit 1
-    fi
-
-    echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
-    echo "Required package: $FUSE2_PACKAGE"
-    echo "Install command: $FUSE2_INSTALL_COMMAND"
-    printf "Install %s now? [y/N] " "$FUSE2_PACKAGE"
-    read -r INSTALL_FUSE2
-    if [[ ! "$INSTALL_FUSE2" =~ ^[Yy]$ ]]; then
-        echo -e "${RED}Installation cancelled. Install $FUSE2_PACKAGE and run this script again.${NC}"
-        echo "Alternatively, launch the AppImage with --appimage-extract-and-run."
-        exit 1
-    fi
-
-    echo "Installing $FUSE2_PACKAGE..."
-    install_fuse2_package "$FUSE2_PACKAGE"
-
-    if ! fuse2_is_available; then
-        echo -e "${RED}Error: $FUSE2_PACKAGE was installed, but libfuse.so.2 was not found.${NC}"
-        exit 1
-    fi
-    FUSE2_INSTALLED_BY_NINE=true
-    echo -e "${GREEN}✓ FUSE2 library is available${NC}"
-fi
+echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
+echo "✓ AppImage uses the self-contained static runtime; no FUSE2 or FUSE3 user-space library is required."
 
 echo ""
 
@@ -572,8 +470,7 @@ COMMAND_NINE_TOOL=$([ -L "$USER_BIN_DIR/nine-tool" ] && echo present || echo mis
 COMMAND_NINE_TOOL_SH=$([ -L "$USER_BIN_DIR/nine-tool.sh" ] && echo present || echo missing)
 DESKTOP_FILE=$HOME/.local/share/applications/nine.desktop
 ICON_FILE=$HOME/.local/share/icons/hicolor/512x512/apps/nine.png
-FUSE2_PACKAGE=${FUSE2_PACKAGE:-}
-FUSE2_INSTALLED_BY_NINE=$FUSE2_INSTALLED_BY_NINE
+APPIMAGE_RUNTIME=electron-builder-appimage-1.0.3
 APPARMOR_PROFILE_PATH=${APPARMOR_PROFILE_PATH:-}
 APPARMOR_PROFILE_INSTALLED_BY_NINE=$APPARMOR_PROFILE_INSTALLED_BY_NINE
 INSTALLED_ON=$(date -u +%Y-%m-%dT%H:%M:%SZ)

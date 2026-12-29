@@ -23,7 +23,7 @@
 # Notes:
 #   - It STARTS the app against your real data folder (~/.config/Nine). It only reads; do not sign in.
 #   - The AppImage is extracted and run from the extracted folder, because strace cannot trace the
-#     FUSE mount. The contents are the same as the packaged build.
+#     AppImage runtime mount. The contents are the same as the packaged build.
 #   - Needs: strace, ss, curl, python3. Refuses to run while another Nine instance is open.
 #
 

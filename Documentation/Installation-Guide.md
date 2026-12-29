@@ -231,7 +231,8 @@ Keep the database backup and password in a secure location as described in the
 
 - 64-bit x86-64 Linux
 - glibc 2.29 or newer
-- FUSE2 through `libfuse.so.2`
+- An AppImage runtime mount supported by the kernel, or use of the documented
+  extract-and-run fallback when mounting is unavailable
 - A graphical desktop with standard GTK and graphics libraries
 - A Secret Service provider, such as GNOME Keyring or KWallet
 
@@ -380,8 +381,9 @@ The desktop integration script makes the following changes:
 2. Registers `nine`, `nine-tool`, and `nine-tool.sh` under `~/.local/bin` so the
    tool remains available if a later installation step fails.
 3. Optionally adds `~/.local/bin` to `PATH`.
-4. Checks for the FUSE2 library required by the current AppImage and, if needed,
-   asks permission to install the distribution-specific FUSE2 package.
+4. Confirms the distribution family. Current Nine AppImages use a self-contained
+   static runtime and do not install or require a FUSE2 or FUSE3 user-space
+   compatibility library.
 5. Copies the AppImage to `~/Applications/Nine/`.
 6. On a system using AppArmor, offers to install and load a Nine-specific
    AppArmor profile.
@@ -466,7 +468,7 @@ nine-tool status
 ```
 
 `nine-tool status` prints the newest timestamped installation manifest, including
-the active AppImage, install paths, FUSE2/AppArmor actions, and the recorded
+the active AppImage, install paths, AppImage runtime, AppArmor actions, and the recorded
 status of each utility, command, desktop entry, and icon.
 
 To verify a release before installation:
@@ -517,9 +519,10 @@ installation is declined.
 
 Validation distinguishes invalid release files from system prerequisites. If
 the release is invalid, the report links to the matching release page and this
-Install Guide for manual verification. If the release is valid but FUSE2 is
-missing, the report identifies the **SYSTEM ACTION REQUIRED** state and links
-to the FUSE2 installation section below.
+Install Guide for manual verification. If the release is valid but the
+self-contained AppImage runtime cannot execute, the report identifies the
+**SYSTEM ACTION REQUIRED** state and links to the runtime troubleshooting
+section below.
 
 With no argument, `nine-tool install` downloads and verifies the latest GitHub
 release. Supply a version such as `1.2.3` to install that online release, or use
@@ -533,9 +536,10 @@ nine-tool repair 1.2.3
 ```
 
 The original downloaded AppImage is not removed. The installer does not silently
-install system packages or change security policy. During removal, Nine leaves
-FUSE2 installed because other applications may use it and offers to remove the
-tracked Nine AppArmor profile.
+install FUSE compatibility packages or change security policy. It may leave
+system packages installed by an older Nine release untouched because other
+applications may use them, and it offers to remove the tracked Nine AppArmor
+profile.
 
 ### First Launch
 
@@ -614,16 +618,18 @@ the plan without changing files or prompting.
 
 ---
 
-#### FUSE2 library is missing
+#### AppImage mounting is unavailable
 
-Current Nine AppImages require `libfuse.so.2` to mount their internal filesystem.
-If Nine exits with an error similar to:
+Current Nine AppImages use electron-builder's self-contained static AppImage
+runtime. They do not dynamically load `libfuse.so.2` or `libfuse.so.3`, so do not
+install a FUSE2 or FUSE3 compatibility package for the runtime.
 
-```text
-dlopen(): error loading libfuse.so.2
+If the host does not permit user-space filesystem mounting, Nine may still start
+with the extraction fallback:
+
+```bash
+./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run
 ```
-
-Install the FUSE2 package listed for the distribution in
 
 Nine has been tested with GNOME, Cinnamon, and KDE Plasma.
 
@@ -631,31 +637,17 @@ Nine has been tested with GNOME, Cinnamon, and KDE Plasma.
 
 ---
 
-| Distribution | Tested version          | FUSE2 package | Install command                |
-| ------------ | ----------------------- | ------------- | ------------------------------ |
-| RHEL         | 9 and later             | `fuse-libs`   | `sudo dnf install fuse-libs`   |
-| Ubuntu       | 26.04.1 LTS             | `libfuse2t64` | `sudo apt install libfuse2t64` |
-| Arch Linux   | Current rolling release | `fuse2`       | `sudo pacman -S fuse2`         |
-| EndeavourOS  | Titan Nova              | `fuse2`       | `sudo pacman -S fuse2`         |
-
-For older Ubuntu releases:
-
-| Ubuntu version    | FUSE2 package |
-| ----------------- | ------------- |
-| 23.10 and earlier | `libfuse2`    |
-| 24.04 and later   | `libfuse2t64` |
-
-```bash
-# Ubuntu 23.10 and earlier
-sudo apt install libfuse2
-
-# Ubuntu 24.04 and later
-sudo apt install libfuse2t64
-```
+| Distribution | Tested version          |
+| ------------ | ----------------------- |
+| RHEL         | 9 and later             |
+| Ubuntu       | 26.04.1 LTS             |
+| Arch Linux   | Current rolling release |
+| EndeavourOS  | Titan Nova              |
 
 ---
 
-If FUSE mounting is unavailable, use the extract-and-run option:
+If AppImage mounting remains unavailable after confirming kernel support and
+security policy, use the extraction fallback:
 
 ```bash
 ./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run

@@ -179,8 +179,8 @@ verification notes for that Nine version.
 > sign in during verification, and create a backup before investigating
 > database-related behavior.
 
-The script extracts the AppImage because `strace` cannot follow the normal FUSE
-mount. In an isolated network namespace, the script starts the test copy with
+The script extracts the AppImage because `strace` cannot follow the normal
+AppImage runtime mount. In an isolated network namespace, the script starts the test copy with
 `--no-sandbox` because of namespace behavior. This is a test-only implementation
 detail; do not add `--no-sandbox` to normal Nine launch instructions.
 
@@ -219,7 +219,7 @@ Use the
 [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#linux)
 for:
 
-- Missing FUSE2
+- Unavailable AppImage runtime mounting
 - `chrome-sandbox` errors
 - Ubuntu AppArmor profiles
 - Hardened-kernel namespace restrictions

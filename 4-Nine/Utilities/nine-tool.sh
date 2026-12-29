@@ -190,7 +190,7 @@ print_validation_recovery() {
 print_system_requirement_guidance() {
     echo
     echo "The release files are valid, but system preparation is required."
-    echo "Review the FUSE2 and AppArmor installation instructions:"
+    echo "Review the AppImage runtime, AppArmor, and sandbox instructions:"
     echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
 }
 
@@ -202,7 +202,7 @@ supports_online_install() {
 read_toolset_version() {
     local script_path="$1"
     local version
-    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=1.3.0//p' "$script_path" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's/^# NINE_TOOLSET_VERSION=//p' "$script_path" 2>/dev/null | head -n 1)"
     echo "${version:-0}"
 }
 
@@ -707,15 +707,11 @@ validate_release() {
 
     if ! "$appimage_check" --appimage-version >/dev/null 2>&1; then
         echo -e "${RED}The AppImage could not start its runtime check: $appimage_path${NC}" >&2
-        if ! command -v ldconfig >/dev/null 2>&1 ||
-           ! ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
-            echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED${NC}" >&2
-            echo "The current AppImage requires the FUSE2 compatibility library (libfuse.so.2)." >&2
-            print_system_requirement_guidance
-        else
-            echo -e "${RED}Release is not ready to install.${NC}" >&2
-            print_validation_recovery "${version:-unknown}" "$source_kind"
-        fi
+        echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED${NC}" >&2
+        echo "The self-contained AppImage runtime could not execute on this system." >&2
+        echo "Check architecture, execute permissions, mount restrictions, and AppArmor policy." >&2
+        echo "The extracted fallback can be tested with --appimage-extract-and-run." >&2
+        print_system_requirement_guidance
         return 1
     fi
 
@@ -807,6 +803,7 @@ show_status() {
     echo "System Integration"
     echo "------------------"
     awk -F= '
+        $1 == "APPIMAGE_RUNTIME" ||
         $1 == "FUSE2_PACKAGE" || $1 == "FUSE2_INSTALLED_BY_NINE" ||
         $1 == "APPARMOR_PROFILE_PATH" || $1 == "APPARMOR_PROFILE_INSTALLED_BY_NINE" ||
         $1 == "PATH_ADDED_BY_NINE" {

@@ -150,7 +150,7 @@ deleted data may remain in older backups until those backups are removed.
   Examples include installation manifests, release-validation logs, terminal
   startup output, and logs created by the optional diagnosis/verification tools.
 - Installation manifests record timestamps, Nine version paths, utility and
-  command status, FUSE2/AppArmor actions, and warning/error counts. They are
+  command status, AppImage runtime/AppArmor actions, and warning/error counts. They are
   stored as `~/Applications/Nine/install-<timestamp>.manifest`.
 - Validation reports are stored as
   `~/Downloads/nine-<version>-validation.log` and contain release, checksum,

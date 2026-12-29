@@ -67,13 +67,13 @@ echo "Size: $(du -h "$APPIMAGE" | cut -f1)"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
 echo ""
 
-# Test 1: AppImage Mount Time
-echo -e "${YELLOW}Test 1: AppImage FUSE Mount Time${NC}"
+# Test 1: AppImage Runtime Check
+echo -e "${YELLOW}Test 1: AppImage Runtime Check${NC}"
 START=$(date +%s.%N)
 "$APPIMAGE" --appimage-help > /dev/null 2>&1
 END=$(date +%s.%N)
 MOUNT_TIME=$(echo "$END - $START" | bc)
-echo "  Mount time: ${MOUNT_TIME}s"
+echo "  Runtime check time: ${MOUNT_TIME}s"
 echo ""
 
 # Test 2: .NET Runtime Initialization

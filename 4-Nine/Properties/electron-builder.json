@@ -6,6 +6,9 @@
   "buildVersion": "1.3.0",
   "compression": "normal",
   "files": ["**/*"],
+  "toolsets": {
+    "appimage": "1.0.3"
+  },
   "mac": {
     "target": "dmg",
     "icon": "bin/Assets/icon.icns",
