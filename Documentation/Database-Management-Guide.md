@@ -804,6 +804,26 @@ SQLite databases are **not encrypted** by default. Nine includes database encryp
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Encrypted backups require the password. Use **Export Unencrypted Backup** if you need a portable copy (see Backup Procedures, Method 3)
 - <img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/check-circle-fill.svg" width="16" height="16" alt=""> Transparent to the application once enabled
 
+#### ASP.NET Data Protection key ring
+
+ASP.NET Core uses a separate Data Protection key ring for authentication
+cookies, antiforgery protection, and Identity tokens. It is not the SQLCipher
+database key and does not encrypt database contents.
+
+Nine stores this key ring with its user data:
+
+- Linux: `~/.config/Nine/DataProtection-Keys/`, or the corresponding
+  `$XDG_CONFIG_HOME/Nine` path
+- Windows: `%APPDATA%\Nine\DataProtection-Keys\`
+- macOS: `~/Library/Application Support/Nine/DataProtection-Keys/`
+
+On Unix-like systems, Nine restricts the directory to the current user. On
+Windows, ASP.NET protects the key-ring contents with the current user's DPAPI
+profile. Keeping this directory across application upgrades preserves existing
+cookies and framework tokens; deleting it signs users out and invalidates those
+protected values. Nine's `--remove-data` removal option deletes the entire user
+data directory, including this key ring.
+
 ##### Enable Encryption
 
 1. Open **Application → Manage Database**.

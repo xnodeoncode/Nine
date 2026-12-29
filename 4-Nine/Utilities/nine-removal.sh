@@ -17,7 +17,8 @@
 # Options:
 #   --all               Remove everything: the launcher entry, icon, AppImages, ALL data and the
 #                       database encryption key. Same as --remove-data --remove-keychain.
-#   --remove-data       Also delete Nine's data folder (databases, backups, settings) for ALL versions.
+#   --remove-data       Also delete Nine's data folder (databases, backups, settings,
+#                       and ASP.NET Data Protection keys) for ALL versions.
 #                       Default location: ~/.config/Nine (or $XDG_CONFIG_HOME/Nine).
 #   --remove-keychain   Also delete the stored database encryption key. It is shared by every
 #                       version of Nine on this account.
@@ -260,7 +261,7 @@ confirm "Continue?" || { echo "Cancelled."; exit 0; }
 # ---- Extra confirmation for irreversible removals ----
 if [ $REMOVE_DATA -eq 1 ]; then
     echo ""
-    echo -e "${RED}This permanently deletes every Nine database and backup stored here:${NC}"
+    echo -e "${RED}This permanently deletes every Nine database, backup, and ASP.NET Data Protection key stored here:${NC}"
     echo "  $DATA_DIR"
     if [ -d "$DATA_DIR" ]; then
         for db in "$DATA_DIR"/app_v*.db; do

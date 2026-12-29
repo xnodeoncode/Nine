@@ -156,6 +156,10 @@ deleted data may remain in older backups until those backups are removed.
 - Validation reports are stored as
   `~/Downloads/nine-<version>-validation.log` and contain release, checksum,
   file, syntax, and system-readiness results.
+- ASP.NET Core Data Protection key-ring files are stored below Nine's user-data
+  directory in `DataProtection-Keys/`. They protect framework authentication,
+  antiforgery, and Identity values; they do not contain tenant data or the
+  SQLCipher database password.
 - The startup diagnosis tool may write temporary output to
   `/tmp/nine-startup.log`. Verification-tool logs are temporary unless the
   user requests that they be retained.

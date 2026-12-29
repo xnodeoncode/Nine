@@ -13,7 +13,8 @@
     exact verified Nine registry entries.
 
 .PARAMETER RemoveData
-    Delete %APPDATA%\Nine, including databases, backups, and settings.
+    Delete %APPDATA%\Nine, including databases, backups, settings, and ASP.NET
+    Data Protection keys.
 
 .PARAMETER RemoveKeychain
     Delete the DPAPI-protected encryption key.
@@ -224,7 +225,7 @@ try {
     }
 
     if ($RemoveData -and $DataDirectory) {
-        Write-Host "This permanently deletes every Nine database and backup in $DataDirectory." -ForegroundColor Red
+        Write-Host "This permanently deletes every Nine database, backup, and ASP.NET Data Protection key in $DataDirectory." -ForegroundColor Red
         if (-not (Confirm-Delete -Message 'Delete all Nine data?')) {
             throw 'Cancelled before any files were changed.'
         }

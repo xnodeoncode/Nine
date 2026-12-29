@@ -18,6 +18,8 @@ using ElectronNET.API;
 using Microsoft.Extensions.Options;
 using Nine.Application.Services.PdfGenerators;
 using Nine.Shared.Components.Account;
+using Microsoft.AspNetCore.DataProtection;
+using Nine.Services;
 
 // EF Core 11 also includes the standard e_sqlite3 bundle. Select SQLCipher explicitly
 // before EF or any other component can initialize the global SQLitePCL provider.
@@ -45,7 +47,7 @@ if (HybridSupport.IsElectronActive)
     NetworkLockdown.RestrictHostsToLoopback(builder.Configuration);
 }
 
-
+ConfigureDataProtection(builder);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -741,6 +743,33 @@ using (var scope = app.Services.CreateScope())
 // Run the app — blocks until shutdown. ElectronAppReady fires via the callback
 // registered in UseElectron() once the Electron socket bridge is fully ready.
 await app.RunAsync();
+
+static void ConfigureDataProtection(WebApplicationBuilder builder)
+{
+    ElectronPathService pathService = new(builder.Configuration);
+    string userDataPath = Path.GetDirectoryName(pathService.GetDatabasePathSync())
+        ?? throw new InvalidOperationException("Could not determine the Nine user-data directory.");
+    string keyRingPath = Path.Combine(userDataPath, "DataProtection-Keys");
+    Directory.CreateDirectory(keyRingPath);
+
+    if (!OperatingSystem.IsWindows())
+    {
+        File.SetUnixFileMode(
+            keyRingPath,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    IDataProtectionBuilder dataProtection = builder.Services
+        .AddDataProtection()
+        .SetApplicationName(
+            builder.Configuration["DataProtection:ApplicationName"] ?? "Nine")
+        .PersistKeysToFileSystem(new DirectoryInfo(keyRingPath));
+
+    if (OperatingSystem.IsWindows())
+    {
+        dataProtection.ProtectKeysWithDpapi();
+    }
+}
 
 async Task ElectronAppReady()
 {
