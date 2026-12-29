@@ -2,7 +2,7 @@
 
 **Application Version:** v1.3.0  
 **Database Schema Version:** v1.3.0  
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-29
 
 ## Purpose
 
@@ -83,7 +83,7 @@ Key recovery surfaces targeted:
 
 ## The User Entry Point
 
-`nine-tool` (nine-tool.sh and nine-tool.ps1) is the supported user-facing wrapper on.
+`nine-tool` (nine-tool.sh and nine-tool.ps1) is the supported user-facing wrapper.
 
 Use the wrapper whenever possible instead of calling internal scripts directly.
 
@@ -501,7 +501,7 @@ nine-tool install <current-version>
 | Status                             | Implemented                     | Implemented                             |
 | Start                              | Implemented                     | Implemented                             |
 | Repair                             | Implemented                     | Re-run Setup/current install            |
-| Diagnose                           | Implemented                     | Implemented for installed/portable EXE |
+| Diagnose                           | Implemented                     | Implemented for installed/portable EXE  |
 | Remove                             | Implemented with safety gates   | NSIS/Windows uninstall is authoritative |
 | Runtime network verification       | `verify-build.sh`               | Platform-specific verification pending  |
 | User data                          | `~/.config/Nine`                | `%APPDATA%\Nine`                        |

@@ -1,8 +1,8 @@
 # Nine. - Installation Guide
 
-**Application Version:** v1.3.0
-**Database Schema Version:** v1.3.0
-**Last Updated:** 2026-12-23
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 This guide contains the installation requirements, platform-specific installation
 steps, removal instructions, and common troubleshooting steps for Nine.
@@ -101,10 +101,10 @@ For a downloaded local ZIP:
 
 ### Tested Versions
 
-| Distribution   | Status                                               |
-| -------------- | ---------------------------------------------------- |
-| Windows 11 Pro | Tested                                               |
-| Windows 10     | Packaging target; additional release testing planned |
+| Distribution | Status                                               |
+| ------------ | ---------------------------------------------------- |
+| Windows 11   | Tested                                               |
+| Windows 10   | Packaging target; additional release testing planned |
 
 ### Install Using the Windows Installer
 
@@ -162,14 +162,14 @@ On first launch, Nine displays the registration page. Continue to
 [Step 2: Create an Account and Organization](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Quick-Start-Guide.md#step-2-create-an-account-and-organization-2-minutes)
 in the Quick Start Guide.
 
-### Uninstall
+### Uninstall Windows
 
 ---
 
 Back up the database before uninstalling if the data must be retained. See the
 [Database Management Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Database-Management-Guide.md).
 
-- **Installer:** Open **Add or remove programs**, locate **Nine**, and select
+- **Windows Installer:** Open **Add or remove programs**, locate **Nine**, and select
   **Uninstall**.
 - **Portable:** Delete `Nine-<app-version>-x64-Portable.exe`.
 
@@ -257,7 +257,7 @@ chmod +x nine-tool.sh
 The purpose of validation is to confirm that the required prerequisites are
 present and that the AppImage is valid. If the system passes validation, you
 will be prompted to continue with automated installation.
-See [Offline or Local Install](#offline-or-local-install) for local components.
+See [Offline or Local Install](#offlinelocal-install) for local components.
 
 To validate and install a specific version (v1.2.0 or later):
 
@@ -429,7 +429,7 @@ This allows users to start Nine from any directory using:
 nine
 ```
 
-To select a specific installed version:
+To select a specific installed version use `nine <version>`:
 
 ```bash
 nine 1.2.3
@@ -455,7 +455,7 @@ nine-tool start /path/to/Nine-<app-version>-x86_64.AppImage
 Without a version or path, `nine` and `nine-tool start` use the newest AppImage
 in `~/Applications/Nine`.
 
-before adding it to `~/.profile`. After the registration takes effect, the
+After the registration takes effect, the
 tool can be run from any directory:
 
 ```bash

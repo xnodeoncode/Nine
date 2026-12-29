@@ -1,8 +1,8 @@
 # Nine. - Quick Start Guide
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-19
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 **Estimated Time:** 15 minutes
 

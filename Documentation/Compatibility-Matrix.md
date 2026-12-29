@@ -1,8 +1,8 @@
 # Nine. - Compatibility Matrix
 
-**Application Version:** v1.3.0
-**Database Schema Version:** v1.3.0
-**Last Updated:** 2026-12-22
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 ## Contents
 
@@ -177,15 +177,15 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 
 ### Upgrade Compatibility
 
-| From Application Version | To Application Version | Migration Type | Breaking Changes | Database Schema | Notes                                                |
-| ------------------------ | ---------------------- | -------------- | ---------------- | --------------- | ---------------------------------------------------- |
+| From Application Version | To Application Version | Migration Type | Breaking Changes | Database Schema | Notes                                                              |
+| ------------------------ | ---------------------- | -------------- | ---------------- | --------------- | ------------------------------------------------------------------ |
 | v1.2.3                   | v1.3.0                 | Automatic      | No               | v1.3.0          | Microsoft/EF/Electron upgrades; removed obsolete email/SMS columns |
-| v1.2.1                   | v1.2.3                 | None           | No               | v1.2.0          | No schema changes                                    |
-| v1.2.0                   | v1.2.1                 | None           | No               | v1.2.0          | No schema changes                                    |
-| v1.1.0                   | v1.2.0                 | Automatic      | No               | v1.2.0          | New tables, new columns, dropped columns and indexes |
-| v1.0.1                   | v1.1.0                 | Automatic      | No               | v1.1.0          | New DatabaseSettings table, IsSampleData columns     |
-| v1.0.0                   | v1.0.1                 | None           | Yes              | v1.0.0          | Drop-in replacement                                  |
-| v0.3.0                   | v0.3.1                 | Automatic      | No               | v0.3.0          | New database path                                    |
+| v1.2.1                   | v1.2.3                 | None           | No               | v1.2.0          | No schema changes                                                  |
+| v1.2.0                   | v1.2.1                 | None           | No               | v1.2.0          | No schema changes                                                  |
+| v1.1.0                   | v1.2.0                 | Automatic      | No               | v1.2.0          | New tables, new columns, dropped columns and indexes               |
+| v1.0.1                   | v1.1.0                 | Automatic      | No               | v1.1.0          | New DatabaseSettings table, IsSampleData columns                   |
+| v1.0.0                   | v1.0.1                 | None           | Yes              | v1.0.0          | Drop-in replacement                                                |
+| v0.3.0                   | v0.3.1                 | Automatic      | No               | v0.3.0          | New database path                                                  |
 
 **For detailed migration procedures**, see version-specific Release Notes.
 
@@ -209,7 +209,7 @@ prerequisites, see the
 
 | Application Version | Database Schema Version | Database Filename | Forward Compatible  | Backward Compatible | Notes                                                             |
 | ------------------- | ----------------------- | ----------------- | ------------------- | ------------------- | ----------------------------------------------------------------- |
-| v1.3.0              | v1.3.0                  | app_v1.3.0.db     | Yes (auto-migrated) | No                  | Removed email/SMS columns from notification entities                |
+| v1.3.0              | v1.3.0                  | app_v1.3.0.db     | Yes (auto-migrated) | No                  | Removed email/SMS columns from notification entities              |
 | v1.2.3              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.1              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | Yes                 | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |
 | v1.2.0              | v1.2.0                  | app_v1.2.0.db     | Yes (auto-migrated) | No                  | Path: Linux - ~/.config/Nine/, Windows - ~\APPDATA\Roaming\Nine\  |

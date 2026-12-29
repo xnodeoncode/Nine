@@ -1,8 +1,8 @@
 # Nine. - Database Management Guide
 
-**Application Version:** 1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16  
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29  
 **Audience:** Administrators and Power Users
 
 **Note:** The `<application-version>` and `<schema-version>` placeholders found in the application file names and database file names should be **replaced with the information for the specific versions that you are working with or with the latest versions referenced above**.

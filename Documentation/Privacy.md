@@ -1,8 +1,8 @@
 # Nine. - Privacy Statement
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-19
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 ## Contents
 
@@ -83,17 +83,6 @@ If the password and all recoverable copies are lost, the encrypted database cann
 be recovered. Keep the password in a safe place. If encryption is not enabled, the
 database is protected only by the computer's file permissions and operating-system
 security.
-
-## Optional External Integrations
-
-### Email and SMS
-
-Email and SMS provider libraries are present in the current release, but no
-current user workflow sends data through them. Nine does not currently send email
-or text messages through the application.
-
-If a future release enables an external integration, this statement will identify
-the data sent, the purpose of the connection, and the third-party provider involved.
 
 ## Network Behavior and External Links
 

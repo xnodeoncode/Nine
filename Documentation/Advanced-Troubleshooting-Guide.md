@@ -1,8 +1,8 @@
 # Nine. - Advanced Troubleshooting Guide
 
-**Application Version:** v1.2.3  
-**Database Schema Version:** v1.2.0  
-**Last Updated:** 2026-12-16  
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29  
 **Audience:** Administrators, support users, and maintainers
 
 ## Contents
@@ -37,6 +37,7 @@ Desktop-integration installation:
 
 ```bash
 cd ~/Applications/Nine
+chmod +x Nine-<app-version>-x86_64.AppImage
 ./Nine-<app-version>-x86_64.AppImage
 ```
 
@@ -44,6 +45,7 @@ Release download or another location:
 
 ```bash
 cd /path/to/appimage
+chmod +x Nine-<app-version>-x86_64.AppImage
 ./Nine-<app-version>-x86_64.AppImage
 ```
 

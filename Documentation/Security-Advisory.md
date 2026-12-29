@@ -1,8 +1,8 @@
 # Nine. - Security Advisory
 
-**Application Version:** v1.3.0
-**Database Schema Version:** v1.3.0
-**Last Updated:** 2026-12-21
+**Application Version:** v1.3.0  
+**Database Schema Version:** v1.3.0  
+**Last Updated:** 2026-12-29
 
 ## Contents
 
@@ -33,17 +33,17 @@ When a dependency advisory affects Nine, the project:
 
 ## Resolved Advisories
 
-| Advisory                                                                 | Component             | Affected dependency                                 | Fixed dependency                             | Affected Nine | Fixed Nine       | Status   |
-| ------------------------------------------------------------------------ | --------------------- | --------------------------------------------------- | -------------------------------------------- | ------------- | ---------------- | -------- |
-| [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) | Microsoft Identity    | Identity packages 10.0.0-10.0.15                    | ASP.NET Core Identity 11.0.1 framework graph | Through v1.2.3 | v1.3.0           | Resolved |
-| [GHSA-fq9x-gv3c-8fxr](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr) | Microsoft Identity    | `Microsoft.Extensions.Identity.Core` 10.0.0-10.0.15 | ASP.NET Core 11.0.1 framework graph          | Through v1.2.3 | v1.3.0           | Resolved |
-| [GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53) | Microsoft Validation  | `Microsoft.Extensions.Validation` 10.0.0-10.0.15    | ASP.NET Core 11.0.1 framework graph          | Through v1.2.3 | v1.3.0           | Resolved |
-| [GHSA-5p2g-fcmc-qvqq](https://github.com/advisories/GHSA-5p2g-fcmc-qvqq) | Electron image parser | `image-size` 1.2.1 | `image-size` 2.4.0 | Through v1.2.3 | v1.3.0 | Resolved |
-| [GHSA-w3rx-r6r6-pgpr](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) | Electron image parser | `image-size` 1.2.1 | `image-size` 2.4.0 | Through v1.2.3 | v1.3.0 | Resolved |
-| [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | Electron updater | `semver` 7.0.0-7.8.5 | `semver` 7.8.6 override | Through v1.2.3 | v1.3.0 | Resolved |
-| [GHSA-334f-vvp4-7g6p](https://github.com/advisories/GHSA-334f-vvp4-7g6p) | Microsoft SignalR     | `Microsoft.AspNetCore.SignalR.Common` 10.0.1        | SignalR client packages 10.0.13              | Before v1.2.2 | v1.2.2           | Resolved |
-| [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11                 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1   | Before v1.2.1 | v1.2.1 and later | Resolved |
-| [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11                 | `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 | Before v1.2.1 | v1.3.0 and later | Resolved |
+| Advisory                                                                 | Component             | Affected dependency                                 | Fixed dependency                              | Affected Nine  | Fixed Nine       | Status   |
+| ------------------------------------------------------------------------ | --------------------- | --------------------------------------------------- | --------------------------------------------- | -------------- | ---------------- | -------- |
+| [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) | Microsoft Identity    | Identity packages 10.0.0-10.0.15                    | ASP.NET Core Identity 11.0.1 framework graph  | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-fq9x-gv3c-8fxr](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr) | Microsoft Identity    | `Microsoft.Extensions.Identity.Core` 10.0.0-10.0.15 | ASP.NET Core 11.0.1 framework graph           | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53) | Microsoft Validation  | `Microsoft.Extensions.Validation` 10.0.0-10.0.15    | ASP.NET Core 11.0.1 framework graph           | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-5p2g-fcmc-qvqq](https://github.com/advisories/GHSA-5p2g-fcmc-qvqq) | Electron image parser | `image-size` 1.2.1                                  | `image-size` 2.4.0                            | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-w3rx-r6r6-pgpr](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) | Electron image parser | `image-size` 1.2.1                                  | `image-size` 2.4.0                            | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | Electron updater      | `semver` 7.0.0-7.8.5                                | `semver` 7.8.6 override                       | Through v1.2.3 | v1.3.0           | Resolved |
+| [GHSA-334f-vvp4-7g6p](https://github.com/advisories/GHSA-334f-vvp4-7g6p) | Microsoft SignalR     | `Microsoft.AspNetCore.SignalR.Common` 10.0.1        | SignalR client packages 10.0.13               | Before v1.2.2  | v1.2.2           | Resolved |
+| [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11                 | `SQLitePCLRaw.lib.e_sqlite3` 3.53.4.1-pre1    | Before v1.2.1  | v1.2.1 and later | Resolved |
+| [GHSA-2m69-gcr7-jv3q](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) | SQLite native library | `SQLitePCLRaw.lib.e_sqlite3` 2.1.11                 | `Microsoft.EntityFrameworkCore.Sqlite` 11.0.1 | Before v1.2.1  | v1.3.0 and later | Resolved |
 
 ElectronNET 0.7.0 regenerates its `package.json` from NuGet-owned templates.
 Nine therefore applies the npm fixes reproducibly during build rather than
