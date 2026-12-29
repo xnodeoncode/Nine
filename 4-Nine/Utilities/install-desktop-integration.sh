@@ -264,9 +264,89 @@ detect_linux_family() {
     esac
 }
 
+get_fuse3_package() {
+    case "$DISTRO_FAMILY" in
+        rhel|debian|arch)
+            echo "fuse3"
+            ;;
+        *)
+            echo ""
+            ;;
+    esac
+}
+
+get_fuse3_install_command() {
+    local package="$1"
+    case "$DISTRO_FAMILY" in
+        rhel) echo "sudo dnf install $package" ;;
+        debian) echo "sudo apt install $package" ;;
+        arch) echo "sudo pacman -S $package" ;;
+        *) echo "" ;;
+    esac
+}
+
+install_fuse3_package() {
+    local package="$1"
+    case "$DISTRO_FAMILY" in
+        rhel)
+            sudo dnf install -y "$package"
+            ;;
+        debian)
+            sudo apt update && sudo apt install -y "$package"
+            ;;
+        arch)
+            sudo pacman -S --needed --noconfirm "$package"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
 detect_linux_family
 echo "Detected distribution: $DISTRO_ID $DISTRO_VERSION ($DISTRO_FAMILY family)"
-echo "✓ AppImage uses the self-contained static runtime; no FUSE2 or FUSE3 user-space library is required."
+FUSE3_PACKAGE="$(get_fuse3_package)"
+FUSE3_INSTALL_COMMAND="$(get_fuse3_install_command "$FUSE3_PACKAGE")"
+FUSE_HELPER="$(command -v fusermount3 2>/dev/null || true)"
+FUSE3_INSTALLED_BY_NINE="$(previous_manifest_value FUSE3_INSTALLED_BY_NINE 2>/dev/null || echo false)"
+
+if [ -n "$FUSE_HELPER" ]; then
+    echo "✓ AppImage FUSE helper detected: $FUSE_HELPER"
+else
+    echo -e "${YELLOW}FUSE helper not found (fusermount3).${NC}"
+    echo "The static AppImage embeds its runtime and library, but normal mounted launch still requires fusermount3."
+    if [ -z "$FUSE3_PACKAGE" ] || [ -z "$FUSE3_INSTALL_COMMAND" ]; then
+        echo -e "${RED}Error: could not determine the FUSE3 package for $DISTRO_ID $DISTRO_VERSION.${NC}"
+        echo "Install fusermount3, or launch with --appimage-extract-and-run."
+        exit 1
+    fi
+
+    echo "Required package: $FUSE3_PACKAGE"
+    echo "Install command: $FUSE3_INSTALL_COMMAND"
+    printf "Install %s now? [y/N] " "$FUSE3_PACKAGE"
+    read -r INSTALL_FUSE3
+    if [[ ! "$INSTALL_FUSE3" =~ ^[Yy]$ ]]; then
+        echo -e "${RED}Installation cancelled. Install $FUSE3_PACKAGE and run this script again.${NC}"
+        echo "Alternatively, launch the AppImage with --appimage-extract-and-run."
+        exit 1
+    fi
+
+    echo "Installing $FUSE3_PACKAGE..."
+    install_fuse3_package "$FUSE3_PACKAGE"
+    FUSE_HELPER="$(command -v fusermount3 2>/dev/null || true)"
+    if [ -z "$FUSE_HELPER" ]; then
+        echo -e "${RED}Error: $FUSE3_PACKAGE was installed, but fusermount3 was not found.${NC}"
+        exit 1
+    fi
+    FUSE3_INSTALLED_BY_NINE=true
+    echo -e "${GREEN}✓ FUSE3 helper is available: $FUSE_HELPER${NC}"
+fi
+
+if [ ! -e /dev/fuse ]; then
+    echo -e "${YELLOW}Warning: /dev/fuse is unavailable; normal mounted launch may fail.${NC}"
+    echo "Use --appimage-extract-and-run if mounting is not supported by this host."
+    INSTALL_WARNINGS=$((INSTALL_WARNINGS + 1))
+fi
 
 echo ""
 
@@ -471,6 +551,10 @@ COMMAND_NINE_TOOL_SH=$([ -L "$USER_BIN_DIR/nine-tool.sh" ] && echo present || ec
 DESKTOP_FILE=$HOME/.local/share/applications/nine.desktop
 ICON_FILE=$HOME/.local/share/icons/hicolor/512x512/apps/nine.png
 APPIMAGE_RUNTIME=electron-builder-appimage-1.0.3
+FUSE_HELPER=$FUSE_HELPER
+FUSE_DEVICE=$([ -e /dev/fuse ] && echo present || echo missing)
+FUSE3_PACKAGE=$FUSE3_PACKAGE
+FUSE3_INSTALLED_BY_NINE=$FUSE3_INSTALLED_BY_NINE
 APPARMOR_PROFILE_PATH=${APPARMOR_PROFILE_PATH:-}
 APPARMOR_PROFILE_INSTALLED_BY_NINE=$APPARMOR_PROFILE_INSTALLED_BY_NINE
 INSTALLED_ON=$(date -u +%Y-%m-%dT%H:%M:%SZ)

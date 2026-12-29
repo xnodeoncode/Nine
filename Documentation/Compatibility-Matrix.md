@@ -204,7 +204,7 @@ This matrix tracks version compatibility across Nine releases, enabling you to:
 | **Windows 10/11 (x64)** | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Yes    | Windows installer and portable executable; Windows 11 Pro tested                                  |
 | **macOS**               | No     | No     | No     | No     | No     | No     | No     | Currently not distributed                                                                         |
 
-For current hardware, operating-system, AppImage runtime, AppArmor, and storage
+For current hardware, operating-system, `fusermount3`, AppImage runtime, AppArmor, and storage
 prerequisites, see the
 [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md).
 

@@ -219,6 +219,7 @@ Use the
 [Installation Guide](https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md#linux)
 for:
 
+- Missing `fusermount3` or `/dev/fuse`
 - Unavailable AppImage runtime mounting
 - `chrome-sandbox` errors
 - Ubuntu AppArmor profiles

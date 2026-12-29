@@ -231,8 +231,8 @@ Keep the database backup and password in a secure location as described in the
 
 - 64-bit x86-64 Linux
 - glibc 2.29 or newer
-- An AppImage runtime mount supported by the kernel, or use of the documented
-  extract-and-run fallback when mounting is unavailable
+- `fusermount3` and Linux FUSE support at `/dev/fuse` for normal mounted launch
+- The documented extract-and-run fallback when mounted launch is unavailable
 - A graphical desktop with standard GTK and graphics libraries
 - A Secret Service provider, such as GNOME Keyring or KWallet
 
@@ -381,9 +381,10 @@ The desktop integration script makes the following changes:
 2. Registers `nine`, `nine-tool`, and `nine-tool.sh` under `~/.local/bin` so the
    tool remains available if a later installation step fails.
 3. Optionally adds `~/.local/bin` to `PATH`.
-4. Confirms the distribution family. Current Nine AppImages use a self-contained
-   static runtime and do not install or require a FUSE2 or FUSE3 user-space
-   compatibility library.
+4. Confirms the distribution and checks `fusermount3` plus `/dev/fuse`. Current
+   Nine AppImages embed their runtime and library, but normal mounted launch
+   still needs the system FUSE3 helper. The installer can install the
+   distribution's `fuse3` package after confirmation.
 5. Copies the AppImage to `~/Applications/Nine/`.
 6. On a system using AppArmor, offers to install and load a Nine-specific
    AppArmor profile.
@@ -468,8 +469,9 @@ nine-tool status
 ```
 
 `nine-tool status` prints the newest timestamped installation manifest, including
-the active AppImage, install paths, AppImage runtime, AppArmor actions, and the recorded
-status of each utility, command, desktop entry, and icon.
+the active AppImage, install paths, AppImage runtime, FUSE helper/device state,
+AppArmor actions, and the recorded status of each utility, command, desktop
+entry, and icon.
 
 To verify a release before installation:
 
@@ -621,11 +623,22 @@ the plan without changing files or prompting.
 #### AppImage mounting is unavailable
 
 Current Nine AppImages use electron-builder's self-contained static AppImage
-runtime. They do not dynamically load `libfuse.so.2` or `libfuse.so.3`, so do not
-install a FUSE2 or FUSE3 compatibility package for the runtime.
+runtime. They do not dynamically load `libfuse.so.2` or `libfuse.so.3`, but
+normal mounted launch still invokes the system FUSE helper, `fusermount3`, and
+requires the kernel FUSE device `/dev/fuse`. The FUSE helper package does not
+replace the embedded AppImage runtime.
 
-If the host does not permit user-space filesystem mounting, Nine may still start
-with the extraction fallback:
+Install the system package that provides `fusermount3`:
+
+| Distribution | FUSE3 package | Install command            |
+| ------------ | ------------- | -------------------------- |
+| RHEL/Fedora  | `fuse3`       | `sudo dnf install fuse3`   |
+| Ubuntu       | `fuse3`       | `sudo apt install fuse3`   |
+| Arch Linux   | `fuse3`       | `sudo pacman -S fuse3`     |
+| EndeavourOS  | `fuse3`       | `sudo pacman -S fuse3`     |
+
+If the host has no FUSE device or does not permit user-space filesystem
+mounting, Nine may still start with the extraction fallback:
 
 ```bash
 ./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run
@@ -646,8 +659,8 @@ Nine has been tested with GNOME, Cinnamon, and KDE Plasma.
 
 ---
 
-If AppImage mounting remains unavailable after confirming kernel support and
-security policy, use the extraction fallback:
+If AppImage mounting remains unavailable after confirming `fusermount3`,
+`/dev/fuse`, kernel support, and security policy, use the extraction fallback:
 
 ```bash
 ./Nine-<app-version>-x86_64.AppImage --appimage-extract-and-run

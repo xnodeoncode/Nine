@@ -190,7 +190,7 @@ print_validation_recovery() {
 print_system_requirement_guidance() {
     echo
     echo "The release files are valid, but system preparation is required."
-    echo "Review the AppImage runtime, AppArmor, and sandbox instructions:"
+    echo "Review the fusermount3, AppImage runtime, AppArmor, and sandbox instructions:"
     echo "  https://github.com/xnodeoncode/Nine/blob/main/Documentation/Installation-Guide.md"
 }
 
@@ -715,6 +715,26 @@ validate_release() {
         return 1
     fi
 
+    if [ "$(printf '%s\n%s\n' "1.3.0" "${version#v}" | sort -V | head -n 1)" = "1.3.0" ]; then
+        local fuse_helper
+        fuse_helper="$(command -v fusermount3 2>/dev/null || true)"
+        printf '  %-60s %s\n' "fusermount3" "$([ -n "$fuse_helper" ] && echo PASS || echo MISSING)"
+        printf '  %-60s %s\n' "/dev/fuse" "$([ -e /dev/fuse ] && echo PASS || echo MISSING)"
+        if [ -z "$fuse_helper" ] || [ ! -e /dev/fuse ]; then
+            echo
+            echo -e "${RED}Outcome: SYSTEM ACTION REQUIRED FOR MOUNTED LAUNCH${NC}" >&2
+            if [ -z "$fuse_helper" ]; then
+                echo "Install the fuse3 package for this distribution to provide fusermount3." >&2
+            fi
+            if [ ! -e /dev/fuse ]; then
+                echo "The Linux FUSE device /dev/fuse is unavailable." >&2
+            fi
+            echo "The package is valid; --appimage-extract-and-run remains available without mounting." >&2
+            print_system_requirement_guidance
+            return 1
+        fi
+    fi
+
     echo
     echo -e "${GREEN}Overall: READY TO INSTALL${NC}"
 
@@ -804,6 +824,8 @@ show_status() {
     echo "------------------"
     awk -F= '
         $1 == "APPIMAGE_RUNTIME" ||
+        $1 == "FUSE_HELPER" || $1 == "FUSE_DEVICE" ||
+        $1 == "FUSE3_PACKAGE" || $1 == "FUSE3_INSTALLED_BY_NINE" ||
         $1 == "FUSE2_PACKAGE" || $1 == "FUSE2_INSTALLED_BY_NINE" ||
         $1 == "APPARMOR_PROFILE_PATH" || $1 == "APPARMOR_PROFILE_INSTALLED_BY_NINE" ||
         $1 == "PATH_ADDED_BY_NINE" {

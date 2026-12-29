@@ -167,6 +167,8 @@ manifest_value() {
 
 MANIFEST_FUSE2_INSTALLED="$(manifest_value FUSE2_INSTALLED_BY_NINE 2>/dev/null || true)"
 MANIFEST_FUSE2_PACKAGE="$(manifest_value FUSE2_PACKAGE 2>/dev/null || true)"
+MANIFEST_FUSE3_INSTALLED="$(manifest_value FUSE3_INSTALLED_BY_NINE 2>/dev/null || true)"
+MANIFEST_FUSE3_PACKAGE="$(manifest_value FUSE3_PACKAGE 2>/dev/null || true)"
 MANIFEST_APPARMOR_INSTALLED="$(manifest_value APPARMOR_PROFILE_INSTALLED_BY_NINE 2>/dev/null || true)"
 MANIFEST_APPARMOR_PROFILE="$(manifest_value APPARMOR_PROFILE_PATH 2>/dev/null || true)"
 MANIFEST_USER_BIN_DIR="$(manifest_value USER_BIN_DIR 2>/dev/null || true)"
@@ -361,6 +363,10 @@ echo -e "${GREEN}Done.${NC}"
 if [ "$MANIFEST_FUSE2_INSTALLED" = "true" ]; then
     echo -e "${YELLOW}FUSE2 compatibility was installed during Nine setup.${NC}"
     echo "Package ${MANIFEST_FUSE2_PACKAGE:-unknown} was left installed because it may be used by other AppImages or applications."
+fi
+if [ "$MANIFEST_FUSE3_INSTALLED" = "true" ]; then
+    echo -e "${YELLOW}The FUSE3 mount helper package was installed during Nine setup.${NC}"
+    echo "Package ${MANIFEST_FUSE3_PACKAGE:-unknown} was left installed because it may be used by other AppImages or applications."
 fi
 if [ "$COMMAND_FILES_REMOVED" -eq 1 ]; then
     echo "Removed the registered nine-tool commands from ${MANIFEST_USER_BIN_DIR}."
