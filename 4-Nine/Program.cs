@@ -133,19 +133,11 @@ builder.Services.AddScoped<LeaseService>(); // New refactored service
 builder.Services.AddScoped<DocumentService>(); // New refactored service
 builder.Services.AddScoped<InvoiceService>(); // New refactored service
 builder.Services.AddScoped<PaymentService>(); // New refactored service
-builder.Services.AddScoped<MaintenanceService>(); // New refactored service
 builder.Services.AddScoped<InspectionService>(); // New refactored service
-builder.Services.AddScoped<TourService>(); // New refactored service
-builder.Services.AddScoped<ProspectiveTenantService>(); // New refactored service
-builder.Services.AddScoped<RentalApplicationService>(); // New refactored service
-builder.Services.AddScoped<ScreeningService>(); // New refactored service
-builder.Services.AddScoped<LeaseOfferService>(); // New refactored service
-builder.Services.AddScoped<ChecklistService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<CalendarSettingsService>();
 builder.Services.AddScoped<CalendarEventService>(); // Concrete class for services that need it
 builder.Services.AddScoped<ICalendarEventService>(sp => sp.GetRequiredService<CalendarEventService>()); // Interface alias
-builder.Services.AddScoped<TenantConversionService>();
 builder.Services.AddScoped<UserContextService>(); // Concrete class for components that need it
 builder.Services.AddScoped<IUserContextService>(sp => sp.GetRequiredService<UserContextService>()); // Interface alias
 builder.Services.AddScoped<NoteService>();
@@ -153,16 +145,14 @@ builder.Services.AddScoped<NoteService>();
 builder.Services.AddScoped<NotificationService>();
 
 // Workflow services
-builder.Services.AddScoped<ApplicationWorkflowService>();
 builder.Services.AddScoped<SecurityDepositService>();
 builder.Services.AddScoped<OrganizationService>();
 builder.Services.AddScoped<ToastService>();
 builder.Services.AddSingleton<ThemeService>();
 builder.Services.AddScoped<LeaseRenewalPdfGenerator>();
-builder.Services.AddScoped<FinancialReportService>(); // Professional edition uses MaintenanceRequests
+builder.Services.AddScoped<FinancialReportService>();
 builder.Services.AddScoped<NineFinancialReportService>(); // Nine uses Repairs for expense tracking
 builder.Services.AddScoped<FinancialReportPdfGenerator>();
-builder.Services.AddScoped<ChecklistPdfGenerator>();
 builder.Services.AddScoped<DatabaseBackupService>();
 builder.Services.AddScoped<DatabaseHealthService>();
 builder.Services.AddScoped<SchemaValidationService>();

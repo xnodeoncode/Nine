@@ -34,9 +34,6 @@
         }
     </div>
     <div class="btn-group">
-        <button class="btn btn-outline-info" @onclick="ViewLeaseOffers">
-            <i class="bi bi-file-earmark-check"></i> View Lease Offers
-        </button>
         <button class="btn btn-primary" @onclick="CreateLease">
             <i class="bi bi-plus-lg"></i> Add Lease
         </button>
@@ -481,14 +478,9 @@ else
         };
     }
 
-    private void ViewLeaseOffers()
-    {
-        NavigationManager.NavigateTo("/propertymanagement/leaseoffers");
-    }
-
     private void CreateLease()
     {
-        NavigationManager.NavigateTo("/propertymanagement/leaseoffers");
+        NavigationManager.NavigateTo("/propertymanagement/leases/create");
     }
 
     private void CreateLeaseForTenant()

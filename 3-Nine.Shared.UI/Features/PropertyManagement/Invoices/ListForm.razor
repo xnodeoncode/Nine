@@ -4,6 +4,7 @@
 @inject NavigationManager Navigation
 @inject InvoiceService InvoiceService
 @inject IJSRuntime JSRuntime
+@inject ILogger<ListForm> Logger
 @rendermode InteractiveServer
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -56,7 +57,7 @@ else
         </div>
         <div class="col-md-3">
             <div class="form-check form-switch pt-2">
-                <input class="form-check-input" type="checkbox" id="groupByProperty" @bind="groupByProperty" @bind:after="FilterInvoices">
+                <input class="form-check-input" type="checkbox" id="groupByProperty" @bind="groupByProperty" @bind:after="SaveGroupPreferenceAndFilter">
                 <label class="form-check-label" for="groupByProperty">
                     Group by Property
                 </label>
@@ -445,6 +446,34 @@ else
         await LoadInvoices();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            var savedGroupPreference = await JSRuntime.InvokeAsync<string>(
+                "localStorage.getItem",
+                "invoiceListGroupByProperty");
+
+            if (bool.TryParse(savedGroupPreference, out bool savedValue) &&
+                savedValue != groupByProperty)
+            {
+                groupByProperty = savedValue;
+                FilterInvoices();
+                StateHasChanged();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to restore invoice list grouping preference.");
+        }
+    }
+
     private async Task LoadInvoices()
     {
         var authState = await AuthenticationStateTask;
@@ -582,12 +611,37 @@ else
             .ToList();
     }
 
-    private void ClearFilters()
+    private async Task ClearFilters()
     {
         searchTerm = string.Empty;
         selectedStatus = string.Empty;
         groupByProperty = false;
+        await SaveGroupPreferenceAsync();
         FilterInvoices();
+    }
+
+    private async Task SaveGroupPreferenceAndFilter()
+    {
+        await SaveGroupPreferenceAsync();
+        FilterInvoices();
+    }
+
+    private async Task SaveGroupPreferenceAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync(
+                "localStorage.setItem",
+                "invoiceListGroupByProperty",
+                groupByProperty ? "true" : "false");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save invoice list grouping preference.");
+        }
     }
 
     private void FirstPage() => GoToPage(1);

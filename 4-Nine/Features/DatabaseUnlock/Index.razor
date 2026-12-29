@@ -2,6 +2,7 @@
 @using Nine.Infrastructure.Services
 @using Nine.Application.Services
 @using ElectronNET.API
+@using Nine.Services
 @inject DatabaseUnlockState UnlockState
 @inject DatabaseUnlockService UnlockService
 @implements IDisposable
@@ -359,7 +360,7 @@
     {
         Console.WriteLine($"[DatabaseUnlock] RestartNow triggered by: {trigger}");
         countdownTimer?.Dispose();
-        Electron.App.Relaunch();
+        ElectronRestartService.Relaunch();
         Electron.App.Exit();
     }
 
@@ -404,7 +405,7 @@
             if (UnlockState.IsUnsupportedSchema)
             {
                 Console.WriteLine("[DatabaseUnlock] Unsupported schema — quarantine already done, restarting fresh.");
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
                 return;
             }
@@ -420,7 +421,7 @@
                 
                 // Restart Electron app to trigger Program.cs database detection workflow
                 // This will detect no database exists and start fresh setup
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
             }
             else

@@ -36,7 +36,8 @@ public class NotificationService : BaseService<Notification>
         Guid? relatedEntityId = null,
         string? relatedEntityType = null,
         Guid? organizationId = null,
-        string? senderUserId = null)
+        string? senderUserId = null,
+        bool isSampleData = false)
     {
         organizationId ??= await _userContext.GetActiveOrganizationIdAsync();
 
@@ -72,7 +73,8 @@ public class NotificationService : BaseService<Notification>
             SentOn = DateTime.UtcNow,
             IsRead = false,
             SendInApp = preferences.EnableInAppNotifications,
-            CreatedBy = resolvedSenderUserId
+            CreatedBy = resolvedSenderUserId,
+            IsSampleData = isSampleData
         };
 
         // Save in-app notification
@@ -94,11 +96,13 @@ public class NotificationService : BaseService<Notification>
         string type,
         string category,
         Guid? relatedEntityId = null,
-        string? relatedEntityType = null)
+        string? relatedEntityType = null,
+        bool isSampleData = false,
+        string? senderUserId = null)
     {
         // Query users through OrganizationUsers to find all users in the organization
         var userIds = await _context.OrganizationUsers
-            .Where(uo => uo.OrganizationId == organizationId && uo.IsActive && !uo.IsDeleted)
+            .Where(uo => uo.OrganizationId == organizationId && uo.IsActive && !uo.IsArchived)
             .Select(uo => uo.UserId)
             .ToListAsync();
 
@@ -115,7 +119,8 @@ public class NotificationService : BaseService<Notification>
                 relatedEntityId,
                 relatedEntityType,
                 organizationId,
-                senderUserId: ApplicationConstants.SystemUser.Id);
+                senderUserId: senderUserId ?? ApplicationConstants.SystemUser.Id,
+                isSampleData: isSampleData);
         }
 
         return lastNotification!;
@@ -201,7 +206,7 @@ public class NotificationService : BaseService<Notification>
             .Where(n => n.OrganizationId == organizationId
                 && n.RecipientUserId == userId
                 && !n.IsRead
-                && !n.IsDeleted)
+                && !n.IsArchived)
             .OrderByDescending(n => n.SentOn)
             .Take(50)
             .ToListAsync();
@@ -218,7 +223,7 @@ public class NotificationService : BaseService<Notification>
         return await _context.Notifications
             .Where(n => n.OrganizationId == organizationId
                 && n.RecipientUserId == userId
-                && !n.IsDeleted)
+                && !n.IsArchived)
             .OrderByDescending(n => n.SentOn)
             .Take(count)
             .ToListAsync();
@@ -262,7 +267,7 @@ public class NotificationService : BaseService<Notification>
         var preferences = await _context.NotificationPreferences
             .FirstOrDefaultAsync(p => p.OrganizationId == organizationId
                 && p.UserId == userId
-                && !p.IsDeleted);
+                && !p.IsArchived);
 
         if (preferences == null)
         {
@@ -309,7 +314,7 @@ public class NotificationService : BaseService<Notification>
             .CountAsync(n => n.OrganizationId == organizationId
                 && n.RecipientUserId == userId
                 && !n.IsRead
-                && !n.IsDeleted);
+                && !n.IsArchived);
     }
 
     #region SignalR Broadcasting
@@ -446,16 +451,20 @@ public class NotificationService : BaseService<Notification>
         {
             ApplicationConstants.EntityTypes.Lease =>
                 await _context.Leases.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
-            ApplicationConstants.EntityTypes.Application =>
-                await _context.RentalApplications.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
             ApplicationConstants.EntityTypes.Property =>
                 await _context.Properties.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
             ApplicationConstants.EntityTypes.Tenant =>
                 await _context.Tenants.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
             ApplicationConstants.EntityTypes.Invoice =>
                 await _context.Invoices.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
-            ApplicationConstants.EntityTypes.MaintenanceRequest =>
-                await _context.MaintenanceRequests.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
+            ApplicationConstants.EntityTypes.Payment =>
+                await _context.Payments.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
+            ApplicationConstants.EntityTypes.Document =>
+                await _context.Documents.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
+            ApplicationConstants.EntityTypes.Inspection =>
+                await _context.Inspections.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
+            ApplicationConstants.EntityTypes.Repair =>
+                await _context.Repairs.Where(e => e.Id == entityId).Select(e => e.IsSampleData).FirstOrDefaultAsync(),
             _ => false
         };
     }

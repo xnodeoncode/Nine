@@ -132,11 +132,11 @@ namespace Nine.Shared.Services
         {
             return new DatabaseRecordCounts
             {
-                Properties = await db.Properties.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Tenants = await db.Tenants.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Leases = await db.Leases.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Invoices = await db.Invoices.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived),
-                Payments = await db.Payments.CountAsync(e => e.OrganizationId == organizationId && !e.IsDeleted && !e.IsArchived)
+                Properties = await db.Properties.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Tenants = await db.Tenants.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Leases = await db.Leases.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Invoices = await db.Invoices.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived),
+                Payments = await db.Payments.CountAsync(e => e.OrganizationId == organizationId && !e.IsArchived)
             };
         }
 

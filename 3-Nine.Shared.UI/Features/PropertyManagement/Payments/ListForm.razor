@@ -4,6 +4,8 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject NavigationManager Navigation
 @inject PaymentService PaymentService
+@inject IJSRuntime JSRuntime
+@inject ILogger<ListForm> Logger
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1><span class="bi bi-cash-coin" aria-hidden="true"></span> Payments</h1>
@@ -58,7 +60,7 @@ else
         </div>
         <div class="col-md-3">
             <div class="form-check form-switch pt-2">
-                <input class="form-check-input" type="checkbox" id="groupByInvoice" @bind="groupByInvoice" @bind:after="FilterPayments">
+                <input class="form-check-input" type="checkbox" id="groupByInvoice" @bind="groupByInvoice" @bind:after="SaveGroupPreferenceAndFilter">
                 <label class="form-check-label" for="groupByInvoice">
                     Group by Invoice
                 </label>
@@ -227,7 +229,7 @@ else
                                 <tr @onclick="() => ViewPayment(payment.Id)" style="cursor: pointer;">
                                     <td>@payment.PaidOn.ToString("MMM dd, yyyy")</td>
                                     <td>
-                                        <a href="/propertymanagement/invoices/view/@payment.InvoiceId" @onclick:stopPropagation="true">
+                                        <a href="/propertymanagement/invoices/@payment.InvoiceId" @onclick:stopPropagation="true">
                                             @payment.Invoice?.InvoiceNumber
                                         </a>
                                     </td>
@@ -369,6 +371,34 @@ else
         await LoadPayments();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            var savedGroupPreference = await JSRuntime.InvokeAsync<string>(
+                "localStorage.getItem",
+                "paymentListGroupByInvoice");
+
+            if (bool.TryParse(savedGroupPreference, out bool savedValue) &&
+                savedValue != groupByInvoice)
+            {
+                groupByInvoice = savedValue;
+                FilterPayments();
+                StateHasChanged();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to restore payment list grouping preference.");
+        }
+    }
+
     private async Task RefreshView()
     {
         await LoadPayments();
@@ -493,12 +523,37 @@ else
             .ToList();
     }
 
-    private void ClearFilters()
+    private async Task ClearFilters()
     {
         searchTerm = string.Empty;
         selectedMethod = string.Empty;
         groupByInvoice = false;
+        await SaveGroupPreferenceAsync();
         FilterPayments();
+    }
+
+    private async Task SaveGroupPreferenceAndFilter()
+    {
+        await SaveGroupPreferenceAsync();
+        FilterPayments();
+    }
+
+    private async Task SaveGroupPreferenceAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync(
+                "localStorage.setItem",
+                "paymentListGroupByInvoice",
+                groupByInvoice ? "true" : "false");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to save payment list grouping preference.");
+        }
     }
 
     private void FirstPage() => GoToPage(1);

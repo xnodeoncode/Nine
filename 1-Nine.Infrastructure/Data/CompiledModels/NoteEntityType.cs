@@ -19,7 +19,7 @@ public partial class NoteEntityType
             "Nine.Core.Entities.Note",
             typeof(Note),
             baseEntityType,
-            propertyCount: 15,
+            propertyCount: 14,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -85,13 +85,6 @@ public partial class NoteEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(

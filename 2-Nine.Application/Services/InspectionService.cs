@@ -94,7 +94,7 @@ namespace Nine.Application.Services
                 .Include(i => i.Property)
                 .Include(i => i.Lease)
                     .ThenInclude(l => l!.Tenant)
-                .Where(i => !i.IsDeleted && i.OrganizationId == organizationId)
+                .Where(i => !i.IsArchived && i.OrganizationId == organizationId)
                 .OrderByDescending(i => i.CompletedOn)
                 .ToListAsync();
         }
@@ -110,7 +110,7 @@ namespace Nine.Application.Services
                 .Include(i => i.Property)
                 .Include(i => i.Lease)
                     .ThenInclude(l => l!.Tenant)
-                .Where(i => i.PropertyId == propertyId && !i.IsDeleted && i.OrganizationId == organizationId)
+                .Where(i => i.PropertyId == propertyId && !i.IsArchived && i.OrganizationId == organizationId)
                 .OrderByDescending(i => i.CompletedOn)
                 .ToListAsync();
         }
@@ -128,7 +128,8 @@ namespace Nine.Application.Services
                     .ThenInclude(l => l!.Tenant)
                 .Where(i => i.PropertyId == propertyId 
                     && i.InspectionType == ApplicationConstants.InspectionTypes.Routine
-                    && !i.IsDeleted 
+                    && !i.IsArchived 
+ 
                     && i.OrganizationId == organizationId)
                 .OrderByDescending(i => i.CompletedOn)
                 .FirstOrDefaultAsync();
@@ -145,7 +146,7 @@ namespace Nine.Application.Services
                 .Include(i => i.Property)
                 .Include(i => i.Lease)
                     .ThenInclude(l => l!.Tenant)
-                .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted && i.OrganizationId == organizationId);
+                .FirstOrDefaultAsync(i => i.Id == id && !i.IsArchived && i.OrganizationId == organizationId);
         }
 
         /// <summary>
@@ -234,6 +235,13 @@ namespace Nine.Application.Services
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
+                if (inspection.DocumentId.HasValue)
+                {
+                    var document = await _context.Documents.FindAsync(inspection.DocumentId.Value);
+                    if (document != null)
+                        _context.Documents.Remove(document);
+                }
+
                 // Delete associated calendar event before deleting the inspection
                 if (inspection.CalendarEventId.HasValue)
                 {
@@ -266,7 +274,7 @@ namespace Nine.Application.Services
                     e.PropertyId == inspection.PropertyId &&
                     e.SourceEntityType == "Property" &&
                     e.EventType == CalendarEventTypes.Inspection &&
-                    !e.IsDeleted);
+                    !e.IsArchived);
 
             if (propertyBasedEvent != null)
             {
@@ -298,8 +306,23 @@ namespace Nine.Application.Services
         /// <summary>
         /// Returns a count of related records that would be permanently deleted with this inspection.
         /// </summary>
-        public override Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid id)
-            => Task.FromResult(new CascadeSummary { EntityName = "Inspection", Counts = new Dictionary<string, int>() });
+        public override async Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid id)
+        {
+            var inspection = await _context.Inspections
+                .Where(x => x.Id == id)
+                .Select(x => new { x.DocumentId, x.CalendarEventId })
+                .FirstOrDefaultAsync();
+
+            return new CascadeSummary
+            {
+                EntityName = "Inspection",
+                Counts = new Dictionary<string, int>
+                {
+                    ["Documents"] = inspection?.DocumentId.HasValue == true ? 1 : 0,
+                    ["Calendar Events"] = inspection?.CalendarEventId.HasValue == true ? 1 : 0
+                }
+            };
+        }
 
         /// <summary>
         /// Returns a count of related records that would be archived with this inspection.
@@ -316,7 +339,7 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             int rows = await _context.Inspections
-                .Where(i => i.Id == id && !i.IsDeleted && !i.IsArchived)
+                .Where(i => i.Id == id && !i.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(i => i.IsArchived, true)
                     .SetProperty(i => i.ArchivedOn, now)

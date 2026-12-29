@@ -21,7 +21,7 @@ public partial class TenantEntityType
             "Nine.Core.Entities.Tenant",
             typeof(Tenant),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 20,
             navigationCount: 1,
             foreignKeyCount: 1,
             unnamedIndexCount: 3,
@@ -121,13 +121,6 @@ public partial class TenantEntityType
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
         var isSampleData = runtimeEntityType.AddProperty(
             "IsSampleData",
             typeof(bool),
@@ -177,13 +170,6 @@ public partial class TenantEntityType
             propertyInfo: typeof(Tenant).GetProperty("PhoneNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(Tenant).GetField("<PhoneNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             maxLength: 20);
-
-        var prospectiveTenantId = runtimeEntityType.AddProperty(
-            "ProspectiveTenantId",
-            typeof(Guid?),
-            propertyInfo: typeof(Tenant).GetProperty("ProspectiveTenantId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Tenant).GetField("<ProspectiveTenantId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

@@ -19,7 +19,7 @@ public partial class UserProfileEntityType
             "Nine.Core.Entities.UserProfile",
             typeof(UserProfile),
             baseEntityType,
-            propertyCount: 17,
+            propertyCount: 16,
             unnamedIndexCount: 5,
             keyCount: 1);
 
@@ -86,13 +86,6 @@ public partial class UserProfileEntityType
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
         var isSampleData = runtimeEntityType.AddProperty(
             "IsSampleData",
             typeof(bool),
@@ -152,7 +145,7 @@ public partial class UserProfileEntityType
             new[] { email });
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { isDeleted });
+            new[] { isArchived });
 
         var index2 = runtimeEntityType.AddIndex(
             new[] { organizationId });

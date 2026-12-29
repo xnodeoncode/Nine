@@ -152,13 +152,12 @@ namespace Nine.Application.Tests
 
             _mockSettings = Options.Create(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
 
             var notificationService = new NotificationService(
                 _context,
                 _mockUserContext.Object,
-                Options.Create(new ApplicationSettings { SoftDeleteEnabled = true }),
+                Options.Create(new ApplicationSettings {}),
                 Mock.Of<IHubContext<NotificationHub>>(),
                 Mock.Of<ILogger<NotificationService>>()
             );

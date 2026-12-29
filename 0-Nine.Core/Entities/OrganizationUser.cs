@@ -59,7 +59,9 @@ namespace Nine.Core.Entities
 
         public DateTime? LastModifiedOn { get; set; }
 
-        public bool IsDeleted { get; set; } = false;
+        public bool IsArchived { get; set; } = false;
+        public DateTime? ArchivedOn { get; set; }
+        public string? ArchivedBy { get; set; }
 
         // Navigation properties
         public virtual Organization Organization { get; set; } = null!;

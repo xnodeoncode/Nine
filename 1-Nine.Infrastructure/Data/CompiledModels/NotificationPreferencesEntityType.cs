@@ -20,7 +20,7 @@ public partial class NotificationPreferencesEntityType
             "Nine.Core.Entities.NotificationPreferences",
             typeof(NotificationPreferences),
             baseEntityType,
-            propertyCount: 17,
+            propertyCount: 16,
             navigationCount: 1,
             foreignKeyCount: 1,
             unnamedIndexCount: 3,
@@ -96,13 +96,6 @@ public partial class NotificationPreferencesEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(

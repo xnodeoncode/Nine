@@ -1,11 +1,21 @@
 @using Nine.Core.Entities
 @using Nine.Shared.UI.Services
+@using Nine.Shared.UI.Components.Common
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 @inject PaymentService PaymentService
 @inject DocumentService DocumentService
 @inject ToastService ToastService
 @inject IJSRuntime JSRuntime
+
+@if (document != null)
+{
+    <PdfViewerModal IsVisible="@showPdfViewer"
+                    Title="Payment Receipt"
+                    FileName="@document.FileName"
+                    FileData="@document.FileData"
+                    OnClose="ClosePdfViewer" />
+}
 
 @if (payment == null)
 {
@@ -338,6 +348,7 @@ else
     private Payment? payment;
     private bool isGenerating = false;
     private Document? document = null;
+    private bool showPdfViewer;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
@@ -367,21 +378,15 @@ else
         Navigation.NavigateTo("/propertymanagement/payments");
     }
 
-    private async Task ViewDocument()
+    private void ViewDocument()
     {
         if (document != null)
-        {
-            try
-            {
-                var base64Data = Convert.ToBase64String(document.FileData);
-                await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
-            }
-            catch (JSException)
-            {
-                // The JavaScript view operation could not be completed.
-                ToastService.ShowError("Failed to view the document.");
-            }
-        }
+            showPdfViewer = true;
+    }
+
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
     }
 
     private async Task DownloadDocument()
@@ -428,7 +433,7 @@ else
                 PropertyId = payment.Invoice?.Lease?.PropertyId,
                 TenantId = payment.Invoice?.Lease?.TenantId,
                 InvoiceId = payment.InvoiceId,
-                IsDeleted = false
+                IsArchived = false
             };
 
             // Save to database

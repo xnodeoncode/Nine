@@ -125,7 +125,7 @@
                     join profile in DbContext.UserProfiles on ou.UserId equals profile.UserId
                     join grantedByProfile in DbContext.UserProfiles on ou.GrantedBy equals grantedByProfile.UserId into grantedByJoin
                     from grantedByProfile in grantedByJoin.DefaultIfEmpty()
-                    where ou.OrganizationId == Id && ou.IsActive && !ou.IsDeleted
+                    where ou.OrganizationId == Id && ou.IsActive && !ou.IsArchived
                     select new OrganizationUserViewModel
                     {
                         Id = ou.Id,

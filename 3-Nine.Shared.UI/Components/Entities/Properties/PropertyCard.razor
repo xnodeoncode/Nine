@@ -238,8 +238,6 @@
         return Status switch
         {
             var s when s == ApplicationConstants.PropertyStatuses.Available => "bg-success",
-            var s when s == ApplicationConstants.PropertyStatuses.ApplicationPending => "bg-info",
-            var s when s == ApplicationConstants.PropertyStatuses.LeasePending => "bg-warning",
             var s when s == ApplicationConstants.PropertyStatuses.Occupied => "bg-danger",
             var s when s == ApplicationConstants.PropertyStatuses.UnderRenovation => "bg-secondary",
             var s when s == ApplicationConstants.PropertyStatuses.OffMarket => "bg-dark",

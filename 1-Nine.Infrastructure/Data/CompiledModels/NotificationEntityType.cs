@@ -20,7 +20,7 @@ public partial class NotificationEntityType
             "Notification",
             typeof(Notification),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 21,
             navigationCount: 1,
             foreignKeyCount: 1,
             unnamedIndexCount: 5,
@@ -75,13 +75,6 @@ public partial class NotificationEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isRead = runtimeEntityType.AddProperty(

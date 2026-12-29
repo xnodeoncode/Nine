@@ -143,15 +143,6 @@
             <div class="col-md-2 col-sm-4">
                 <div class="card text-center h-100">
                     <div class="card-body py-3">
-                        <i class="bi bi-tools fs-2 text-danger"></i>
-                        <h4 class="mb-0 mt-1">@previewData.MaintenanceCount</h4>
-                        <small class="text-muted">Maintenance</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-2 col-sm-4">
-                <div class="card text-center h-100">
-                    <div class="card-body py-3">
                         <i class="bi bi-wrench fs-2 text-secondary"></i>
                         <h4 class="mb-0 mt-1">@previewData.RepairCount</h4>
                         <small class="text-muted">Repairs</small>
@@ -183,24 +174,6 @@
             <div class="col-md-2 col-sm-4">
                 <div class="card text-center h-100">
                     <div class="card-body py-3">
-                        <i class="bi bi-list-check fs-2 text-primary"></i>
-                        <h4 class="mb-0 mt-1">@previewData.ChecklistCount</h4>
-                        <small class="text-muted">Checklists</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-2 col-sm-4">
-                <div class="card text-center h-100">
-                    <div class="card-body py-3">
-                        <i class="bi bi-check2-square fs-2 text-secondary"></i>
-                        <h4 class="mb-0 mt-1">@previewData.ChecklistItemCount</h4>
-                        <small class="text-muted">Checklist Items</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-2 col-sm-4">
-                <div class="card text-center h-100">
-                    <div class="card-body py-3">
                         <i class="bi bi-safe fs-2 text-warning"></i>
                         <h4 class="mb-0 mt-1">@previewData.SecurityDepositCount</h4>
                         <small class="text-muted">Security Deposits</small>
@@ -223,6 +196,41 @@
                         <h4 class="mb-0 mt-1">@previewData.NotificationCount</h4>
                         <small class="text-muted">Notifications</small>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>Schema Tables</strong>
+                    <span class="badge bg-secondary ms-2">@previewData.Tables.Count</span>
+                </div>
+                <small class="text-muted">Discovered directly from this SQLite database</small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Rows</th>
+                                <th>Columns</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var table in previewData.Tables)
+                            {
+                                <tr>
+                                    <td><code>@table.TableName</code></td>
+                                    <td>@table.RowCount</td>
+                                    <td><small class="text-muted">@string.Join(", ", table.Columns)</small></td>
+                                    <td>@(table.IsSystemTable ? "EF/System" : "Application")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -270,12 +278,6 @@
                         </button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link @(activeTab == "maintenance" ? "active" : "")"
-                                @onclick=@(() => SwitchTab("maintenance")) type="button">
-                            <i class="bi bi-tools"></i> Maintenance
-                        </button>
-                    </li>
-                    <li class="nav-item">
                         <button class="nav-link @(activeTab == "repairs" ? "active" : "")"
                                 @onclick=@(() => SwitchTab("repairs")) type="button">
                             <i class="bi bi-wrench"></i> Repairs
@@ -291,18 +293,6 @@
                         <button class="nav-link @(activeTab == "inspections" ? "active" : "")"
                                 @onclick=@(() => SwitchTab("inspections")) type="button">
                             <i class="bi bi-clipboard-check"></i> Inspections
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link @(activeTab == "checklists" ? "active" : "")"
-                                @onclick=@(() => SwitchTab("checklists")) type="button">
-                            <i class="bi bi-list-check"></i> Checklists
-                        </button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link @(activeTab == "checklistitems" ? "active" : "")"
-                                @onclick=@(() => SwitchTab("checklistitems")) type="button">
-                            <i class="bi bi-check2-square"></i> Checklist Items
                         </button>
                     </li>
                     <li class="nav-item">
@@ -541,53 +531,6 @@
                     }
                 }
 
-                <!-- Maintenance Tab -->
-                @if (activeTab == "maintenance")
-                {
-                    @if (previewData.MaintenanceRequests?.Any() == true)
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Title</th>
-                                        <th>Property</th>
-                                        <th>Type</th>
-                                        <th>Priority</th>
-                                        <th>Status</th>
-                                        <th>Requested</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var request in previewData.MaintenanceRequests)
-                                    {
-                                        <tr>
-                                            <td>@request.Title</td>
-                                            <td>@request.PropertyAddress</td>
-                                            <td>@request.RequestType</td>
-                                            <td>
-                                                <span class="badge @GetPriorityClass(request.Priority)">@request.Priority</span>
-                                            </td>
-                                            <td><span class="badge bg-secondary">@request.Status</span></td>
-                                            <td>@request.RequestedOn.ToString("d")</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                        @if (previewData.MaintenanceCount > 100)
-                        {
-                            <div class="p-3 text-muted small border-top">
-                                Showing first 100 of @previewData.MaintenanceCount requests. All records will be imported.
-                            </div>
-                        }
-                    }
-                    else
-                    {
-                        <p class="text-muted text-center py-4 mb-0">No maintenance requests found</p>
-                    }
-                }
-
                 <!-- Repairs Tab -->
                 @if (activeTab == "repairs")
                 {
@@ -710,82 +653,6 @@
                     else
                     {
                         <p class="text-muted text-center py-4 mb-0">No inspections found</p>
-                    }
-                }
-
-                <!-- Checklists Tab -->
-                @if (activeTab == "checklists")
-                {
-                    @if (previewData.Checklists?.Any() == true)
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Name</th>
-                                        <th>Type</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var cl in previewData.Checklists)
-                                    {
-                                        <tr>
-                                            <td>@cl.Name</td>
-                                            <td>@cl.ChecklistType</td>
-                                            <td><span class="badge bg-secondary">@cl.Status</span></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                        @if (previewData.ChecklistCount > 100)
-                        {
-                            <div class="p-3 text-muted small border-top">
-                                Showing first 100 of @previewData.ChecklistCount checklists. All records will be imported.
-                            </div>
-                        }
-                    }
-                    else
-                    {
-                        <p class="text-muted text-center py-4 mb-0">No checklists found</p>
-                    }
-                }
-
-                <!-- Checklist Items Tab -->
-                @if (activeTab == "checklistitems")
-                {
-                    @if (previewData.ChecklistItems?.Any() == true)
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Item</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var item in previewData.ChecklistItems)
-                                    {
-                                        <tr>
-                                            <td>@item.ItemOrder</td>
-                                            <td>@item.ItemText</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                        @if (previewData.ChecklistItemCount > 100)
-                        {
-                            <div class="p-3 text-muted small border-top">
-                                Showing first 100 of @previewData.ChecklistItemCount items. All records will be imported.
-                            </div>
-                        }
-                    }
-                    else
-                    {
-                        <p class="text-muted text-center py-4 mb-0">No checklist items found</p>
                     }
                 }
 
@@ -952,10 +819,6 @@
                                     {
                                         <li>@importResult.PaymentsImported payments</li>
                                     }
-                                    @if (importResult.MaintenanceRequestsImported > 0)
-                                    {
-                                        <li>@importResult.MaintenanceRequestsImported maintenance requests</li>
-                                    }
                                     @if (importResult.RepairsImported > 0)
                                     {
                                         <li>@importResult.RepairsImported repairs</li>
@@ -972,14 +835,6 @@
                                     {
                                         <li>@importResult.InspectionsImported inspections</li>
                                     }
-                                    @if (importResult.ChecklistsImported > 0)
-                                    {
-                                        <li>@importResult.ChecklistsImported checklists</li>
-                                    }
-                                    @if (importResult.ChecklistItemsImported > 0)
-                                    {
-                                        <li>@importResult.ChecklistItemsImported checklist items</li>
-                                    }
                                     @if (importResult.SecurityDepositsImported > 0)
                                     {
                                         <li>@importResult.SecurityDepositsImported security deposits</li>
@@ -993,10 +848,18 @@
                                         <li>@importResult.NotificationsImported notifications</li>
                                     }
                                 </ul>
+                                @if (importResult.SampleDataSkipped > 0)
+                                {
+                                    <p class="mb-0 mt-2 small">
+                                        @importResult.SampleDataSkipped sample-data records were excluded from this import.
+                                    </p>
+                                }
                             }
                             else
                             {
-                                <p class="mb-0 small">All records from this backup already exist in the active database (matched by ID). No new records were added.</p>
+                                <p class="mb-0 small">
+                                    No records were added. They may already exist in the active database, or only sample data was available to import.
+                                </p>
                             }
                         </div>
                     }
@@ -1023,7 +886,7 @@
                 else
                 {
                     <p class="text-muted mb-3">
-                        Import all data from this backup into your active database. Records are matched by ID — existing records are skipped to avoid duplicates.
+                        Import user data from this backup into your active database. Sample data and deleted or archived source records are excluded. Records are matched by ID — existing records are skipped to avoid duplicates.
                     </p>
                     <div class="alert alert-warning py-2">
                         <i class="bi bi-exclamation-triangle"></i>

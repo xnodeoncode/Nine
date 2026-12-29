@@ -150,7 +150,7 @@ namespace Nine.Application.Services
         {
             return await _dbContext.Organizations
                 .Include(o => o.OrganizationUsers)
-                .FirstOrDefaultAsync(o => o.Id == organizationId && !o.IsDeleted);
+                .FirstOrDefaultAsync(o => o.Id == organizationId && !o.IsArchived);
         }
 
         /// <summary>
@@ -159,7 +159,7 @@ namespace Nine.Application.Services
         public async Task<List<Organization>> GetOwnedOrganizationsAsync(string userId)
         {
             return await _dbContext.Organizations
-                .Where(o => o.OwnerId == userId && !o.IsDeleted)
+                .Where(o => o.OwnerId == userId && !o.IsArchived)
                 .OrderBy(o => o.Name)
                 .ToListAsync();
         }
@@ -171,8 +171,8 @@ namespace Nine.Application.Services
         {
             return await _dbContext.OrganizationUsers
                 .Include(uo => uo.Organization)
-                .Where(uo => uo.UserId == userId && uo.IsActive && !uo.IsDeleted)
-                .Where(uo => !uo.Organization.IsDeleted)
+                .Where(uo => uo.UserId == userId && uo.IsActive && !uo.IsArchived)
+                .Where(uo => !uo.Organization.IsArchived)
                 .OrderBy(uo => uo.Organization.Name)
                 .ToListAsync();
         }
@@ -183,7 +183,7 @@ namespace Nine.Application.Services
         public async Task<bool> UpdateOrganizationAsync(Organization organization)
         {
             var existing = await _dbContext.Organizations.FindAsync(organization.Id);
-            if (existing == null || existing.IsDeleted)
+            if (existing == null || existing.IsArchived)
                 return false;
 
             existing.Name = organization.Name;
@@ -198,31 +198,34 @@ namespace Nine.Application.Services
         }
 
         /// <summary>
-        /// Delete organization (soft delete)
+        /// Archive an organization and revoke its active user assignments.
         /// </summary>
-        public async Task<bool> DeleteOrganizationAsync(Guid organizationId, string deletedBy)
+        public async Task<bool> ArchiveOrganizationAsync(Guid organizationId, string archivedBy)
         {
             var organization = await _dbContext.Organizations.FindAsync(organizationId);
-            if (organization == null || organization.IsDeleted)
+            if (organization == null || organization.IsArchived)
                 return false;
 
-            organization.IsDeleted = true;
+            organization.IsArchived = true;
+            organization.ArchivedOn = DateTime.UtcNow;
+            organization.ArchivedBy = archivedBy;
             organization.IsActive = false;
             organization.LastModifiedOn = DateTime.UtcNow;
-            organization.LastModifiedBy = deletedBy;
+            organization.LastModifiedBy = archivedBy;
 
-            // Soft delete all OrganizationUsers entries
             var userOrgs = await _dbContext.OrganizationUsers
                 .Where(uo => uo.OrganizationId == organizationId)
                 .ToListAsync();
 
             foreach (var uo in userOrgs)
             {
-                uo.IsDeleted = true;
+                uo.IsArchived = true;
+                uo.ArchivedOn = DateTime.UtcNow;
+                uo.ArchivedBy = archivedBy;
                 uo.IsActive = false;
                 uo.RevokedOn = DateTime.UtcNow;
                 uo.LastModifiedOn = DateTime.UtcNow;
-                uo.LastModifiedBy = deletedBy;
+                uo.LastModifiedBy = archivedBy;
             }
 
             await _dbContext.SaveChangesAsync();
@@ -239,7 +242,7 @@ namespace Nine.Application.Services
         public async Task<bool> IsOwnerAsync(string userId, Guid organizationId)
         {
             var organization = await _dbContext.Organizations.FindAsync(organizationId);
-            return organization != null && organization.OwnerId == userId && !organization.IsDeleted;
+            return organization != null && organization.OwnerId == userId && !organization.IsArchived;
         }
 
         /// <summary>
@@ -260,7 +263,7 @@ namespace Nine.Application.Services
                 .AnyAsync(uo => uo.UserId == userId 
                     && uo.OrganizationId == organizationId 
                     && uo.IsActive 
-                    && !uo.IsDeleted);
+                    && !uo.IsArchived);
         }
 
         /// <summary>
@@ -272,7 +275,7 @@ namespace Nine.Application.Services
                 .FirstOrDefaultAsync(uo => uo.UserId == userId 
                     && uo.OrganizationId == organizationId 
                     && uo.IsActive 
-                    && !uo.IsDeleted);
+                    && !uo.IsArchived);
 
             return userOrg?.Role;
         }
@@ -292,7 +295,7 @@ namespace Nine.Application.Services
 
             // Check if organization exists
             var organization = await _dbContext.Organizations.FindAsync(organizationId);
-            if (organization == null || organization.IsDeleted)
+            if (organization == null || organization.IsArchived)
                 return false;
 
             // Check user limit for Nine (MaxOrganizationUsers > 0)
@@ -302,7 +305,7 @@ namespace Nine.Application.Services
                     .Where(ou => ou.OrganizationId == organizationId
                               && ou.UserId != ApplicationConstants.SystemUser.Id
                               && ou.IsActive
-                              && !ou.IsDeleted)
+                              && !ou.IsArchived)
                     .CountAsync();
 
                 if (currentUserCount >= _settings.MaxOrganizationUsers)
@@ -320,10 +323,12 @@ namespace Nine.Application.Services
             if (existing != null)
             {
                 // Reactivate if previously revoked
-                if (!existing.IsActive || existing.IsDeleted)
+                if (!existing.IsActive || existing.IsArchived)
                 {
                     existing.IsActive = true;
-                    existing.IsDeleted = false;
+                    existing.IsArchived = false;
+                    existing.ArchivedOn = null;
+                    existing.ArchivedBy = null;
                     existing.Role = role;
                     existing.RevokedOn = null;
                     existing.LastModifiedOn = DateTime.UtcNow;
@@ -401,7 +406,7 @@ namespace Nine.Application.Services
                 .FirstOrDefaultAsync(uo => uo.UserId == userId 
                     && uo.OrganizationId == organizationId 
                     && uo.IsActive 
-                    && !uo.IsDeleted);
+                    && !uo.IsArchived);
 
             if (userOrg == null)
                 return false;
@@ -428,7 +433,7 @@ namespace Nine.Application.Services
         public async Task<List<OrganizationUser>> GetOrganizationUsersAsync(Guid organizationId)
         {
             return await _dbContext.OrganizationUsers
-                .Where(uo => uo.OrganizationId == organizationId && uo.IsActive && !uo.IsDeleted && uo.UserId != ApplicationConstants.SystemUser.Id)
+                .Where(uo => uo.OrganizationId == organizationId && uo.IsActive && !uo.IsArchived && uo.UserId != ApplicationConstants.SystemUser.Id)
                 .OrderBy(uo => uo.Role)
                 .ThenBy(uo => uo.UserId)
                 .ToListAsync();
@@ -445,7 +450,7 @@ namespace Nine.Application.Services
 
             return await _dbContext.OrganizationUsers
                 .Include(uo => uo.Organization)
-                .Where(uo => uo.UserId == userId && !uo.IsDeleted && uo.UserId != ApplicationConstants.SystemUser.Id)
+                .Where(uo => uo.UserId == userId && !uo.IsArchived && uo.UserId != ApplicationConstants.SystemUser.Id)
                 .OrderByDescending(uo => uo.IsActive)
                 .ThenBy(uo => uo.Organization.Name)
                 .ToListAsync();
@@ -462,7 +467,7 @@ namespace Nine.Application.Services
 
             return await _dbContext.OrganizationUsers
                 .Include(uo => uo.Organization)
-                .Where(uo => uo.UserId == userId && !uo.IsDeleted && uo.IsActive && uo.UserId != ApplicationConstants.SystemUser.Id)
+                .Where(uo => uo.UserId == userId && !uo.IsArchived && uo.IsActive && uo.UserId != ApplicationConstants.SystemUser.Id)
                 .OrderByDescending(uo => uo.IsActive)
                 .ThenBy(uo => uo.Organization.Name)
                 .ToListAsync();
@@ -474,7 +479,7 @@ namespace Nine.Application.Services
         public async Task<OrganizationSettings?> GetOrganizationSettingsByOrgIdAsync(Guid organizationId)
         {
             return await _dbContext.OrganizationSettings
-                .Where(s => !s.IsDeleted && s.OrganizationId == organizationId)
+                .Where(s => !s.IsArchived && s.OrganizationId == organizationId)
                 .FirstOrDefaultAsync();
         }
 

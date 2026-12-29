@@ -113,7 +113,6 @@ namespace Nine.Application.Tests
 
             _mockSettings = Options.Create(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
 
             // Create service instance

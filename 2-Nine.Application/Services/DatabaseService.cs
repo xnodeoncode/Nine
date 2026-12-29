@@ -255,7 +255,6 @@ public class DatabaseService : IDatabaseService
             "ALTER TABLE \"Invoices\"                   ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE \"LeaseOffers\"                ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE \"Leases\"                     ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
-            "ALTER TABLE \"MaintenanceRequests\"        ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE \"Notes\"                      ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE \"NotificationPreferences\"    ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE \"Notifications\"              ADD COLUMN \"IsSampleData\" INTEGER NOT NULL DEFAULT 0",

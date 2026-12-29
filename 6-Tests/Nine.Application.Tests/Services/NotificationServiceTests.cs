@@ -144,6 +144,67 @@ namespace Nine.Application.Tests
             Assert.Equal(relatedEntityType, notification.RelatedEntityType);
         }
 
+        [Fact]
+        public async Task SendNotificationAsync_WithSampleProperty_InheritsSampleData()
+        {
+            var property = new Property
+            {
+                Id = Guid.NewGuid(),
+                OrganizationId = _testOrgId,
+                Address = "1 Sample Street",
+                City = "Test City",
+                State = "TS",
+                ZipCode = "12345",
+                PropertyType = ApplicationConstants.PropertyTypes.House,
+                Status = ApplicationConstants.PropertyStatuses.Available,
+                CreatedBy = ApplicationConstants.SystemUser.Id,
+                CreatedOn = DateTime.UtcNow,
+                IsSampleData = true
+            };
+            _context.Properties.Add(property);
+            await _context.SaveChangesAsync();
+
+            var notification = await _service.SendNotificationAsync(
+                _testUserId,
+                "Sample property event",
+                "Sample message",
+                NotificationConstants.Types.Info,
+                NotificationConstants.Categories.Property,
+                property.Id,
+                ApplicationConstants.EntityTypes.Property);
+
+            Assert.True(notification.IsSampleData);
+        }
+
+        [Fact]
+        public async Task NotifyAllUsersAsync_WithSampleAggregate_MarksEachNotificationAsSampleData()
+        {
+            _context.OrganizationUsers.Add(new OrganizationUser
+            {
+                OrganizationId = _testOrgId,
+                UserId = _testUserId,
+                Role = ApplicationConstants.OrganizationRoles.Owner,
+                GrantedBy = _testUserId,
+                GrantedOn = DateTime.UtcNow,
+                CreatedBy = _testUserId
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.NotifyAllUsersAsync(
+                _testOrgId,
+                "Sample aggregate",
+                "Sample message",
+                NotificationConstants.Types.Info,
+                NotificationConstants.Categories.Lease,
+                null,
+                ApplicationConstants.EntityTypes.Lease,
+                isSampleData: true);
+
+            Notification notification = await _context.Notifications
+                .SingleAsync(n => n.Title == "Sample aggregate");
+            Assert.True(notification.IsSampleData);
+        }
+
 
         [Fact]
         public async Task MarkAsReadAsync_UpdatesNotificationStatus()

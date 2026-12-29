@@ -273,7 +273,6 @@
                     Notes = repair.Notes,
                     WarrantyApplies = repair.WarrantyApplies,
                     WarrantyExpiresOn = repair.WarrantyExpiresOn,
-                    MaintenanceRequestId = repair.MaintenanceRequestId,
                     LeaseId = repair.LeaseId
                 };
             }
@@ -310,7 +309,6 @@
             repair.Notes = model.Notes;
             repair.WarrantyApplies = model.WarrantyApplies;
             repair.WarrantyExpiresOn = model.WarrantyExpiresOn;
-            repair.MaintenanceRequestId = model.MaintenanceRequestId;
             repair.LeaseId = model.LeaseId;
 
             await RepairService.UpdateAsync(repair);

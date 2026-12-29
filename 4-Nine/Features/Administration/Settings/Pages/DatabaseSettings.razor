@@ -6,6 +6,7 @@
 @using Nine.Core.Interfaces
 @using Nine.Core.Interfaces.Services
 @using Nine.Infrastructure.Services
+@using Nine.Services
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Options
 @using ElectronNET.API
@@ -623,7 +624,7 @@
                 // Restart the application using Electron API
                 if (HybridSupport.IsElectronActive)
                 {
-                    Electron.App.Relaunch();
+                    ElectronRestartService.Relaunch();
                     Electron.App.Exit();
                 }
                 else
@@ -786,7 +787,7 @@
             // Restart the application - on startup it will apply the staged restore
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
             }
             else
@@ -1218,7 +1219,7 @@
             // Step 6: Restart - Program.cs will swap in .restore_pending
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit();
             }
             else
@@ -1283,7 +1284,7 @@
                 // Restart the application - on startup it will swap in the decrypted database
                 if (HybridSupport.IsElectronActive)
                 {
-                    Electron.App.Relaunch();
+                    ElectronRestartService.Relaunch();
                     Electron.App.Exit();
                 }
                 else
@@ -1351,7 +1352,7 @@
 
             if (HybridSupport.IsElectronActive)
             {
-                Electron.App.Relaunch();
+                ElectronRestartService.Relaunch();
                 Electron.App.Exit(0);
             }
         }

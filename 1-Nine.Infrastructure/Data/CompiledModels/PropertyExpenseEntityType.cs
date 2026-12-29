@@ -21,7 +21,7 @@ public partial class PropertyExpenseEntityType
             "Nine.Core.Entities.PropertyExpense",
             typeof(PropertyExpense),
             baseEntityType,
-            propertyCount: 19,
+            propertyCount: 18,
             navigationCount: 3,
             foreignKeyCount: 1,
             unnamedIndexCount: 4,
@@ -115,13 +115,6 @@ public partial class PropertyExpenseEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(

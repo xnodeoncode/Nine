@@ -21,7 +21,7 @@ public partial class LeaseEntityType
             "Nine.Core.Entities.Lease",
             typeof(Lease),
             baseEntityType,
-            propertyCount: 41,
+            propertyCount: 36,
             navigationCount: 4,
             foreignKeyCount: 3,
             unnamedIndexCount: 4,
@@ -71,13 +71,6 @@ public partial class LeaseEntityType
             fieldInfo: typeof(BaseModel).GetField("<CreatedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
 
-        var declinedOn = runtimeEntityType.AddProperty(
-            "DeclinedOn",
-            typeof(DateTime?),
-            propertyInfo: typeof(Lease).GetProperty("DeclinedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Lease).GetField("<DeclinedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-
         var endDate = runtimeEntityType.AddProperty(
             "EndDate",
             typeof(DateTime),
@@ -92,13 +85,6 @@ public partial class LeaseEntityType
             fieldInfo: typeof(Lease).GetField("<ExpectedMoveOutDate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
 
-        var expiresOn = runtimeEntityType.AddProperty(
-            "ExpiresOn",
-            typeof(DateTime?),
-            propertyInfo: typeof(Lease).GetProperty("ExpiresOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Lease).GetField("<ExpiresOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-
         var isActive = runtimeEntityType.AddProperty(
             "IsActive",
             typeof(bool),
@@ -111,13 +97,6 @@ public partial class LeaseEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(
@@ -140,13 +119,6 @@ public partial class LeaseEntityType
             typeof(DateTime?),
             propertyInfo: typeof(BaseModel).GetProperty("LastModifiedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<LastModifiedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-
-        var leaseOfferId = runtimeEntityType.AddProperty(
-            "LeaseOfferId",
-            typeof(Guid?),
-            propertyInfo: typeof(Lease).GetProperty("LeaseOfferId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Lease).GetField("<LeaseOfferId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
 
         var leaseType = runtimeEntityType.AddProperty(
@@ -172,13 +144,6 @@ public partial class LeaseEntityType
             propertyInfo: typeof(Lease).GetProperty("Notes", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(Lease).GetField("<Notes>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             maxLength: 500);
-
-        var offeredOn = runtimeEntityType.AddProperty(
-            "OfferedOn",
-            typeof(DateTime?),
-            propertyInfo: typeof(Lease).GetProperty("OfferedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Lease).GetField("<OfferedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
 
         var organizationId = runtimeEntityType.AddProperty(
             "OrganizationId",

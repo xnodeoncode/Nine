@@ -20,10 +20,10 @@ public partial class SecurityDepositEntityType
             "Nine.Core.Entities.SecurityDeposit",
             typeof(SecurityDeposit),
             baseEntityType,
-            propertyCount: 28,
-            navigationCount: 3,
+            propertyCount: 24,
+            navigationCount: 2,
             foreignKeyCount: 2,
-            unnamedIndexCount: 4,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -98,25 +98,11 @@ public partial class SecurityDepositEntityType
             nullable: true,
             maxLength: 1000);
 
-        var inInvestmentPool = runtimeEntityType.AddProperty(
-            "InInvestmentPool",
-            typeof(bool),
-            propertyInfo: typeof(SecurityDeposit).GetProperty("InInvestmentPool", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SecurityDeposit).GetField("<InInvestmentPool>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
         var isArchived = runtimeEntityType.AddProperty(
             "IsArchived",
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(
@@ -169,20 +155,6 @@ public partial class SecurityDepositEntityType
             propertyInfo: typeof(SecurityDeposit).GetProperty("PaymentMethod", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(SecurityDeposit).GetField("<PaymentMethod>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             maxLength: 50);
-
-        var poolEntryDate = runtimeEntityType.AddProperty(
-            "PoolEntryDate",
-            typeof(DateTime?),
-            propertyInfo: typeof(SecurityDeposit).GetProperty("PoolEntryDate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SecurityDeposit).GetField("<PoolEntryDate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-
-        var poolExitDate = runtimeEntityType.AddProperty(
-            "PoolExitDate",
-            typeof(DateTime?),
-            propertyInfo: typeof(SecurityDeposit).GetProperty("PoolExitDate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SecurityDeposit).GetField("<PoolExitDate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
 
         var refundAmount = runtimeEntityType.AddProperty(
             "RefundAmount",
@@ -244,16 +216,13 @@ public partial class SecurityDepositEntityType
         runtimeEntityType.SetPrimaryKey(key);
 
         var index = runtimeEntityType.AddIndex(
-            new[] { inInvestmentPool });
-
-        var index0 = runtimeEntityType.AddIndex(
             new[] { leaseId },
             unique: true);
 
-        var index1 = runtimeEntityType.AddIndex(
+        var index0 = runtimeEntityType.AddIndex(
             new[] { status });
 
-        var index2 = runtimeEntityType.AddIndex(
+        var index1 = runtimeEntityType.AddIndex(
             new[] { tenantId });
 
         return runtimeEntityType;

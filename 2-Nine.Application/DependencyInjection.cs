@@ -26,12 +26,9 @@ public static class DependencyInjection
         services.AddInfrastructure(connectionString, encryptionPassword, interceptor);
         
         // Register all Application services
-        services.AddScoped<AccountWorkflowService>();
         services.AddScoped<ApplicationService>();
-        services.AddScoped<ApplicationWorkflowService>();
         services.AddScoped<CalendarEventService>();
         services.AddScoped<CalendarSettingsService>();
-        services.AddScoped<ChecklistService>();
         services.AddScoped<DigestService>();
         services.AddScoped<DocumentNotificationService>();
         services.AddScoped<DocumentService>();
@@ -43,30 +40,22 @@ public static class DependencyInjection
         services.AddScoped<InspectionService>();
         services.AddScoped<InvoiceService>();
         services.AddScoped<LeaseNotificationService>();
-        services.AddScoped<LeaseOfferService>();
         services.AddScoped<LeasePdfGenerator>();
         services.AddScoped<LeaseService>();
         services.AddScoped<LeaseWorkflowService>();
         services.AddScoped<MaintenanceNotificationService>();
-        services.AddScoped<MaintenanceService>();
         services.AddScoped<NoteService>();
         services.AddScoped<NotificationService>();
         services.AddScoped<OrganizationService>();
         services.AddScoped<PaymentService>();
-        services.AddScoped<PropertyManagementService>();
         services.AddScoped<PropertyService>();
-        services.AddScoped<ProspectiveTenantService>();
-        services.AddScoped<RentalApplicationService>();
         services.AddScoped<RepairService>();
         services.AddScoped<PropertyExpenseService>();
         services.AddScoped<SampleDataWorkflowService>();
         services.AddScoped<ScheduledTaskService>();
         services.AddScoped<SchemaValidationService>();
-        services.AddScoped<ScreeningService>();
         services.AddScoped<SecurityDepositService>();
-        services.AddScoped<TenantConversionService>();
         services.AddScoped<TenantService>();
-        services.AddScoped<TourService>();
         
         return services;
     }

@@ -5,23 +5,17 @@ using Nine.Core.Validation;
 namespace Nine.Core.Entities;
 
 /// <summary>
-/// Represents work performed on a property WITHOUT workflow/status tracking.
-/// Repairs capture what work was done (or is being done) without the complexity
-/// of MaintenanceRequest workflow (no Status, Priority, or Assignment).
-/// Use CompletedOn to determine if work is finished (null = in progress, date = completed).
+/// Represents work performed on a property without a parent workflow.
+/// A property may have multiple independent repairs. Use CompletedOn to determine
+/// if work is finished (null = in progress, date = completed).
 /// </summary>
-public class Repair : BaseModel
+public class Repair : BaseModel, ISchedulableEntity
 {
     // Core Identity
     [RequiredGuid]
     public Guid PropertyId { get; set; }
 
-    // Optional Relationships (Soft References)
-    /// <summary>
-    /// Optional: Links this repair to a MaintenanceRequest workflow (Professional product).
-    /// Null for standalone repairs (Nine product).
-    /// </summary>
-    public Guid? MaintenanceRequestId { get; set; }
+    public Guid? CalendarEventId { get; set; }
 
     /// <summary>
     /// Optional: Links this repair to a specific lease/tenant.
@@ -97,7 +91,6 @@ public class Repair : BaseModel
 
     // Navigation Properties
     public virtual Property? Property { get; set; }
-    public virtual MaintenanceRequest? MaintenanceRequest { get; set; }
     public virtual Lease? Lease { get; set; }
     public virtual ICollection<Document> Documents { get; set; } = new List<Document>();
 
@@ -128,4 +121,12 @@ public class Repair : BaseModel
     [NotMapped]
     [Display(Name = "Completed")]
     public bool IsCompleted => CompletedOn.HasValue; //Provides quick check for completion status. If no value, work is In Progess in the display.
+
+    public string GetEventTitle() => $"Repair: {Description}";
+    public DateTime GetEventStart() => CompletedOn ?? CreatedOn;
+    public int GetEventDuration() => DurationMinutes > 0 ? DurationMinutes : 60;
+    public string GetEventType() => CalendarEventTypes.Repair;
+    public Guid? GetPropertyId() => PropertyId;
+    public string GetEventDescription() => $"{RepairType}: {Notes}".Trim(':', ' ');
+    public string GetEventStatus() => IsCompleted ? "Completed" : "In Progress";
 }

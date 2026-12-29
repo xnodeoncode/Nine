@@ -415,6 +415,21 @@ Uninstalling Nine should preserve:
 which includes databases, backups, and the encryption key unless the
 user explicitly removes these files separately.
 
+Use the removal utility for portable files, toolset integration, or explicit
+data/key cleanup:
+
+```powershell
+nine-tool remove -WhatIf
+nine-tool remove -Only Nine-<app-version>-x64-Portable.exe
+nine-tool remove -RemoveData
+nine-tool remove -RemoveKeychain
+nine-tool remove -All
+```
+
+`-RemoveRegistry` is opt-in and only removes exact Nine entries discovered under
+the current user's uninstall registry. NSIS application removal remains
+authoritative through Add or Remove Programs.
+
 ---
 
 ## Database Recovery Rules

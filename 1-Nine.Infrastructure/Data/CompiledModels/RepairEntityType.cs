@@ -21,10 +21,10 @@ public partial class RepairEntityType
             "Nine.Core.Entities.Repair",
             typeof(Repair),
             baseEntityType,
-            propertyCount: 28,
-            navigationCount: 4,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 6,
+            propertyCount: 27,
+            navigationCount: 3,
+            foreignKeyCount: 2,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -48,6 +48,13 @@ public partial class RepairEntityType
             typeof(DateTime?),
             propertyInfo: typeof(BaseModel).GetProperty("ArchivedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<ArchivedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+
+        var calendarEventId = runtimeEntityType.AddProperty(
+            "CalendarEventId",
+            typeof(Guid?),
+            propertyInfo: typeof(Repair).GetProperty("CalendarEventId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Repair).GetField("<CalendarEventId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
 
         var completedOn = runtimeEntityType.AddProperty(
@@ -137,13 +144,6 @@ public partial class RepairEntityType
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
         var isSampleData = runtimeEntityType.AddProperty(
             "IsSampleData",
             typeof(bool),
@@ -171,13 +171,6 @@ public partial class RepairEntityType
             typeof(Guid?),
             propertyInfo: typeof(Repair).GetProperty("LeaseId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(Repair).GetField("<LeaseId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-
-        var maintenanceRequestId = runtimeEntityType.AddProperty(
-            "MaintenanceRequestId",
-            typeof(Guid?),
-            propertyInfo: typeof(Repair).GetProperty("MaintenanceRequestId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Repair).GetField("<MaintenanceRequestId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             nullable: true);
 
         var notes = runtimeEntityType.AddProperty(
@@ -240,15 +233,12 @@ public partial class RepairEntityType
             new[] { leaseId });
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { maintenanceRequestId });
-
-        var index2 = runtimeEntityType.AddIndex(
             new[] { organizationId });
 
-        var index3 = runtimeEntityType.AddIndex(
+        var index2 = runtimeEntityType.AddIndex(
             new[] { propertyId });
 
-        var index4 = runtimeEntityType.AddIndex(
+        var index3 = runtimeEntityType.AddIndex(
             new[] { repairType });
 
         return runtimeEntityType;
@@ -272,30 +262,6 @@ public partial class RepairEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("MaintenanceRequestId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.SetNull);
-
-        var maintenanceRequest = declaringEntityType.AddNavigation("MaintenanceRequest",
-            runtimeForeignKey,
-            onDependent: true,
-            typeof(MaintenanceRequest),
-            propertyInfo: typeof(Repair).GetProperty("MaintenanceRequest", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Repair).GetField("<MaintenanceRequest>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-
-        var repairs = principalEntityType.AddNavigation("Repairs",
-            runtimeForeignKey,
-            onDependent: false,
-            typeof(ICollection<Repair>),
-            propertyInfo: typeof(MaintenanceRequest).GetProperty("Repairs", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaintenanceRequest).GetField("<Repairs>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PropertyId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -19,7 +19,7 @@ public partial class OrganizationEntityType
             "Nine.Core.Entities.Organization",
             typeof(Organization),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 13,
             navigationCount: 4,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -32,6 +32,20 @@ public partial class OrganizationEntityType
             valueGenerated: ValueGenerated.OnAdd,
             afterSaveBehavior: PropertySaveBehavior.Throw,
             sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
+
+        var archivedBy = runtimeEntityType.AddProperty(
+            "ArchivedBy",
+            typeof(string),
+            propertyInfo: typeof(Organization).GetProperty("ArchivedBy", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Organization).GetField("<ArchivedBy>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+
+        var archivedOn = runtimeEntityType.AddProperty(
+            "ArchivedOn",
+            typeof(DateTime?),
+            propertyInfo: typeof(Organization).GetProperty("ArchivedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Organization).GetField("<ArchivedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
 
         var createdBy = runtimeEntityType.AddProperty(
             "CreatedBy",
@@ -60,11 +74,11 @@ public partial class OrganizationEntityType
             fieldInfo: typeof(Organization).GetField("<IsActive>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
+        var isArchived = runtimeEntityType.AddProperty(
+            "IsArchived",
             typeof(bool),
-            propertyInfo: typeof(Organization).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Organization).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            propertyInfo: typeof(Organization).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Organization).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var lastModifiedBy = runtimeEntityType.AddProperty(

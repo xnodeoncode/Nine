@@ -121,7 +121,7 @@ public async Task<List<Property>> GetPropertiesAsync()
     var activeOrgId = await _userContext.GetActiveOrganizationIdAsync();
 
     return await _dbContext.Properties
-        .Where(p => p.OrganizationId == activeOrgId && !p.IsDeleted)
+        .Where(p => p.OrganizationId == activeOrgId && !p.IsArchived)
         .ToListAsync();
 }
 ```
@@ -168,12 +168,13 @@ private async Task CreateProperty()
 4. UI components stay simple - just pass entities, no context plumbing
 5. Future refactoring happens in services only (change once, not in 40+ UI files)
 
-### Soft Delete Pattern
+### Archive and Delete Pattern
 
-- Entities inherit from `BaseModel` which provides audit fields (`CreatedOn`, `CreatedBy`, `LastModifiedOn`, `LastModifiedBy`, `IsDeleted`)
-- **Never hard delete** - always set `IsDeleted = true` when deleting
-- Controlled by `ApplicationSettings.SoftDeleteEnabled` configuration
-- All queries must filter `.Where(x => !x.IsDeleted)` - this is non-negotiable
+- Entities inherit from `BaseModel` which provides audit fields (`CreatedOn`, `CreatedBy`, `LastModifiedOn`, `LastModifiedBy`, `IsArchived`)
+- Use `ArchiveAsync` for recoverable removal from daily operations.
+- Use `DeleteAsync` for an explicitly confirmed permanent removal.
+- Permanent deletes must follow entity cascade rules and show the affected record counts.
+- Active/list queries exclude `IsArchived` records; archive/history queries opt in explicitly.
 
 ### Authentication & Authorization
 
@@ -360,7 +361,7 @@ public async Task<List<Entity>> GetEntitiesAsync()
 
     return await _dbContext.Entities
         .Include(e => e.RelatedEntity)
-        .Where(e => !e.IsDeleted && e.OrganizationId == activeOrgId)
+        .Where(e => !e.IsArchived && e.OrganizationId == activeOrgId)
         .ToListAsync();
 }
 
@@ -472,7 +473,7 @@ Components/PropertyManagement/[Entity]/
 1. **DO NOT** access `ApplicationDbContext` directly in components - always use `PropertyManagementService`
 2. **DO NOT** forget `OrganizationId` filtering - security breach waiting to happen
 3. **DO NOT** hard-code status values - use `ApplicationConstants` classes
-4. **DO NOT** hard delete entities - always soft delete (check `SoftDeleteEnabled` setting)
+4. **DO NOT** use archive as a substitute for permanent delete, or delete without cascade confirmation
 5. **DO NOT** forget to set audit fields (`CreatedBy`, `CreatedOn`) when creating entities
 6. **DO NOT** query without `.Include()` for navigation properties you'll need
 7. **DO NOT** use `!` null-forgiving operator without null checks - validate properly

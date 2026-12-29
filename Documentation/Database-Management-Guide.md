@@ -737,16 +737,16 @@ schema change.
 
 ```sql
 -- View all properties
-SELECT * FROM Properties WHERE IsDeleted = 0;
+SELECT * FROM Properties WHERE IsArchived = 0;
 
 -- Count active leases
 SELECT COUNT(*) FROM Leases WHERE Status = 'Active';
 
 -- Total rent collected this year
-SELECT SUM(Amount) FROM Payments WHERE PaidOn >= '2026-01-01' AND IsDeleted = 0;
+SELECT SUM(Amount) FROM Payments WHERE PaidOn >= '2026-01-01' AND IsArchived = 0;
 
 -- Find overdue invoices
-SELECT * FROM Invoices WHERE DueOn < date('now') AND Status = 'Pending' AND IsDeleted = 0;
+SELECT * FROM Invoices WHERE DueOn < date('now') AND Status = 'Pending' AND IsArchived = 0;
 ```
 
 **<img src="https://raw.githubusercontent.com/xnodeoncode/Nine/main/Documentation/images/icons/exclamation-triangle-fill.svg" width="16" height="16" alt=""> Warning:**
@@ -765,7 +765,7 @@ Export data for analysis or migration:
 -- Export properties to CSV
 .mode csv
 .output properties.csv
-SELECT * FROM Properties WHERE IsDeleted = 0;
+SELECT * FROM Properties WHERE IsArchived = 0;
 .output stdout
 
 -- Export financial summary
@@ -779,7 +779,7 @@ SELECT
 FROM Leases l
 JOIN Properties p ON l.PropertyId = p.Id
 LEFT JOIN Invoices i ON i.LeaseId = l.Id
-WHERE l.IsDeleted = 0
+WHERE l.IsArchived = 0
 GROUP BY l.PropertyId, p.Address;
 .output stdout
 ```

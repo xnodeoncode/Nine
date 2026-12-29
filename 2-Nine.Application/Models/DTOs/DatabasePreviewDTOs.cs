@@ -5,18 +5,16 @@ namespace Nine.Application.Models.DTOs;
 /// </summary>
 public class DatabasePreviewData
 {
+    public List<DatabaseTablePreview> Tables { get; set; } = new();
     public int PropertyCount { get; set; }
     public int TenantCount { get; set; }
     public int LeaseCount { get; set; }
     public int InvoiceCount { get; set; }
     public int PaymentCount { get; set; }
-    public int MaintenanceCount { get; set; }
     public int RepairCount { get; set; }
     public int DocumentCount { get; set; }
     public int CalendarEventCount { get; set; }
     public int InspectionCount { get; set; }
-    public int ChecklistCount { get; set; }
-    public int ChecklistItemCount { get; set; }
     public int SecurityDepositCount { get; set; }
     public int NoteCount { get; set; }
     public int NotificationCount { get; set; }
@@ -26,15 +24,21 @@ public class DatabasePreviewData
     public List<LeasePreview> Leases { get; set; } = new();
     public List<InvoicePreview> Invoices { get; set; } = new();
     public List<PaymentPreview> Payments { get; set; } = new();
-    public List<MaintenancePreview> MaintenanceRequests { get; set; } = new();
     public List<RepairPreview> Repairs { get; set; } = new();
     public List<CalendarEventPreview> CalendarEvents { get; set; } = new();
     public List<InspectionPreview> Inspections { get; set; } = new();
-    public List<ChecklistPreview> Checklists { get; set; } = new();
-    public List<ChecklistItemPreview> ChecklistItems { get; set; } = new();
     public List<SecurityDepositPreview> SecurityDeposits { get; set; } = new();
     public List<NotePreview> Notes { get; set; } = new();
     public List<NotificationPreview> Notifications { get; set; } = new();
+}
+
+public class DatabaseTablePreview
+{
+    public string TableName { get; set; } = string.Empty;
+    public int RowCount { get; set; }
+    public List<string> Columns { get; set; } = new();
+    public List<Dictionary<string, string?>> Rows { get; set; } = new();
+    public bool IsSystemTable { get; set; }
 }
 
 /// <summary>
@@ -109,20 +113,6 @@ public class PaymentPreview
 }
 
 /// <summary>
-/// DTO for maintenance request preview in read-only database view
-/// </summary>
-public class MaintenancePreview
-{
-    public Guid Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string PropertyAddress { get; set; } = string.Empty;
-    public string RequestType { get; set; } = string.Empty;
-    public string Priority { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public DateTime RequestedOn { get; set; }
-}
-
-/// <summary>
 /// DTO for repair preview in read-only database view
 /// </summary>
 public class RepairPreview
@@ -157,28 +147,6 @@ public class InspectionPreview
     public DateTime CompletedOn { get; set; }
     public string InspectionType { get; set; } = string.Empty;
     public string? InspectedBy { get; set; }
-}
-
-/// <summary>
-/// DTO for checklist preview in read-only database view
-/// </summary>
-public class ChecklistPreview
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string ChecklistType { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-}
-
-/// <summary>
-/// DTO for checklist item preview in read-only database view
-/// </summary>
-public class ChecklistItemPreview
-{
-    public Guid Id { get; set; }
-    public Guid ChecklistId { get; set; }
-    public string ItemText { get; set; } = string.Empty;
-    public int ItemOrder { get; set; }
 }
 
 /// <summary>
@@ -248,22 +216,22 @@ public class ImportResult
     public int LeasesImported { get; set; }
     public int InvoicesImported { get; set; }
     public int PaymentsImported { get; set; }
-    public int MaintenanceRequestsImported { get; set; }
     public int RepairsImported { get; set; }
     public int DocumentsImported { get; set; }
     public int CalendarEventsImported { get; set; }
     public int InspectionsImported { get; set; }
-    public int ChecklistsImported { get; set; }
-    public int ChecklistItemsImported { get; set; }
     public int SecurityDepositsImported { get; set; }
     public int NotesImported { get; set; }
     public int NotificationsImported { get; set; }
+    public int SampleDataSkipped { get; set; }
+    public Dictionary<string, int> AdditionalTableCounts { get; set; } = new();
     public List<string> Errors { get; set; } = new();
 
     public int TotalImported => PropertiesImported + TenantsImported + LeasesImported
-        + InvoicesImported + PaymentsImported + MaintenanceRequestsImported + RepairsImported + DocumentsImported
-        + CalendarEventsImported + InspectionsImported + ChecklistsImported + ChecklistItemsImported
-        + SecurityDepositsImported + NotesImported + NotificationsImported;
+        + InvoicesImported + PaymentsImported + RepairsImported + DocumentsImported
+        + CalendarEventsImported + InspectionsImported
+        + SecurityDepositsImported + NotesImported + NotificationsImported
+        + AdditionalTableCounts.Values.Sum();
 }
 
 /// <summary>

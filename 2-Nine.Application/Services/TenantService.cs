@@ -46,7 +46,7 @@ namespace Nine.Application.Services
                     .Include(t => t.Leases)
                     .FirstOrDefaultAsync(t => t.Id == tenantId && 
                                             t.OrganizationId == organizationId && 
-                                            !t.IsDeleted);
+                                            !t.IsArchived);
             }
             catch (Exception ex)
             {
@@ -73,7 +73,7 @@ namespace Nine.Application.Services
                 return await _context.Tenants
                     .Include(t => t.Leases)
                         .ThenInclude(l => l.Property)
-                    .Where(t => !t.IsDeleted && !t.IsArchived && t.OrganizationId == organizationId)
+                    .Where(t => !t.IsArchived && t.OrganizationId == organizationId)
                     .ToListAsync();
             }
             catch (Exception ex)
@@ -101,7 +101,7 @@ namespace Nine.Application.Services
                 return await _context.Tenants
                     .Include(t => t.Leases)
                         .ThenInclude(l => l.Property)
-                    .Where(t => !t.IsDeleted && t.IsArchived && t.OrganizationId == organizationId)
+                    .Where(t => t.IsArchived && t.OrganizationId == organizationId)
                     .ToListAsync();
             }
             catch (Exception ex)
@@ -135,7 +135,7 @@ namespace Nine.Application.Services
                 .AnyAsync(t => t.Email == tenant.Email && 
                              t.Id != tenant.Id && 
                              t.OrganizationId == organizationId &&
-                             !t.IsDeleted);
+                             !t.IsArchived);
 
             if (emailExists)
             {
@@ -147,7 +147,7 @@ namespace Nine.Application.Services
                 .AnyAsync(t => t.IdentificationNumber == tenant.IdentificationNumber && 
                              t.Id != tenant.Id && 
                              t.OrganizationId == organizationId &&
-                             !t.IsDeleted);
+                             !t.IsArchived);
 
             if (idNumberExists)
             {
@@ -180,7 +180,7 @@ namespace Nine.Application.Services
                     .Include(t => t.Leases)
                     .FirstOrDefaultAsync(t => t.IdentificationNumber == identificationNumber && 
                                             t.OrganizationId == organizationId && 
-                                            !t.IsDeleted);
+                                            !t.IsArchived);
             }
             catch (Exception ex)
             {
@@ -208,7 +208,7 @@ namespace Nine.Application.Services
                     .Include(t => t.Leases)
                     .FirstOrDefaultAsync(t => t.Email == email && 
                                             t.OrganizationId == organizationId && 
-                                            !t.IsDeleted);
+                                            !t.IsArchived);
             }
             catch (Exception ex)
             {
@@ -233,8 +233,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 return await _context.Tenants
-                    .Where(t => !t.IsDeleted && 
-                               t.IsActive && 
+                    .Where(t => !t.IsArchived && t.IsActive && 
                                t.OrganizationId == organizationId)
                     .ToListAsync();
             }
@@ -261,12 +260,11 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 return await _context.Tenants
-                    .Where(t => !t.IsDeleted && 
-                               t.OrganizationId == organizationId)
+                    .Where(t => !t.IsArchived && t.OrganizationId == organizationId)
                     .Where(t => _context.Leases.Any(l =>
                         l.TenantId == t.Id &&
                         l.IsActive &&
-                        !l.IsDeleted))
+                        !l.IsArchived))
                     .ToListAsync();
             }
             catch (Exception ex)
@@ -295,8 +293,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Tenant)
                     .Where(l => l.PropertyId == propertyId && 
                                l.Tenant!.OrganizationId == organizationId && 
-                               !l.IsDeleted && 
-                               !l.Tenant.IsDeleted)
+                               !l.IsArchived && 
+                                                              !l.Tenant.IsArchived)
                     .ToListAsync();
 
                 var tenantIds = leases.Select(l => l.TenantId).Distinct().ToList();
@@ -304,7 +302,7 @@ namespace Nine.Application.Services
                 return await _context.Tenants
                     .Where(t => tenantIds.Contains(t.Id) && 
                                t.OrganizationId == organizationId && 
-                               !t.IsDeleted)
+                               !t.IsArchived)
                     .ToListAsync();
             }
             catch (Exception ex)
@@ -333,8 +331,8 @@ namespace Nine.Application.Services
                     .Include(l => l.Tenant)
                     .Where(l => l.Id == leaseId && 
                                l.Tenant!.OrganizationId == organizationId && 
-                               !l.IsDeleted && 
-                               !l.Tenant.IsDeleted)
+                               !l.IsArchived && 
+                                                              !l.Tenant.IsArchived)
                     .ToListAsync();
 
                 var tenantIds = leases.Select(l => l.TenantId).Distinct().ToList();
@@ -342,7 +340,7 @@ namespace Nine.Application.Services
                 return await _context.Tenants
                     .Where(t => tenantIds.Contains(t.Id) && 
                                t.OrganizationId == organizationId && 
-                               !t.IsDeleted)
+                               !t.IsArchived)
                     .ToListAsync();
             }
             catch (Exception ex)
@@ -370,7 +368,7 @@ namespace Nine.Application.Services
                 if (string.IsNullOrWhiteSpace(searchTerm))
                 {
                     return await _context.Tenants
-                        .Where(t => !t.IsDeleted && t.OrganizationId == organizationId)
+                        .Where(t => !t.IsArchived && t.OrganizationId == organizationId)
                         .OrderBy(t => t.LastName)
                         .ThenBy(t => t.FirstName)
                         .Take(20)
@@ -378,8 +376,7 @@ namespace Nine.Application.Services
                 }
 
                 return await _context.Tenants
-                    .Where(t => !t.IsDeleted &&
-                               t.OrganizationId == organizationId &&
+                    .Where(t => !t.IsArchived && t.OrganizationId == organizationId &&
                                (t.FirstName.Contains(searchTerm) ||
                                 t.LastName.Contains(searchTerm) ||
                                 t.Email.Contains(searchTerm) ||
@@ -422,16 +419,16 @@ namespace Nine.Application.Services
                 var totalInvoiced = await _context.Invoices
                     .Where(i => i.Lease.TenantId == tenantId &&
                                i.Lease.Property.OrganizationId == organizationId &&
-                               !i.IsDeleted &&
-                               !i.Lease.IsDeleted)
+                               !i.IsArchived &&
+                                                              !i.Lease.IsArchived)
                     .SumAsync(i => i.Amount);
 
                 // Calculate total paid amount
                 var totalPaid = await _context.Payments
                     .Where(p => p.Invoice.Lease.TenantId == tenantId &&
                                p.Invoice.Lease.Property.OrganizationId == organizationId &&
-                               !p.IsDeleted &&
-                               !p.Invoice.IsDeleted)
+                               !p.IsArchived &&
+                                                              !p.Invoice.IsArchived)
                     .SumAsync(p => p.Amount);
 
                 return totalInvoiced - totalPaid;
@@ -462,30 +459,48 @@ namespace Nine.Application.Services
                 .Select(l => l.Id)
                 .ToListAsync();
 
-            foreach (var leaseId in leaseIds)
-            {
-                var invoiceIds = await _context.Invoices
-                    .Where(i => i.LeaseId == leaseId)
-                    .Select(i => i.Id)
-                    .ToListAsync();
+            var invoiceIds = await _context.Invoices
+                .Where(i => leaseIds.Contains(i.LeaseId))
+                .Select(i => i.Id)
+                .ToListAsync();
+            var payments = await _context.Payments
+                .Where(p => invoiceIds.Contains(p.InvoiceId))
+                .ToListAsync();
+            _context.Payments.RemoveRange(payments);
 
-                foreach (var invoiceId in invoiceIds)
-                {
-                    var payments = await _context.Payments.Where(p => p.InvoiceId == invoiceId).ToListAsync();
-                    _context.Payments.RemoveRange(payments);
-                }
+            var invoices = await _context.Invoices
+                .Where(i => leaseIds.Contains(i.LeaseId))
+                .ToListAsync();
+            _context.Invoices.RemoveRange(invoices);
 
-                var invoices = await _context.Invoices.Where(i => i.LeaseId == leaseId).ToListAsync();
-                _context.Invoices.RemoveRange(invoices);
-            }
-
-            var securityDeposits = await _context.SecurityDeposits.Where(s => s.TenantId == id).ToListAsync();
+            var securityDeposits = await _context.SecurityDeposits
+                .Where(s => s.TenantId == id || leaseIds.Contains(s.LeaseId))
+                .ToListAsync();
             _context.SecurityDeposits.RemoveRange(securityDeposits);
+
+            var inspections = await _context.Inspections
+                .Where(i => i.LeaseId.HasValue && leaseIds.Contains(i.LeaseId.Value))
+                .ToListAsync();
+            _context.Inspections.RemoveRange(inspections);
+
+            var repairs = await _context.Repairs
+                .Where(r => r.LeaseId.HasValue && leaseIds.Contains(r.LeaseId.Value))
+                .ToListAsync();
+            _context.Repairs.RemoveRange(repairs);
+
+            var calendarEvents = await _context.CalendarEvents
+                .Where(e => e.SourceEntityType == nameof(Lease) &&
+                            e.SourceEntityId.HasValue &&
+                            leaseIds.Contains(e.SourceEntityId.Value))
+                .ToListAsync();
+            _context.CalendarEvents.RemoveRange(calendarEvents);
 
             var leases = await _context.Leases.Where(l => l.TenantId == id).ToListAsync();
             _context.Leases.RemoveRange(leases);
 
-            var documents = await _context.Documents.Where(d => d.TenantId == id).ToListAsync();
+            var documents = await _context.Documents
+                .Where(d => d.TenantId == id || d.LeaseId.HasValue && leaseIds.Contains(d.LeaseId.Value))
+                .ToListAsync();
             _context.Documents.RemoveRange(documents);
 
             await _context.SaveChangesAsync();
@@ -510,11 +525,31 @@ namespace Nine.Application.Services
         /// </summary>
         public override async Task<CascadeSummary> GetDeleteCascadeSummaryAsync(Guid id)
         {
+            var leaseIds = await _context.Leases
+                .Where(x => x.TenantId == id)
+                .Select(x => x.Id)
+                .ToListAsync();
+            var invoiceIds = await _context.Invoices
+                .Where(x => leaseIds.Contains(x.LeaseId))
+                .Select(x => x.Id)
+                .ToListAsync();
+
             var counts = new Dictionary<string, int>
             {
-                ["Leases"] = await _context.Leases.CountAsync(x => x.TenantId == id && !x.IsDeleted),
-                ["Documents"] = await _context.Documents.CountAsync(x => x.TenantId == id && !x.IsDeleted),
-                ["Security Deposits"] = await _context.SecurityDeposits.CountAsync(x => x.TenantId == id && !x.IsDeleted),
+                ["Leases"] = leaseIds.Count,
+                ["Invoices"] = invoiceIds.Count,
+                ["Payments"] = await _context.Payments.CountAsync(x => invoiceIds.Contains(x.InvoiceId)),
+                ["Documents"] = await _context.Documents.CountAsync(x =>
+                    x.TenantId == id || x.LeaseId.HasValue && leaseIds.Contains(x.LeaseId.Value)),
+                ["Security Deposits"] = await _context.SecurityDeposits.CountAsync(x => x.TenantId == id && !x.IsArchived),
+                ["Inspections"] = await _context.Inspections.CountAsync(x =>
+                    x.LeaseId.HasValue && leaseIds.Contains(x.LeaseId.Value)),
+                ["Repairs"] = await _context.Repairs.CountAsync(x =>
+                    x.LeaseId.HasValue && leaseIds.Contains(x.LeaseId.Value)),
+                ["Calendar Events"] = await _context.CalendarEvents.CountAsync(x =>
+                    x.SourceEntityType == nameof(Lease) &&
+                    x.SourceEntityId.HasValue &&
+                    leaseIds.Contains(x.SourceEntityId.Value)),
             };
             return new CascadeSummary { EntityName = "Tenant", Counts = counts };
         }
@@ -526,8 +561,8 @@ namespace Nine.Application.Services
         {
             var counts = new Dictionary<string, int>
             {
-                ["Leases"] = await _context.Leases.CountAsync(x => x.TenantId == id && !x.IsDeleted && !x.IsArchived),
-                ["Documents"] = await _context.Documents.CountAsync(x => x.TenantId == id && !x.IsDeleted && !x.IsArchived),
+                ["Leases"] = await _context.Leases.CountAsync(x => x.TenantId == id && !x.IsArchived),
+                ["Documents"] = await _context.Documents.CountAsync(x => x.TenantId == id && !x.IsArchived),
             };
             return new CascadeSummary { EntityName = "Tenant", Counts = counts };
         }
@@ -539,7 +574,7 @@ namespace Nine.Application.Services
         public async Task<bool> HasActiveLeasesAsync(Guid id)
         {
             return await _context.Leases
-                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsDeleted);
+                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsArchived);
         }
 
         /// <summary>
@@ -550,7 +585,7 @@ namespace Nine.Application.Services
         public override async Task<bool> ArchiveAsync(Guid id)
         {
             bool hasActiveLeases = await _context.Leases
-                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsDeleted);
+                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsArchived);
 
             if (hasActiveLeases)
                 throw new InvalidOperationException("Cannot archive a tenant with active leases.");
@@ -559,7 +594,7 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             int rows = await _context.Tenants
-                .Where(t => t.Id == id && !t.IsDeleted && !t.IsArchived)
+                .Where(t => t.Id == id && !t.IsArchived)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(t => t.IsArchived, true)
                     .SetProperty(t => t.ArchivedOn, now)
@@ -575,7 +610,7 @@ namespace Nine.Application.Services
         public async Task<bool> ArchiveWithLeasesAsync(Guid id)
         {
             bool hasActiveLeases = await _context.Leases
-                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsDeleted);
+                .AnyAsync(l => l.TenantId == id && l.IsActive && !l.IsArchived);
 
             if (hasActiveLeases)
                 throw new InvalidOperationException("Cannot archive a tenant with active leases.");
@@ -584,21 +619,21 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             List<Guid> leaseIds = await _context.Leases
-                .Where(l => l.TenantId == id && !l.IsDeleted && !l.IsArchived)
+                .Where(l => l.TenantId == id && !l.IsArchived)
                 .Select(l => l.Id)
                 .ToListAsync();
 
             if (leaseIds.Count > 0)
             {
                 List<Guid> invoiceIds = await _context.Invoices
-                    .Where(x => leaseIds.Contains(x.LeaseId) && !x.IsDeleted && !x.IsArchived)
+                    .Where(x => leaseIds.Contains(x.LeaseId) && !x.IsArchived)
                     .Select(x => x.Id)
                     .ToListAsync();
 
                 if (invoiceIds.Count > 0)
                 {
                     await _context.Payments
-                        .Where(p => invoiceIds.Contains(p.InvoiceId) && !p.IsDeleted && !p.IsArchived)
+                        .Where(p => invoiceIds.Contains(p.InvoiceId) && !p.IsArchived)
                         .ExecuteUpdateAsync(s => s
                             .SetProperty(p => p.IsArchived, true)
                             .SetProperty(p => p.ArchivedOn, now)
@@ -606,14 +641,14 @@ namespace Nine.Application.Services
                 }
 
                 await _context.Invoices
-                    .Where(x => leaseIds.Contains(x.LeaseId) && !x.IsDeleted && !x.IsArchived)
+                    .Where(x => leaseIds.Contains(x.LeaseId) && !x.IsArchived)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.IsArchived, true)
                         .SetProperty(x => x.ArchivedOn, now)
                         .SetProperty(x => x.ArchivedBy, userId));
 
                 await _context.Documents
-                    .Where(x => x.LeaseId != null && leaseIds.Contains(x.LeaseId.Value) && !x.IsDeleted && !x.IsArchived)
+                    .Where(x => x.LeaseId != null && leaseIds.Contains(x.LeaseId.Value) && !x.IsArchived)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.IsArchived, true)
                         .SetProperty(x => x.ArchivedOn, now)
@@ -628,14 +663,14 @@ namespace Nine.Application.Services
             }
 
             await _context.Documents
-                .Where(x => x.TenantId == id && !x.IsDeleted && !x.IsArchived)
+                .Where(x => x.TenantId == id && !x.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.IsArchived, true)
                     .SetProperty(x => x.ArchivedOn, now)
                     .SetProperty(x => x.ArchivedBy, userId));
 
             int rows = await _context.Tenants
-                .Where(t => t.Id == id && !t.IsDeleted && !t.IsArchived)
+                .Where(t => t.Id == id && !t.IsArchived)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(t => t.IsArchived, true)
                     .SetProperty(t => t.ArchivedOn, now)

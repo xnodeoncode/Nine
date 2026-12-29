@@ -61,7 +61,7 @@ public class ExpenseGenerationService
         var earliestAllowed = GetEarliestAutoGenerationDate(asOfDate);
 
         var candidates = await _context.PropertyExpenses
-            .Where(e => !e.IsDeleted)
+            .Where(e => !e.IsArchived)
             .Where(e => !e.EndDate.HasValue || e.EndDate.Value >= earliestAllowed)
             .Where(e => e.RecurrencePattern.Frequency != ApplicationConstants.ExpenseFrequencies.OneTime)
             .ToListAsync();

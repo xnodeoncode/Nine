@@ -2,6 +2,7 @@
 @using Nine.Application.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using Nine.Shared.UI.Services
+@using Nine.Shared.UI.Components.Common
 
 @inject ToastService ToastService
 @inject NavigationManager NavigationManager
@@ -9,6 +10,15 @@
 @inject DocumentService DocumentService
 @inject IJSRuntime JSRuntime
 @rendermode InteractiveServer
+
+@if (document != null)
+{
+    <PdfViewerModal IsVisible="@showPdfViewer"
+                    Title="Invoice PDF"
+                    FileName="@document.FileName"
+                    FileData="@document.FileData"
+                    OnClose="ClosePdfViewer" />
+}
 
 @if (invoice == null)
 {
@@ -328,6 +338,7 @@ else
     private Invoice? invoice;
     private bool isGenerating = false;
     private Document? document = null;
+    private bool showPdfViewer;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
@@ -386,21 +397,15 @@ else
         }
     }
 
-    private async Task ViewDocument()
+    private void ViewDocument()
     {
         if (document != null)
-        {
-            try
-            {
-                var base64Data = Convert.ToBase64String(document.FileData);
-                await JSRuntime.InvokeVoidAsync("viewFile", base64Data, document.FileType);
-            }
-            catch (JSException)
-            {
-                // The browser may be unavailable or the JavaScript function may fail.
-                ToastService.ShowError("Failed to view document.");
-            }
-        }
+            showPdfViewer = true;
+    }
+
+    private void ClosePdfViewer()
+    {
+        showPdfViewer = false;
     }
 
     private async Task DownloadDocument()
@@ -446,7 +451,7 @@ else
                 LeaseId = invoice.LeaseId,
                 PropertyId = invoice.Lease?.PropertyId,
                 TenantId = invoice.Lease?.TenantId,
-                IsDeleted = false
+                IsArchived = false
             };
 
             // Save to database

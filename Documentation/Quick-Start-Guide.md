@@ -445,6 +445,19 @@ If the application was installed using the Windows Installer for Nine,
 2. Search for the Nine application
 3. Select Uninstall
 
+For portable cleanup or explicit data/key removal, preview the PowerShell
+removal plan before applying it:
+
+```powershell
+nine-tool remove -WhatIf
+nine-tool remove -Only Nine-<app-version>-x64-Portable.exe
+nine-tool remove -RemoveData
+nine-tool remove -RemoveKeychainOnly
+```
+
+The installer and portable executable do not remove `%APPDATA%\Nine`, so
+databases and backups are preserved until `-RemoveData` is explicitly selected.
+
 ---
 
 ## Additional Resources

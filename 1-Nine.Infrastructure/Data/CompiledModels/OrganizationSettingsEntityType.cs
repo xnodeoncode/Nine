@@ -19,7 +19,7 @@ public partial class OrganizationSettingsEntityType
             "Nine.Core.Entities.OrganizationSettings",
             typeof(OrganizationSettings),
             baseEntityType,
-            propertyCount: 31,
+            propertyCount: 21,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -30,27 +30,6 @@ public partial class OrganizationSettingsEntityType
             fieldInfo: typeof(BaseModel).GetField("<Id>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             afterSaveBehavior: PropertySaveBehavior.Throw,
             sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
-
-        var allowTenantDividendChoice = runtimeEntityType.AddProperty(
-            "AllowTenantDividendChoice",
-            typeof(bool),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("AllowTenantDividendChoice", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<AllowTenantDividendChoice>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var applicationExpirationDays = runtimeEntityType.AddProperty(
-            "ApplicationExpirationDays",
-            typeof(int),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("ApplicationExpirationDays", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<ApplicationExpirationDays>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-
-        var applicationFeeEnabled = runtimeEntityType.AddProperty(
-            "ApplicationFeeEnabled",
-            typeof(bool),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("ApplicationFeeEnabled", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<ApplicationFeeEnabled>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
 
         var archivedBy = runtimeEntityType.AddProperty(
             "ArchivedBy",
@@ -88,41 +67,11 @@ public partial class OrganizationSettingsEntityType
             fieldInfo: typeof(BaseModel).GetField("<CreatedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
 
-        var defaultApplicationFee = runtimeEntityType.AddProperty(
-            "DefaultApplicationFee",
-            typeof(decimal),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("DefaultApplicationFee", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<DefaultApplicationFee>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            precision: 18,
-            scale: 2,
-            sentinel: 0m);
-
-        var defaultDividendPaymentMethod = runtimeEntityType.AddProperty(
-            "DefaultDividendPaymentMethod",
-            typeof(string),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("DefaultDividendPaymentMethod", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<DefaultDividendPaymentMethod>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-
-        var dividendDistributionMonth = runtimeEntityType.AddProperty(
-            "DividendDistributionMonth",
-            typeof(int),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("DividendDistributionMonth", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<DividendDistributionMonth>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-
         var isArchived = runtimeEntityType.AddProperty(
             "IsArchived",
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(
@@ -202,16 +151,6 @@ public partial class OrganizationSettingsEntityType
             providerPropertyType: typeof(string));
         organizationId.SetSentinelFromProviderValue("00000000-0000-0000-0000-000000000000");
 
-        var organizationSharePercentage = runtimeEntityType.AddProperty(
-            "OrganizationSharePercentage",
-            typeof(decimal),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("OrganizationSharePercentage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<OrganizationSharePercentage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            precision: 18,
-            scale: 6,
-            sentinel: 0m);
-        organizationSharePercentage.AddAnnotation("Relational:ColumnType", "decimal(18,6)");
-
         var paymentReminderDaysBefore = runtimeEntityType.AddProperty(
             "PaymentReminderDaysBefore",
             typeof(int),
@@ -233,13 +172,6 @@ public partial class OrganizationSettingsEntityType
             fieldInfo: typeof(OrganizationSettings).GetField("<RefundProcessingDays>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: 0);
 
-        var securityDepositInvestmentEnabled = runtimeEntityType.AddProperty(
-            "SecurityDepositInvestmentEnabled",
-            typeof(bool),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("SecurityDepositInvestmentEnabled", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<SecurityDepositInvestmentEnabled>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
         var securityDepositMultiplier = runtimeEntityType.AddProperty(
             "SecurityDepositMultiplier",
             typeof(decimal),
@@ -249,13 +181,6 @@ public partial class OrganizationSettingsEntityType
             scale: 2,
             sentinel: 0m);
         securityDepositMultiplier.AddAnnotation("Relational:ColumnType", "decimal(18,2)");
-
-        var tourNoShowGracePeriodHours = runtimeEntityType.AddProperty(
-            "TourNoShowGracePeriodHours",
-            typeof(int),
-            propertyInfo: typeof(OrganizationSettings).GetProperty("TourNoShowGracePeriodHours", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(OrganizationSettings).GetField("<TourNoShowGracePeriodHours>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

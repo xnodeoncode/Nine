@@ -8,7 +8,7 @@ namespace Nine.Core.Entities
     public class WorkflowAuditLog : BaseModel
     {
         /// <summary>
-        /// Type of entity (Application, Lease, MaintenanceRequest, etc.)
+        /// Type of entity (Lease, Repair, Property, etc.)
         /// </summary>
         public required string EntityType { get; set; }
 

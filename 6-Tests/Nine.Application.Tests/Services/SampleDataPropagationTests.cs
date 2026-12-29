@@ -57,7 +57,6 @@ namespace Nine.Application.Tests.Services
             _settingsMock = new Mock<IOptions<ApplicationSettings>>();
             _settingsMock.Setup(x => x.Value).Returns(new ApplicationSettings
             {
-                SoftDeleteEnabled = true
             });
         }
 

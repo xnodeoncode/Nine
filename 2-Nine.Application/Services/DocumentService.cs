@@ -105,7 +105,8 @@ namespace Nine.Application.Services
                     .Include(d => d.Invoice)
                     .Include(d => d.Payment)
                     .Where(d => d.Id == documentId
-                        && !d.IsDeleted
+                        && !d.IsArchived
+
                         && d.OrganizationId == organizationId)
                     .FirstOrDefaultAsync();
 
@@ -137,7 +138,7 @@ namespace Nine.Application.Services
                         .ThenInclude(l => l!.Tenant)
                     .Include(d => d.Invoice)
                     .Include(d => d.Payment)
-                    .Where(d => !d.IsDeleted && (includeArchived || !d.IsArchived) && d.OrganizationId == organizationId)
+                    .Where(d => (includeArchived || !d.IsArchived) && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
                     .ToListAsync();
             }
@@ -166,7 +167,7 @@ namespace Nine.Application.Services
                     .Include(d => d.Tenant)
                     .Include(d => d.Lease)
                     .Where(d => d.PropertyId == propertyId
-                        && !d.IsDeleted
+
                         && !d.IsArchived
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
@@ -193,7 +194,7 @@ namespace Nine.Application.Services
                     .Include(d => d.Tenant)
                     .Include(d => d.Lease)
                     .Where(d => d.TenantId == tenantId
-                        && !d.IsDeleted
+
                         && !d.IsArchived
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
@@ -221,7 +222,7 @@ namespace Nine.Application.Services
                     .Include(d => d.Lease)
                         .ThenInclude(l => l!.Tenant)
                     .Where(d => d.LeaseId == leaseId
-                        && !d.IsDeleted
+
                         && !d.IsArchived
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
@@ -246,7 +247,7 @@ namespace Nine.Application.Services
                 return await _context.Documents
                     .Include(d => d.Invoice)
                     .Where(d => d.InvoiceId == invoiceId
-                        && !d.IsDeleted
+
                         && !d.IsArchived
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
@@ -271,7 +272,8 @@ namespace Nine.Application.Services
                 return await _context.Documents
                     .Include(d => d.Payment)
                     .Where(d => d.PaymentId == paymentId
-                        && !d.IsDeleted
+                        && !d.IsArchived
+
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
                     .ToListAsync();
@@ -295,7 +297,7 @@ namespace Nine.Application.Services
                 return await _context.Documents
                     .Include(d => d.Repair)
                     .Where(d => d.RepairId == repairId
-                        && !d.IsDeleted
+
                         && !d.IsArchived
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
@@ -322,7 +324,8 @@ namespace Nine.Application.Services
                     .Include(d => d.Tenant)
                     .Include(d => d.Lease)
                     .Where(d => d.DocumentType == documentType
-                        && !d.IsDeleted
+                        && !d.IsArchived
+
                         && d.OrganizationId == organizationId)
                     .OrderByDescending(d => d.CreatedOn)
                     .ToListAsync();
@@ -350,7 +353,7 @@ namespace Nine.Application.Services
                         .Include(d => d.Property)
                         .Include(d => d.Tenant)
                         .Include(d => d.Lease)
-                        .Where(d => !d.IsDeleted && d.OrganizationId == organizationId)
+                        .Where(d => !d.IsArchived && d.OrganizationId == organizationId)
                         .OrderByDescending(d => d.CreatedOn)
                         .Take(maxResults)
                         .ToListAsync();
@@ -362,7 +365,7 @@ namespace Nine.Application.Services
                     .Include(d => d.Property)
                     .Include(d => d.Tenant)
                     .Include(d => d.Lease)
-                    .Where(d => !d.IsDeleted
+                    .Where(d => !d.IsArchived
                         && d.OrganizationId == organizationId
                         && (d.FileName.ToLower().Contains(searchLower)
                             || d.Description.ToLower().Contains(searchLower)))
@@ -387,7 +390,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 return await _context.Documents
-                    .Where(d => !d.IsDeleted && d.OrganizationId == organizationId)
+                    .Where(d => !d.IsArchived && d.OrganizationId == organizationId)
                     .SumAsync(d => d.FileSize);
             }
             catch (Exception ex)
@@ -410,7 +413,7 @@ namespace Nine.Application.Services
                     .Include(d => d.Property)
                     .Include(d => d.Tenant)
                     .Include(d => d.Lease)
-                    .Where(d => !d.IsDeleted
+                    .Where(d => !d.IsArchived
                         && d.OrganizationId == organizationId
                         && d.CreatedOn >= startDate
                         && d.CreatedOn <= endDate)
@@ -434,7 +437,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 return await _context.Documents
-                    .Where(d => !d.IsDeleted && d.OrganizationId == organizationId)
+                    .Where(d => !d.IsArchived && d.OrganizationId == organizationId)
                     .GroupBy(d => d.DocumentType)
                     .Select(g => new { Type = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(x => x.Type, x => x.Count);
@@ -471,7 +474,7 @@ namespace Nine.Application.Services
             var now = DateTime.UtcNow;
 
             int rows = await _context.Documents
-                .Where(d => d.Id == id && !d.IsDeleted && !d.IsArchived)
+                .Where(d => d.Id == id && !d.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(d => d.IsArchived, true)
                     .SetProperty(d => d.ArchivedOn, now)

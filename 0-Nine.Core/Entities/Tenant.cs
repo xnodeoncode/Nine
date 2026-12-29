@@ -41,9 +41,6 @@ namespace Nine.Core.Entities {
         [StringLength(500)]
         public string Notes { get; set; } = string.Empty;
 
-        // Link back to prospect for audit trail
-        public Guid? ProspectiveTenantId { get; set; }
-
         // Navigation properties
         public virtual ICollection<Lease> Leases { get; set; } = new List<Lease>();
 

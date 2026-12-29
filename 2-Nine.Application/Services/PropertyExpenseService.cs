@@ -44,14 +44,14 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         if (result)
         {
             await _context.Set<ExpenseDue>()
-                .Where(d => d.PropertyExpenseId == id && !d.IsDeleted && !d.IsArchived)
+                .Where(d => d.PropertyExpenseId == id && !d.IsArchived)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(d => d.IsArchived, true)
                     .SetProperty(d => d.ArchivedOn, now)
                     .SetProperty(d => d.ArchivedBy, userId));
 
             await _context.Set<ExpensePayment>()
-                .Where(p => !p.IsDeleted && !p.IsArchived && p.ExpenseDue!.PropertyExpenseId == id)
+                .Where(p => !p.IsArchived && p.ExpenseDue!.PropertyExpenseId == id)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(p => p.IsArchived, true)
                     .SetProperty(p => p.ArchivedOn, now)
@@ -79,7 +79,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
 
         // Validate PropertyId exists and belongs to active organization
         var propertyExists = await _context.Properties
-            .AnyAsync(p => p.Id == entity.PropertyId && p.OrganizationId == orgId && !p.IsDeleted);
+            .AnyAsync(p => p.Id == entity.PropertyId && p.OrganizationId == orgId && !p.IsArchived);
 
         if (!propertyExists)
         {
@@ -221,7 +221,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(e => !e.IsDeleted && !e.IsArchived && e.OrganizationId == orgId)
+            .Where(e => !e.IsArchived && e.OrganizationId == orgId)
             .Include(e => e.Property)
             .OrderBy(e => e.Property!.Address)
             .ThenBy(e => e.ExpenseType)
@@ -236,7 +236,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(e => !e.IsDeleted && e.IsArchived && e.OrganizationId == orgId)
+            .Where(e => e.IsArchived && e.OrganizationId == orgId)
             .Include(e => e.Property)
             .OrderBy(e => e.Property!.Address)
             .ThenBy(e => e.ExpenseType)
@@ -251,7 +251,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(e => e.PropertyId == propertyId && !e.IsDeleted && !e.IsArchived && !e.EndDate.HasValue)
+            .Where(e => e.PropertyId == propertyId && !e.IsArchived && !e.EndDate.HasValue)
             .Include(e => e.Property)
             .Where(e => e.Property!.OrganizationId == orgId)
             .OrderBy(e => e.ExpenseType)
@@ -268,7 +268,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var orgId = await _userContext.GetActiveOrganizationIdAsync();
 
         return await _dbSet
-            .Where(e => e.PropertyId == propertyId && !e.IsDeleted)
+            .Where(e => e.PropertyId == propertyId && !e.IsArchived)
             .Include(e => e.Property)
             .Where(e => e.Property!.OrganizationId == orgId)
             // Expense was active at some point during the lease period
@@ -303,7 +303,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var today = DateTime.Today;
 
         var expenses = await _dbSet
-            .Where(e => !e.IsDeleted && !e.IsArchived && e.OrganizationId == orgId)
+            .Where(e => !e.IsArchived && e.OrganizationId == orgId)
             .Where(e => !e.EndDate.HasValue || e.EndDate.Value >= today)
             .ToListAsync();
 
@@ -322,7 +322,7 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
         var userId = await _userContext.GetUserIdAsync();
 
         var expense = await _dbSet
-            .FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted && e.OrganizationId == orgId);
+            .FirstOrDefaultAsync(e => e.Id == id && !e.IsArchived && e.OrganizationId == orgId);
 
         if (expense == null)
             throw new InvalidOperationException("Expense not found or does not belong to your organization.");
@@ -340,7 +340,8 @@ public class PropertyExpenseService : BaseService<PropertyExpense>
 
     /// <summary>
     /// Voids an expense entered in error. Deletes the record according to
-    /// ApplicationSettings.SoftDeleteEnabled (hard delete when disabled, soft delete when enabled).
+    /// The requested retention is controlled by explicit void/cancel/archive operations;
+    /// DeleteAsync is always a permanent delete.
     /// </summary>
     public async Task VoidExpenseAsync(Guid id)
     {

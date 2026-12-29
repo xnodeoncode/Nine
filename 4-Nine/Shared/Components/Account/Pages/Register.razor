@@ -237,7 +237,7 @@ else
                 ActiveOrganizationId = null, // Will be set during organization creation for first user
                 CreatedOn = DateTime.UtcNow,
                 CreatedBy = userId,
-                IsDeleted = false
+                IsArchived = false
             };
 
             await DbContext.UserProfiles.AddAsync(userProfile);

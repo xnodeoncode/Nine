@@ -21,8 +21,8 @@ public partial class PropertyEntityType
             "Nine.Core.Entities.Property",
             typeof(Property),
             baseEntityType,
-            propertyCount: 27,
-            navigationCount: 5,
+            propertyCount: 26,
+            navigationCount: 4,
             foreignKeyCount: 1,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -114,13 +114,6 @@ public partial class PropertyEntityType
             typeof(bool),
             propertyInfo: typeof(BaseModel).GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(BaseModel).GetField("<IsArchived>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-
-        var isDeleted = runtimeEntityType.AddProperty(
-            "IsDeleted",
-            typeof(bool),
-            propertyInfo: typeof(BaseModel).GetProperty("IsDeleted", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(BaseModel).GetField("<IsDeleted>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             sentinel: false);
 
         var isSampleData = runtimeEntityType.AddProperty(

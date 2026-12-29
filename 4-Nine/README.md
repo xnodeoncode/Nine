@@ -285,7 +285,7 @@ Nine. is intentionally constrained for an optimal user experience:
    git checkout -b feature/your-feature
    ```
 
-3. **Read [copilot-instructions.md](../.github/copilot-instructions.md)** before changing code. It describes the architecture, service patterns, organization isolation, soft delete, constants, dependency-injection registration and the database schema change process.
+3. **Read [copilot-instructions.md](../.github/copilot-instructions.md)** before changing code. It describes the architecture, service patterns, organization isolation, archived-record, constants, dependency-injection registration and the database schema change process.
 4. **Make your changes** and add tests for new functionality.
 5. **Merge your feature branch into your fork's `development`, then build and test there.** Everything must pass before you submit:
 

@@ -75,7 +75,7 @@ public class LeaseWorkflowServiceTests
         var notificationService = new NotificationService(
             context,
             mockUserContext.Object,
-            Options.Create(new ApplicationSettings { SoftDeleteEnabled = true }),
+            Options.Create(new ApplicationSettings {}),
             Mock.Of<IHubContext<NotificationHub>>(),
             Mock.Of<ILogger<NotificationService>>()
         );
@@ -113,7 +113,7 @@ public class LeaseWorkflowServiceTests
             OrganizationId = ctx.OrgId,
             FirstName = "Test",
             LastName = "Tenant",
-            Email = "tenant@test.com",
+            Email = $"{Guid.NewGuid():N}@test.com",
             PhoneNumber = "555-0100",
             IdentificationNumber = Guid.NewGuid().ToString("N")[..10], // Unique ID
             IsActive = leaseStatus == ApplicationConstants.LeaseStatuses.Active,
@@ -131,7 +131,7 @@ public class LeaseWorkflowServiceTests
             ZipCode = "12345",
             Status = leaseStatus == ApplicationConstants.LeaseStatuses.Active 
                 ? ApplicationConstants.PropertyStatuses.Occupied 
-                : ApplicationConstants.PropertyStatuses.LeasePending,
+                : ApplicationConstants.PropertyStatuses.Available,
             MonthlyRent = monthlyRent,
             CreatedBy = ctx.UserId,
             CreatedOn = DateTime.UtcNow
@@ -865,6 +865,51 @@ public class LeaseWorkflowServiceTests
 
         var dbLease = await ctx.Context.Leases.FirstAsync(l => l.Id == lease.Id);
         Assert.Equal(ApplicationConstants.LeaseStatuses.Active, dbLease.Status);
+    }
+
+    [Fact]
+    public async Task ExpireOverdueLeases_MixedData_CreatesSeparateSampleAndRealNotifications()
+    {
+        await using var ctx = await CreateTestContextAsync();
+        ctx.Context.OrganizationUsers.Add(new OrganizationUser
+        {
+            Id = Guid.NewGuid(),
+            OrganizationId = ctx.OrgId,
+            UserId = ctx.UserId,
+            Role = ApplicationConstants.OrganizationRoles.Owner,
+            GrantedBy = ctx.UserId,
+            GrantedOn = DateTime.UtcNow,
+            IsActive = true,
+            CreatedBy = ctx.UserId,
+            CreatedOn = DateTime.UtcNow
+        });
+
+        var (_, _, sampleLease) = await CreateTenantPropertyAndLeaseAsync(
+            ctx,
+            ApplicationConstants.LeaseStatuses.Active,
+            DateTime.Today.AddYears(-1),
+            DateTime.Today.AddDays(-1));
+        sampleLease.IsSampleData = true;
+
+        var (_, _, realLease) = await CreateTenantPropertyAndLeaseAsync(
+            ctx,
+            ApplicationConstants.LeaseStatuses.Active,
+            DateTime.Today.AddYears(-1),
+            DateTime.Today.AddDays(-1));
+        await ctx.Context.SaveChangesAsync();
+
+        var result = await ctx.WorkflowService.ExpireOverdueLeaseAsync();
+
+        Assert.True(result.Success);
+        Assert.Equal(2, result.Data);
+        List<Notification> notifications = await ctx.Context.Notifications
+            .Where(n => n.Title == "Expired Lease Notification")
+            .OrderBy(n => n.IsSampleData)
+            .ToListAsync();
+        Assert.Equal(2, notifications.Count);
+        Assert.False(notifications[0].IsSampleData);
+        Assert.True(notifications[1].IsSampleData);
+        Assert.All(notifications, notification => Assert.Contains("1 lease(s)", notification.Message));
     }
 
     #endregion

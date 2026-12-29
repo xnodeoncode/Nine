@@ -11,7 +11,7 @@ namespace Nine.Application.Services
 {
     /// <summary>
     /// Abstract base service providing common CRUD operations for entities.
-    /// Implements organization-based multi-tenancy, soft delete support, 
+    /// Implements organization-based multi-tenancy, archive visibility,
     /// and automatic audit field management.
     /// </summary>
     /// <typeparam name="TEntity">Entity type that inherits from BaseModel</typeparam>
@@ -41,7 +41,7 @@ namespace Nine.Application.Services
         /// <summary>
         /// Retrieves an entity by its ID with organization isolation.
         /// Returns null if entity not found or belongs to different organization.
-        /// Automatically filters out soft-deleted entities.
+        /// Returns archived entities when addressed directly by ID.
         /// </summary>
         public virtual async Task<TEntity?> GetByIdAsync(Guid id)
         {
@@ -56,7 +56,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 var entity = await _dbSet
-                    .FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted);
+                    .FirstOrDefaultAsync(e => e.Id == id && !e.IsArchived);
 
                 if (entity == null)
                 {
@@ -86,7 +86,7 @@ namespace Nine.Application.Services
 
         /// <summary>
         /// Retrieves all entities for the current organization.
-        /// Automatically filters out soft-deleted entities and applies organization isolation.
+        /// Filters archived entities and applies organization isolation.
         /// </summary>
         public virtual async Task<List<TEntity>> GetAllAsync()
         {
@@ -100,7 +100,7 @@ namespace Nine.Application.Services
 
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
-                IQueryable<TEntity> query = _dbSet.Where(e => !e.IsDeleted && !e.IsArchived);
+                IQueryable<TEntity> query = _dbSet.Where(e => !e.IsArchived);
 
                 // Apply organization filter if entity has OrganizationId property
                 if (typeof(TEntity).GetProperty("OrganizationId") != null)
@@ -205,7 +205,7 @@ namespace Nine.Application.Services
 
                 // Verify entity exists and belongs to organization
                 var existing = await _dbSet
-                    .FirstOrDefaultAsync(e => e.Id == entity.Id && !e.IsDeleted);
+                    .FirstOrDefaultAsync(e => e.Id == entity.Id && !e.IsArchived);
 
                 if (existing == null)
                 {
@@ -245,7 +245,7 @@ namespace Nine.Application.Services
         }
 
         /// <summary>
-        /// Deletes an entity (soft delete if enabled, hard delete otherwise).
+        /// Permanently deletes an entity.
         /// Verifies organization ownership before deletion.
         /// </summary>
         public virtual async Task<bool> DeleteAsync(Guid id)
@@ -261,7 +261,7 @@ namespace Nine.Application.Services
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
                 var entity = await _dbSet
-                    .FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted);
+                    .FirstOrDefaultAsync(e => e.Id == id && !e.IsArchived);
 
                 if (entity == null)
                 {
@@ -294,7 +294,7 @@ namespace Nine.Application.Services
         }
 
         /// <summary>
-        /// Retrieves all archived (non-deleted) entities for the current organization.
+        /// Retrieves all archived entities for the current organization.
         /// </summary>
         public virtual async Task<List<TEntity>> GetArchivedAsync()
         {
@@ -308,7 +308,7 @@ namespace Nine.Application.Services
 
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
-                IQueryable<TEntity> query = _dbSet.Where(e => !e.IsDeleted && e.IsArchived);
+                IQueryable<TEntity> query = _dbSet.Where(e => e.IsArchived);
 
                 if (typeof(TEntity).GetProperty("OrganizationId") != null)
                 {
@@ -345,7 +345,7 @@ namespace Nine.Application.Services
 
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
-                var entity = await _dbSet.FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted && !e.IsArchived);
+                var entity = await _dbSet.FirstOrDefaultAsync(e => e.Id == id && !e.IsArchived);
 
                 if (entity == null)
                 {
@@ -394,7 +394,7 @@ namespace Nine.Application.Services
 
                 var organizationId = await _userContext.GetActiveOrganizationIdAsync();
 
-                var entity = await _dbSet.FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted && e.IsArchived);
+                var entity = await _dbSet.FirstOrDefaultAsync(e => e.Id == id && e.IsArchived);
 
                 if (entity == null)
                 {
@@ -559,11 +559,8 @@ namespace Nine.Application.Services
                     "LeaseId", 
                     "InvoiceId", 
                     "TenantId", 
-                    "ProspectiveTenantId", 
-                    "RentalApplicationId",
                     "RepairId",
                     "InspectionId",
-                    "MaintenanceRequestId",
                     "OrganizationId" // Check organization itself for multi-tenant sample orgs
                 };
 
@@ -639,20 +636,6 @@ namespace Nine.Application.Services
                             .FirstOrDefaultAsync();
                         return tenant;
 
-                    case "ProspectiveTenantId":
-                        var prospect = await _context.ProspectiveTenants
-                            .Where(pt => pt.Id == parentId)
-                            .Select(pt => pt.IsSampleData)
-                            .FirstOrDefaultAsync();
-                        return prospect;
-
-                    case "RentalApplicationId":
-                        var application = await _context.RentalApplications
-                            .Where(ra => ra.Id == parentId)
-                            .Select(ra => ra.IsSampleData)
-                            .FirstOrDefaultAsync();
-                        return application;
-
                     case "RepairId":
                         var repair = await _context.Repairs
                             .Where(r => r.Id == parentId)
@@ -666,13 +649,6 @@ namespace Nine.Application.Services
                             .Select(i => i.IsSampleData)
                             .FirstOrDefaultAsync();
                         return inspection;
-
-                    case "MaintenanceRequestId":
-                        var maintenanceRequest = await _context.MaintenanceRequests
-                            .Where(mr => mr.Id == parentId)
-                            .Select(mr => mr.IsSampleData)
-                            .FirstOrDefaultAsync();
-                        return maintenanceRequest;
 
                     // OrganizationId is NOT checked - Organizations don't have IsSampleData flag
                     // Sample data is marked at the entity level within an organization

@@ -120,7 +120,6 @@
     IsVisible="@showEditExpenseModal"
     Expense="@selectedExpense"
     CurrentDue="@selectedExpenseCurrentDue"
-    SoftDeleteEnabled="@AppSettings.Value.SoftDeleteEnabled"
     OnCancelExpense="HandleCancelExpense"
     OnVoidExpense="HandleVoidExpense"
     OnMarkPaid="HandleMarkPaid"
@@ -283,7 +282,7 @@
     private CascadeSummary? _archivedSummary;
     private bool _hasArchivedRelated => _archivedSummary is { HasRelatedRecords: true };
     private bool showInspectionViewButton => lastInspection != null && lastInspection.Id != Guid.Empty && property.LastRoutineInspectionDate.HasValue;
-    private bool hasCurrentLease => property.Leases.Any(l => !l.IsDeleted &&
+    private bool hasCurrentLease => property.Leases.Any(l => !l.IsArchived &&
         l.Status != ApplicationConstants.LeaseStatuses.Expired &&
         l.Status != ApplicationConstants.LeaseStatuses.Terminated &&
         l.Status != ApplicationConstants.LeaseStatuses.Declined);
@@ -436,7 +435,7 @@
     private async Task ViewLease()
     {
         var lease = property.Leases
-            .Where(l => !l.IsDeleted)
+            .Where(l => !l.IsArchived)
             .OrderByDescending(l => l.StartDate)
             .FirstOrDefault();
         if (lease != null)

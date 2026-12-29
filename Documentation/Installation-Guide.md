@@ -176,6 +176,19 @@ Back up the database before uninstalling if the data must be retained. See the
 Uninstalling the installer or deleting the portable executable does not delete
 the data and DPAPI-protected key under `%APPDATA%\Nine`.
 
+To clean up portable executables, toolset commands, data, or the encryption key,
+use the packaged PowerShell removal utility:
+
+```powershell
+nine-tool remove -WhatIf
+nine-tool remove -Only Nine-<app-version>-x64-Portable.exe
+nine-tool remove -RemoveData
+nine-tool remove -RemoveKeychainOnly
+```
+
+Removing data or the encryption key requires typing `DELETE`. Use Add or remove
+programs for the NSIS-installed application itself.
+
 ### Windows Troubleshooting
 
 ---

@@ -123,14 +123,11 @@
                         <div class="mt-2 p-3 border border-danger rounded bg-light">
                             <p class="small text-danger mb-2">
                                 <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                This record will be @(SoftDeleteEnabled ? "marked as deleted" : "permanently removed") as if it never existed.
+                                This record will be permanently removed as if it never existed.
                             </p>
-                            @if (SoftDeleteEnabled)
-                            {
-                                <label class="form-label small">Reason <span class="text-muted">(optional, max 50 characters)</span></label>
-                                <input type="text" class="form-control form-control-sm" maxlength="50"
-                                       @bind="voidReason" placeholder="e.g., Duplicate entry" />
-                            }
+                            <label class="form-label small">Reason <span class="text-muted">(optional, max 50 characters)</span></label>
+                            <input type="text" class="form-control form-control-sm" maxlength="50"
+                                   @bind="voidReason" placeholder="e.g., Duplicate entry" />
                             <div class="d-flex gap-2 mt-2">
                                 <button class="btn btn-danger btn-sm" @onclick="ConfirmVoid" disabled="@isSaving">
                                     @if (isSaving) { <span class="spinner-border spinner-border-sm me-1"></span> }
@@ -158,7 +155,6 @@
     [Parameter] public bool IsVisible { get; set; }
     [Parameter] public PropertyExpense? Expense { get; set; }
     [Parameter] public ExpenseDue? CurrentDue { get; set; }
-    [Parameter] public bool SoftDeleteEnabled { get; set; }
     [Parameter] public EventCallback<string?> OnCancelExpense { get; set; }
     [Parameter] public EventCallback OnVoidExpense { get; set; }
     [Parameter] public EventCallback<ExpensePaymentRequest> OnMarkPaid { get; set; }

@@ -11,19 +11,14 @@ namespace Nine.Infrastructure.Data.CompiledModels;
 public partial class ApplicationDbContextModel
 {
     private ApplicationDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("eaa324fb-dba4-4d6a-87b7-a720c97cec5f"), entityTypeCount: 39)
+        : base(skipDetectChanges: false, modelId: new Guid("d3c5fe54-6f4e-4130-a818-639f0f5793be"), entityTypeCount: 25)
     {
     }
 
     partial void Initialize()
     {
-        var applicationScreening = ApplicationScreeningEntityType.Create(this);
         var calendarEvent = CalendarEventEntityType.Create(this);
         var calendarSettings = CalendarSettingsEntityType.Create(this);
-        var checklist = ChecklistEntityType.Create(this);
-        var checklistItem = ChecklistItemEntityType.Create(this);
-        var checklistTemplate = ChecklistTemplateEntityType.Create(this);
-        var checklistTemplateItem = ChecklistTemplateItemEntityType.Create(this);
         var databaseSettings = DatabaseSettingsEntityType.Create(this);
         var document = DocumentEntityType.Create(this);
         var expenseDue = ExpenseDueEntityType.Create(this);
@@ -31,40 +26,24 @@ public partial class ApplicationDbContextModel
         var inspection = InspectionEntityType.Create(this);
         var invoice = InvoiceEntityType.Create(this);
         var lease = LeaseEntityType.Create(this);
-        var leaseOffer = LeaseOfferEntityType.Create(this);
-        var maintenanceRequest = MaintenanceRequestEntityType.Create(this);
         var note = NoteEntityType.Create(this);
         var notificationPreferences = NotificationPreferencesEntityType.Create(this);
         var organization = OrganizationEntityType.Create(this);
-        var organizationEmailSettings = OrganizationEmailSettingsEntityType.Create(this);
-        var organizationSMSSettings = OrganizationSMSSettingsEntityType.Create(this);
         var organizationSettings = OrganizationSettingsEntityType.Create(this);
         var organizationUser = OrganizationUserEntityType.Create(this);
         var payment = PaymentEntityType.Create(this);
         var property = PropertyEntityType.Create(this);
         var propertyExpense = PropertyExpenseEntityType.Create(this);
-        var prospectiveTenant = ProspectiveTenantEntityType.Create(this);
         var recurrencePattern = RecurrencePatternEntityType.Create(this);
-        var rentalApplication = RentalApplicationEntityType.Create(this);
         var repair = RepairEntityType.Create(this);
         var schemaVersion = SchemaVersionEntityType.Create(this);
         var securityDeposit = SecurityDepositEntityType.Create(this);
-        var securityDepositDividend = SecurityDepositDividendEntityType.Create(this);
-        var securityDepositInvestmentPool = SecurityDepositInvestmentPoolEntityType.Create(this);
         var tenant = TenantEntityType.Create(this);
-        var tour = TourEntityType.Create(this);
         var userProfile = UserProfileEntityType.Create(this);
         var workflowAuditLog = WorkflowAuditLogEntityType.Create(this);
         var notification = NotificationEntityType.Create(this);
 
-        ApplicationScreeningEntityType.CreateForeignKey1(applicationScreening, rentalApplication);
         CalendarEventEntityType.CreateForeignKey1(calendarEvent, property);
-        ChecklistEntityType.CreateForeignKey1(checklist, checklistTemplate);
-        ChecklistEntityType.CreateForeignKey2(checklist, document);
-        ChecklistEntityType.CreateForeignKey3(checklist, lease);
-        ChecklistEntityType.CreateForeignKey4(checklist, property);
-        ChecklistItemEntityType.CreateForeignKey1(checklistItem, checklist);
-        ChecklistTemplateItemEntityType.CreateForeignKey1(checklistTemplateItem, checklistTemplate);
         DocumentEntityType.CreateForeignKey1(document, invoice);
         DocumentEntityType.CreateForeignKey2(document, lease);
         DocumentEntityType.CreateForeignKey3(document, organization);
@@ -83,46 +62,23 @@ public partial class ApplicationDbContextModel
         LeaseEntityType.CreateForeignKey1(lease, organization);
         LeaseEntityType.CreateForeignKey2(lease, property);
         LeaseEntityType.CreateForeignKey3(lease, tenant);
-        LeaseOfferEntityType.CreateForeignKey1(leaseOffer, property);
-        LeaseOfferEntityType.CreateForeignKey2(leaseOffer, prospectiveTenant);
-        LeaseOfferEntityType.CreateForeignKey3(leaseOffer, rentalApplication);
-        MaintenanceRequestEntityType.CreateForeignKey1(maintenanceRequest, lease);
-        MaintenanceRequestEntityType.CreateForeignKey2(maintenanceRequest, property);
         NotificationPreferencesEntityType.CreateForeignKey1(notificationPreferences, organization);
-        OrganizationEmailSettingsEntityType.CreateForeignKey1(organizationEmailSettings, organization);
-        OrganizationSMSSettingsEntityType.CreateForeignKey1(organizationSMSSettings, organization);
         OrganizationUserEntityType.CreateForeignKey1(organizationUser, organization);
         PaymentEntityType.CreateForeignKey1(payment, document);
         PaymentEntityType.CreateForeignKey2(payment, invoice);
         PaymentEntityType.CreateForeignKey3(payment, organization);
         PropertyEntityType.CreateForeignKey1(property, organization);
         PropertyExpenseEntityType.CreateForeignKey1(propertyExpense, property);
-        ProspectiveTenantEntityType.CreateForeignKey1(prospectiveTenant, property);
         RecurrencePatternEntityType.CreateForeignKey1(recurrencePattern, propertyExpense);
-        RentalApplicationEntityType.CreateForeignKey1(rentalApplication, property);
-        RentalApplicationEntityType.CreateForeignKey2(rentalApplication, prospectiveTenant);
         RepairEntityType.CreateForeignKey1(repair, lease);
-        RepairEntityType.CreateForeignKey2(repair, maintenanceRequest);
-        RepairEntityType.CreateForeignKey3(repair, property);
+        RepairEntityType.CreateForeignKey2(repair, property);
         SecurityDepositEntityType.CreateForeignKey1(securityDeposit, lease);
         SecurityDepositEntityType.CreateForeignKey2(securityDeposit, tenant);
-        SecurityDepositDividendEntityType.CreateForeignKey1(securityDepositDividend, securityDepositInvestmentPool);
-        SecurityDepositDividendEntityType.CreateForeignKey2(securityDepositDividend, lease);
-        SecurityDepositDividendEntityType.CreateForeignKey3(securityDepositDividend, securityDeposit);
-        SecurityDepositDividendEntityType.CreateForeignKey4(securityDepositDividend, tenant);
         TenantEntityType.CreateForeignKey1(tenant, organization);
-        TourEntityType.CreateForeignKey1(tour, checklist);
-        TourEntityType.CreateForeignKey2(tour, property);
-        TourEntityType.CreateForeignKey3(tour, prospectiveTenant);
         NotificationEntityType.CreateForeignKey1(notification, organization);
 
-        ApplicationScreeningEntityType.CreateAnnotations(applicationScreening);
         CalendarEventEntityType.CreateAnnotations(calendarEvent);
         CalendarSettingsEntityType.CreateAnnotations(calendarSettings);
-        ChecklistEntityType.CreateAnnotations(checklist);
-        ChecklistItemEntityType.CreateAnnotations(checklistItem);
-        ChecklistTemplateEntityType.CreateAnnotations(checklistTemplate);
-        ChecklistTemplateItemEntityType.CreateAnnotations(checklistTemplateItem);
         DatabaseSettingsEntityType.CreateAnnotations(databaseSettings);
         DocumentEntityType.CreateAnnotations(document);
         ExpenseDueEntityType.CreateAnnotations(expenseDue);
@@ -130,28 +86,19 @@ public partial class ApplicationDbContextModel
         InspectionEntityType.CreateAnnotations(inspection);
         InvoiceEntityType.CreateAnnotations(invoice);
         LeaseEntityType.CreateAnnotations(lease);
-        LeaseOfferEntityType.CreateAnnotations(leaseOffer);
-        MaintenanceRequestEntityType.CreateAnnotations(maintenanceRequest);
         NoteEntityType.CreateAnnotations(note);
         NotificationPreferencesEntityType.CreateAnnotations(notificationPreferences);
         OrganizationEntityType.CreateAnnotations(organization);
-        OrganizationEmailSettingsEntityType.CreateAnnotations(organizationEmailSettings);
-        OrganizationSMSSettingsEntityType.CreateAnnotations(organizationSMSSettings);
         OrganizationSettingsEntityType.CreateAnnotations(organizationSettings);
         OrganizationUserEntityType.CreateAnnotations(organizationUser);
         PaymentEntityType.CreateAnnotations(payment);
         PropertyEntityType.CreateAnnotations(property);
         PropertyExpenseEntityType.CreateAnnotations(propertyExpense);
-        ProspectiveTenantEntityType.CreateAnnotations(prospectiveTenant);
         RecurrencePatternEntityType.CreateAnnotations(recurrencePattern);
-        RentalApplicationEntityType.CreateAnnotations(rentalApplication);
         RepairEntityType.CreateAnnotations(repair);
         SchemaVersionEntityType.CreateAnnotations(schemaVersion);
         SecurityDepositEntityType.CreateAnnotations(securityDeposit);
-        SecurityDepositDividendEntityType.CreateAnnotations(securityDepositDividend);
-        SecurityDepositInvestmentPoolEntityType.CreateAnnotations(securityDepositInvestmentPool);
         TenantEntityType.CreateAnnotations(tenant);
-        TourEntityType.CreateAnnotations(tour);
         UserProfileEntityType.CreateAnnotations(userProfile);
         WorkflowAuditLogEntityType.CreateAnnotations(workflowAuditLog);
         NotificationEntityType.CreateAnnotations(notification);
