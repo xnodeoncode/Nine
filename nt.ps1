@@ -60,7 +60,15 @@ if ($Help) {
 
 switch ($Command.ToLowerInvariant()) {
     'package-windows' {
-        & (Join-Path $repositoryRoot 'Tools/Packaging/package-release.ps1') @Arguments
+        # Array splatting binds positionally, so switches must be forwarded by name.
+        $packageOptions = @{}
+        foreach ($argument in $Arguments) {
+            if ($argument -ne '-SkipBuild') {
+                throw "Unknown package-windows option '$argument'."
+            }
+            $packageOptions.SkipBuild = $true
+        }
+        & (Join-Path $repositoryRoot 'Tools/Packaging/package-release.ps1') @packageOptions
         exit $LASTEXITCODE
     }
     'help' {
