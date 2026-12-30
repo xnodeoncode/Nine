@@ -152,7 +152,6 @@ stage_github_assets() {
         "$RELEASE_DIR/Nine-$VERSION-Windows-x64.zip"
         "$RELEASE_DIR/nine-tool.sh"
         "$RELEASE_DIR/nine-tool.ps1"
-        "$RELEASE_DIR/CHECKSUMS.sha256"
         "$RELEASE_DIR/Quick-Start-Guide.md"
         "$RELEASE_DIR/v$VERSION-Build-Notes.md"
         "$RELEASE_DIR/v$VERSION-Release-Notes.md"
@@ -281,6 +280,12 @@ if [ "$ADD_WINDOWS" -eq 1 ]; then
                'Install/Utilities/*.sh'
     )
 
+    log_step "Stage GitHub release assets"
+    stage_github_assets
+
+    log_step "Generate GitHub asset checksums"
+    generate_checksums "$GITHUB_ASSETS_DIRECTORY" "CHECKSUMS.sha256"
+
     log_step "Regenerate release checksums"
     generate_checksums "$RELEASE_DIR" "CHECKSUMS.sha256"
 
@@ -293,9 +298,6 @@ if [ "$ADD_WINDOWS" -eq 1 ]; then
         cd "$RELEASE_DIR"
         sha256sum -c CHECKSUMS.sha256
     )
-
-    log_step "Stage GitHub release assets"
-    stage_github_assets
 
     echo -e "${GREEN}Windows release assets added successfully.${NC}"
     echo "Location: $RELEASE_DIR"
