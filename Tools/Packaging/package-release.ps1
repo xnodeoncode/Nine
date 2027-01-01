@@ -15,12 +15,17 @@
 #>
 [CmdletBinding()]
 param(
+    # A switch becomes $true when -SkipBuild is supplied and $false otherwise.
     [switch]$SkipBuild
 )
 
+# StrictMode catches common mistakes such as references to undefined variables.
 Set-StrictMode -Version Latest
+
+# Make non-terminating PowerShell errors stop the script and enter the catch block.
 $ErrorActionPreference = 'Stop'
 
+# Locate the repository from this script's own directory, not the caller's directory.
 $toolRoot = Split-Path -Parent $PSCommandPath
 $scriptRoot = (& git -C $toolRoot rev-parse --show-toplevel).Trim()
 if (-not $scriptRoot) {
@@ -28,6 +33,7 @@ if (-not $scriptRoot) {
 }
 Set-Location $scriptRoot
 
+# These settings can be overridden by environment variables in a CI or local session.
 $publishCleanRoot = if ($env:PUBLISH_CLEAN_ROOT) {
     $env:PUBLISH_CLEAN_ROOT
 } else {
@@ -46,11 +52,21 @@ $downloadsRoot = if ($env:WINDOWS_DOWNLOAD_DIR) {
 $logRoot = Join-Path $HOME 'Downloads/Nine/Logs'
 $logTimestamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
 $logFile = Join-Path $logRoot "package-release-windows-$logTimestamp.log"
+
+# The catch block reports this value so the failing stage is easy to identify.
 $currentStep = 'initialization'
 
+# Start a transcript so the console output is also saved in a timestamped log.
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
 Start-Transcript -Path $logFile -Append | Out-Null
 
+<#
+.SYNOPSIS
+Records the current packaging stage and prints a timestamped heading.
+
+.PARAMETER Name
+The stage name shown in the console and retained for failure reporting.
+#>
 function Write-Step {
     param([string]$Name)
     $script:currentStep = $Name
@@ -58,6 +74,20 @@ function Write-Step {
     Write-Host "===== $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) | $Name ====="
 }
 
+<#
+.SYNOPSIS
+Runs a native program and converts its exit code into a PowerShell exception.
+
+.DESCRIPTION
+Native programs such as dotnet do not automatically throw when they fail, so this
+function checks $LASTEXITCODE after every invocation.
+
+.PARAMETER FilePath
+The executable or native command to run.
+
+.PARAMETER ArgumentList
+Each command-line argument to pass to the native program.
+#>
 function Invoke-Native {
     param(
         [string]$FilePath,
@@ -70,6 +100,13 @@ function Invoke-Native {
     }
 }
 
+<#
+.SYNOPSIS
+Guards against clearing an unsafe directory such as the home or drive root.
+
+.PARAMETER Path
+The directory that the clean operation proposes to remove.
+#>
 function Assert-SafePublishRoot {
     param([string]$Path)
 
@@ -83,6 +120,14 @@ function Assert-SafePublishRoot {
     }
 }
 
+<#
+.SYNOPSIS
+Reads the release version from the main .NET project file.
+
+.DESCRIPTION
+Casting the file contents to [xml] creates an XML object that can be queried
+with SelectSingleNode. The returned version determines installer file names.
+#>
 function Get-ProjectVersion {
     $projectPath = Join-Path $scriptRoot '4-Nine/Nine.csproj'
     [xml]$project = Get-Content -LiteralPath $projectPath
@@ -93,6 +138,14 @@ function Get-ProjectVersion {
     return $version.InnerText
 }
 
+<#
+.SYNOPSIS
+Requires release packaging to run from a clean development checkout.
+
+.DESCRIPTION
+Packaging from a clean branch makes the generated binaries traceable to one
+committed source state and prevents local edits from being included accidentally.
+#>
 function Assert-CleanDevelopment {
     $branch = (& git branch --show-current).Trim()
     if ($LASTEXITCODE -ne 0) {
@@ -112,6 +165,14 @@ function Assert-CleanDevelopment {
     }
 }
 
+<#
+.SYNOPSIS
+Deletes stale publish, bin, and obj output before a fresh build.
+
+.DESCRIPTION
+The publish root is validated before deletion. Project outputs are also removed
+so the build cannot reuse generated files from an earlier release attempt.
+#>
 function Clear-BuildArtifacts {
     Assert-SafePublishRoot $publishCleanRoot
     New-Item -ItemType Directory -Force -Path $publishCleanRoot | Out-Null
@@ -121,6 +182,13 @@ function Clear-BuildArtifacts {
     Remove-Item -LiteralPath (Join-Path $scriptRoot '4-Nine\obj') -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+<#
+.SYNOPSIS
+Locates one generated Windows release executable under the publish root.
+
+.PARAMETER FileName
+The expected installer or portable executable name.
+#>
 function Find-ReleaseExecutable {
     param(
         [string]$FileName
@@ -135,6 +203,7 @@ function Find-ReleaseExecutable {
     return $match.FullName
 }
 
+# The top-level workflow is wrapped so failures are reported and the transcript stops.
 try {
     Write-Host 'Nine Windows Release Packager' -ForegroundColor Green
     Write-Host '========================================'
@@ -147,10 +216,12 @@ try {
     Write-Step 'Validate development branch and worktree'
     Assert-CleanDevelopment
 
+    # Confirm that the required .NET command is available before changing outputs.
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
         throw 'dotnet is not installed.'
     }
 
+    # A normal run rebuilds everything; -SkipBuild only stages existing output.
     if (-not $SkipBuild) {
         Write-Step 'Clear previous build and publish output'
         Clear-BuildArtifacts
@@ -168,6 +239,8 @@ try {
         Invoke-Native dotnet @('test', 'Nine.sln', '--no-restore', '--configuration', 'Release')
 
         Write-Step 'Windows publish'
+
+        # Publish from the application directory, then restore the repository location.
         Push-Location (Join-Path $scriptRoot '4-Nine')
         try {
             Invoke-Native dotnet @('publish', 'Nine.csproj', '/p:PublishProfile=win-x64', '--no-restore')
@@ -184,10 +257,12 @@ try {
     $setupPath = Find-ReleaseExecutable $setupName
     $portablePath = Find-ReleaseExecutable $portableName
 
+    # Copy the generated executables to the handoff location used by the Linux workflow.
     New-Item -ItemType Directory -Force -Path $downloadsRoot | Out-Null
     Copy-Item -LiteralPath $setupPath -Destination (Join-Path $downloadsRoot $setupName) -Force
     Copy-Item -LiteralPath $portablePath -Destination (Join-Path $downloadsRoot $portableName) -Force
 
+    # Record each executable's SHA-256 digest so it can be verified after transfer.
     $handoffChecksum = Join-Path $downloadsRoot "Nine-$version-Windows-x64.CHECKSUMS.sha256"
     $setupHash = (Get-FileHash -LiteralPath (Join-Path $downloadsRoot $setupName) -Algorithm SHA256).Hash.ToLowerInvariant()
     $portableHash = (Get-FileHash -LiteralPath (Join-Path $downloadsRoot $portableName) -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -204,6 +279,7 @@ try {
     Write-Host 'Copy the executables to the Linux ~/Downloads directory, then run:'
     Write-Host '  ./Tools/Packaging/package-release.sh --add-windows --skip-build'
 } catch {
+    # Report the failed stage and the original error, then return a failure exit code.
     Write-Host "FAILED: $currentStep" -ForegroundColor Red
     Write-Host $_.Exception.Message -ForegroundColor Red
     Write-Host "Packaging log: $logFile" -ForegroundColor Red
@@ -212,5 +288,6 @@ try {
     }
     exit 1
 } finally {
+    # finally runs after both successful and failed attempts to close the transcript.
     Stop-Transcript | Out-Null
 }
